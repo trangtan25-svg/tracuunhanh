@@ -280,38 +280,42 @@
   }
 
   /**
-   * Tạo câu gợi ý cho "Nội dung trả lời" từ thông tin form và dữ liệu DATA CONF (nếu có).
+   * Tạo gợi ý cho "Nội dụng WO" theo cú pháp:
+   * Check found + (tự điền hạng mục) + vị trí + (tình trạng tự điền)
    */
-  function composeDraftReply(fields, confRow) {
-    var workType = String((fields && fields["Loại công việc"]) || "checked").trim();
+  function composeWoDraft(fields) {
+    var item = String((fields && fields.item) || "").trim();
+    var location = String((fields && fields.location) || "").trim();
+    var condition = String((fields && fields.condition) || "").trim();
+    var parts = ["Check found"];
+    if (item) parts.push(item);
+    if (location) parts.push(location);
+    if (condition) parts.push(condition);
+    return parts.join(" ");
+  }
+
+  /**
+   * Tạo gợi ý cho "Nội dung trả lời" theo cú pháp:
+   * Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis
+   */
+  function composeDraftReply(fields) {
+    var workType = String((fields && fields["Loại công việc"]) || "").trim();
+    var detail = String((fields && fields.detail) || "").trim();
     var location = String((fields && fields["Vị trí"]) || "").trim();
     var doc = String((fields && fields["Tài liệu"]) || "").trim();
-    var wo = String((fields && fields["Nội dụng WO"]) || "").trim();
-    var normWo = normalizeVietnamese(wo + " " + location);
+    var rev = String((fields && fields.rev) || "").trim();
 
     var parts = [];
-    var actionWord = workType ? workType.charAt(0).toUpperCase() + workType.slice(1) : "Performed";
-    parts.push(actionWord + (location ? " at " + location : ""));
+    parts.push(workType || "___");
+    if (detail) parts.push(detail);
+    if (location) parts.push(location);
+    parts.push("IAW");
+    parts.push(doc || "___");
+    parts.push("REV");
+    parts.push(rev || "___");
+    parts.push("Check satis");
 
-    if (confRow) {
-      if (normWo.indexOf("fak") !== -1 && confRow["FAK"] && confRow["FAK"] !== "N/A") {
-        parts.push("FAK (" + confRow["FAK"] + ")");
-      } else if (normWo.indexOf("medical") !== -1 && confRow["MEDICAL KIT"] && confRow["MEDICAL KIT"] !== "N/A") {
-        parts.push("Medical Kit (" + confRow["MEDICAL KIT"] + ")");
-      } else if (normWo.indexOf("eel") !== -1 && confRow["EEL"] && confRow["EEL"] !== "N/A") {
-        parts.push("EEL (" + confRow["EEL"] + ")");
-      } else if (normWo.indexOf("seat") !== -1 && confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A") {
-        parts.push("Seat Cover (" + confRow["SEAT COVER"] + ")");
-      } else if (normWo.indexOf("ife") !== -1 && confRow["IFE"] && confRow["IFE"] !== "N/A") {
-        parts.push("IFE (" + confRow["IFE"] + ")");
-      }
-    }
-
-    if (doc) {
-      parts.push("i.a.w " + doc);
-    }
-
-    return parts.join(" ") + ". Ops check normal.";
+    return parts.join(" ");
   }
 
   return {
@@ -322,6 +326,7 @@
     paginateRows: paginateRows,
     getHighlightSegments: getHighlightSegments,
     suggestTasksForWo: suggestTasksForWo,
+    composeWoDraft: composeWoDraft,
     composeDraftReply: composeDraftReply
   };
 });

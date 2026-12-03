@@ -37,7 +37,10 @@
     ctLoaded: false,
     ctLoading: false,
     ctSubmitting: false,
-    ctQuery: ""
+    ctQuery: "",
+    woManualEdited: false,
+    replyManualEdited: false,
+    replyDetailManualEdited: false
   };
 
   var dom = {
@@ -57,9 +60,17 @@
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
     ctLocationInput: document.getElementById("ctLocationInput"),
     ctDocInput: document.getElementById("ctDocInput"),
+    ctAutoWoBtn: document.getElementById("ctAutoWoBtn"),
+    ctWoItemInput: document.getElementById("ctWoItemInput"),
+    ctWoItemChips: document.getElementById("ctWoItemChips"),
+    ctWoCondInput: document.getElementById("ctWoCondInput"),
+    ctWoCondChips: document.getElementById("ctWoCondChips"),
     ctWoInput: document.getElementById("ctWoInput"),
     ctSuggestBox: document.getElementById("ctSuggestBox"),
     ctSuggestList: document.getElementById("ctSuggestList"),
+    ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
+    ctRevInput: document.getElementById("ctRevInput"),
+    ctConfPartChips: document.getElementById("ctConfPartChips"),
     ctReplyInput: document.getElementById("ctReplyInput"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
@@ -1145,30 +1156,96 @@
       btn.addEventListener("click", function () {
         dom.ctWorkTypeInput.value = btn.getAttribute("data-worktype") || "";
         updateWorkTypeChipState();
+        applyAutoReplyIfAllowed(false);
         refreshPart2Helpers();
       });
     });
 
+    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var val = btn.getAttribute("data-woitem") || "";
+        dom.ctWoItemInput.value = val;
+        if (!state.replyDetailManualEdited) {
+          dom.ctReplyDetailInput.value = val;
+        }
+        updateWoBuilderChipStates();
+        applyAutoWoIfAllowed(true);
+        applyAutoReplyIfAllowed(false);
+        refreshPart2Helpers();
+      });
+    });
+
+    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        dom.ctWoCondInput.value = btn.getAttribute("data-wocond") || "";
+        updateWoBuilderChipStates();
+        applyAutoWoIfAllowed(true);
+        refreshPart2Helpers();
+      });
+    });
+
+    dom.ctWoItemInput.addEventListener("input", function () {
+      if (!state.replyDetailManualEdited) {
+        dom.ctReplyDetailInput.value = dom.ctWoItemInput.value;
+      }
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(false);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    });
+
+    dom.ctWoCondInput.addEventListener("input", function () {
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(false);
+      refreshPart2Helpers();
+    });
+
     dom.ctWorkTypeInput.addEventListener("input", function () {
       updateWorkTypeChipState();
+      applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
     });
 
     dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
-    dom.ctLocationInput.addEventListener("input", refreshPart2Helpers);
-    dom.ctWoInput.addEventListener("input", refreshPart2Helpers);
+
+    dom.ctLocationInput.addEventListener("input", function () {
+      applyAutoWoIfAllowed(false);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    });
+
+    dom.ctDocInput.addEventListener("input", function () {
+      applyAutoReplyIfAllowed(false);
+    });
+
+    dom.ctReplyDetailInput.addEventListener("input", function () {
+      state.replyDetailManualEdited = dom.ctReplyDetailInput.value.trim() !== "";
+      applyAutoReplyIfAllowed(false);
+    });
+
+    dom.ctRevInput.addEventListener("input", function () {
+      applyAutoReplyIfAllowed(false);
+    });
+
+    dom.ctWoInput.addEventListener("input", function () {
+      state.woManualEdited = dom.ctWoInput.value.trim() !== "";
+      refreshPart2Helpers();
+    });
+
+    dom.ctReplyInput.addEventListener("input", function () {
+      state.replyManualEdited = dom.ctReplyInput.value.trim() !== "";
+    });
+
+    dom.ctAutoWoBtn.addEventListener("click", function () {
+      state.woManualEdited = false;
+      applyAutoWoIfAllowed(true);
+      refreshPart2Helpers();
+      dom.ctWoInput.focus();
+    });
 
     dom.ctAutoReplyBtn.addEventListener("click", function () {
-      var confRow = findConfRowForAc(dom.ctAcInput.value);
-      dom.ctReplyInput.value = Engine.composeDraftReply(
-        {
-          "Loại công việc": dom.ctWorkTypeInput.value,
-          "Vị trí": dom.ctLocationInput.value,
-          "Tài liệu": dom.ctDocInput.value,
-          "Nội dụng WO": dom.ctWoInput.value
-        },
-        confRow
-      );
+      state.replyManualEdited = false;
+      applyAutoReplyIfAllowed(true);
       dom.ctReplyInput.focus();
     });
 
@@ -1183,7 +1260,11 @@
 
     dom.ctResetBtn.addEventListener("click", function () {
       dom.createTaskForm.reset();
+      state.woManualEdited = false;
+      state.replyManualEdited = false;
+      state.replyDetailManualEdited = false;
       updateWorkTypeChipState();
+      updateWoBuilderChipStates();
       refreshPart2Helpers();
       dom.ctAcInput.focus();
     });
@@ -1200,6 +1281,50 @@
 
     dom.ctRefreshBtn.addEventListener("click", function () {
       loadCreatTaskData(true);
+    });
+  }
+
+  function applyAutoWoIfAllowed(force) {
+    if (!force && state.woManualEdited) return;
+    var item = dom.ctWoItemInput.value.trim();
+    var loc = dom.ctLocationInput.value.trim();
+    var cond = dom.ctWoCondInput.value.trim();
+    if (!force && !item && !loc && !cond) return;
+    dom.ctWoInput.value = Engine.composeWoDraft({
+      item: item,
+      location: loc,
+      condition: cond
+    });
+  }
+
+  function applyAutoReplyIfAllowed(force) {
+    if (!force && state.replyManualEdited) return;
+    var wt = dom.ctWorkTypeInput.value.trim();
+    var detail = dom.ctReplyDetailInput.value.trim();
+    var loc = dom.ctLocationInput.value.trim();
+    var doc = dom.ctDocInput.value.trim();
+    var rev = dom.ctRevInput.value.trim();
+    if (!force && !wt && !detail && !doc && !rev) return;
+    dom.ctReplyInput.value = Engine.composeDraftReply({
+      "Loại công việc": wt,
+      detail: detail,
+      "Vị trí": loc,
+      "Tài liệu": doc,
+      rev: rev
+    });
+  }
+
+  function updateWoBuilderChipStates() {
+    var curItem = Engine.normalizeVietnamese(dom.ctWoItemInput.value);
+    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
+      var v = Engine.normalizeVietnamese(btn.getAttribute("data-woitem"));
+      btn.classList.toggle("is-active", curItem !== "" && curItem === v);
+    });
+
+    var curCond = Engine.normalizeVietnamese(dom.ctWoCondInput.value);
+    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
+      var v = Engine.normalizeVietnamese(btn.getAttribute("data-wocond"));
+      btn.classList.toggle("is-active", curCond !== "" && curCond === v);
     });
   }
 
@@ -1292,6 +1417,7 @@
     var confRow = findConfRowForAc(acVal);
     var detectedType = confRow ? (confRow["TYPE AC"] || "") : "";
 
+    dom.ctConfPartChips.innerHTML = "";
     if (confRow) {
       dom.ctAcContext.hidden = false;
       var specs = [
@@ -1303,12 +1429,47 @@
         confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A" ? "Seat: " + confRow["SEAT COVER"] : ""
       ].filter(Boolean);
       dom.ctAcContext.textContent = "Cấu hình " + confRow["A/C"] + ": " + specs.join(" • ");
+
+      var partOptions = [
+        { label: "FAK", val: confRow["FAK"] },
+        { label: "Medical", val: confRow["MEDICAL KIT"] },
+        { label: "EEL", val: confRow["EEL"] },
+        { label: "Seat Cover", val: confRow["SEAT COVER"] }
+      ].filter(function (p) { return p.val && p.val !== "N/A"; });
+
+      if (partOptions.length > 0) {
+        dom.ctConfPartChips.hidden = false;
+        var pLbl = document.createElement("span");
+        pLbl.className = "chips-label";
+        pLbl.textContent = "Chèn mã từ DATA CONF:";
+        dom.ctConfPartChips.appendChild(pLbl);
+
+        partOptions.forEach(function (p) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip is-group";
+          chip.textContent = p.label + ": " + p.val;
+          chip.addEventListener("click", function () {
+            var cur = dom.ctReplyDetailInput.value.trim();
+            var addition = p.label + " P/N " + p.val;
+            dom.ctReplyDetailInput.value = cur && cur.toLowerCase() !== p.label.toLowerCase()
+              ? cur + " (" + p.val + ")"
+              : addition;
+            state.replyDetailManualEdited = true;
+            applyAutoReplyIfAllowed(false);
+          });
+          dom.ctConfPartChips.appendChild(chip);
+        });
+      } else {
+        dom.ctConfPartChips.hidden = true;
+      }
     } else {
       dom.ctAcContext.hidden = true;
       dom.ctAcContext.textContent = "";
+      dom.ctConfPartChips.hidden = true;
     }
 
-    var woQuery = (dom.ctWoInput.value + " " + dom.ctLocationInput.value).trim();
+    var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
     var suggestions = woQuery
       ? Engine.suggestTasksForWo(state.rows, detectedType, woQuery, 4)
       : [];
@@ -1333,6 +1494,7 @@
         btn.appendChild(descEl);
         btn.addEventListener("click", function () {
           dom.ctDocInput.value = sRow["TASK"] || "";
+          applyAutoReplyIfAllowed(false);
           showToast("Đã điền Tài liệu: " + (sRow["TASK"] || ""));
         });
         dom.ctSuggestList.appendChild(btn);
@@ -1416,7 +1578,11 @@
 
         renderCreatedTasksList();
         dom.createTaskForm.reset();
+        state.woManualEdited = false;
+        state.replyManualEdited = false;
+        state.replyDetailManualEdited = false;
         updateWorkTypeChipState();
+        updateWoBuilderChipStates();
         refreshPart2Helpers();
         showToast("Đã lưu Task mới vào bảng 'creat task'");
       })

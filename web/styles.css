@@ -1299,6 +1299,22 @@ mark.search-mark {
   color: var(--color-destructive);
 }
 
+.builder-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #e2e8f0;
+  background-color: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-label-sm {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+
 .form-textarea {
   width: 100%;
   padding: 10px 12px;

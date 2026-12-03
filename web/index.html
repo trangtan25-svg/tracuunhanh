@@ -233,12 +233,57 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
+              <div class="label-with-action">
+                <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
+                <button type="button" class="copy-mini-btn" id="ctAutoWoBtn">Gợi ý Nội dụng WO</button>
+              </div>
+
+              <!-- Trình tạo nhanh cú pháp: Check found + (tự điền) + vị trí + (tình trạng tự điền) -->
+              <div class="builder-box">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctWoItemInput">Hạng mục (tự điền)</label>
+                    <input
+                      type="text"
+                      id="ctWoItemInput"
+                      class="form-input"
+                      placeholder="vd: fak, medical kit, eel, seat..."
+                      autocomplete="off"
+                    />
+                    <div class="chips-row" id="ctWoItemChips" aria-label="Chọn nhanh hạng mục">
+                      <button type="button" class="chip is-group" data-woitem="fak">fak</button>
+                      <button type="button" class="chip is-group" data-woitem="medical kit">medical kit</button>
+                      <button type="button" class="chip is-group" data-woitem="eel">eel</button>
+                      <button type="button" class="chip is-group" data-woitem="seat cover">seat cover</button>
+                      <button type="button" class="chip is-group" data-woitem="att seat">att seat</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctWoCondInput">Tình trạng (tự điền)</label>
+                    <input
+                      type="text"
+                      id="ctWoCondInput"
+                      class="form-input"
+                      placeholder="vd: opened, missing, damaged, expired..."
+                      autocomplete="off"
+                    />
+                    <div class="chips-row" id="ctWoCondChips" aria-label="Chọn nhanh tình trạng">
+                      <button type="button" class="chip is-group" data-wocond="opened">opened</button>
+                      <button type="button" class="chip is-group" data-wocond="missing">missing</button>
+                      <button type="button" class="chip is-group" data-wocond="damaged">damaged</button>
+                      <button type="button" class="chip is-group" data-wocond="expired">expired</button>
+                      <button type="button" class="chip is-group" data-wocond="torn">torn</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <textarea
                 id="ctWoInput"
                 class="form-textarea"
                 rows="2"
-                placeholder="Ví dụ: Check found fak door 1L opened"
+                placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)"
                 required
               ></textarea>
             </div>
@@ -257,11 +302,39 @@
                   <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
                 </div>
               </div>
+
+              <!-- Trình tạo nhanh cú pháp: Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis -->
+              <div class="builder-box">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công việc)</label>
+                    <input
+                      type="text"
+                      id="ctReplyDetailInput"
+                      class="form-input"
+                      placeholder="vd: fak / P/N từ DATA CONF..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctRevInput">REV (tự điền)</label>
+                    <input
+                      type="text"
+                      id="ctRevInput"
+                      class="form-input"
+                      placeholder="vd: 48, 00..."
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+                <div class="chips-row" id="ctConfPartChips" hidden></div>
+              </div>
+
               <textarea
                 id="ctReplyInput"
                 class="form-textarea"
                 rows="3"
-                placeholder="Nhập nội dung trả lời hoặc bấm 'Gợi ý câu trả lời'..."
+                placeholder="Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis"
               ></textarea>
             </div>
 

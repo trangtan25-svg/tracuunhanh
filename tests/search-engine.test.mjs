@@ -143,17 +143,36 @@ test("suggestTasksForWo filters by aircraft TYPE AC and ranks matching tasks", (
   assert.equal(res[0]["TASK"], "AMM-B787-FAK-1L");
 });
 
-test("composeDraftReply builds concise engineering reply using DATA CONF equipment", () => {
-  const reply = Engine.composeDraftReply(
-    {
-      "Loại công việc": "replaced",
-      "Vị trí": "door 1l",
-      "Tài liệu": "AMM 25-60-00",
-      "Nội dụng WO": "Check found fak door 1L opened"
-    },
-    { FAK: "S6-01-0005-(306,312,320)" }
+test("composeWoDraft builds Check found + item + location + condition syntax", () => {
+  assert.equal(
+    Engine.composeWoDraft({ item: "fak", location: "door 1l", condition: "opened" }),
+    "Check found fak door 1l opened"
   );
-  assert.match(reply, /Replaced at door 1l/);
-  assert.match(reply, /S6-01-0005-\(306,312,320\)/);
-  assert.match(reply, /i\.a\.w AMM 25-60-00/);
+  assert.equal(
+    Engine.composeWoDraft({ item: "", location: "seat 12A", condition: "missing" }),
+    "Check found seat 12A missing"
+  );
+});
+
+test("composeDraftReply builds exact workType + detail + location + IAW + doc + REV + Check satis", () => {
+  const reply = Engine.composeDraftReply({
+    "Loại công việc": "replaced",
+    detail: "fak P/N S6-01-0005",
+    "Vị trí": "door 1l",
+    "Tài liệu": "AMM 25-60-00",
+    rev: "48"
+  });
+  assert.equal(
+    reply,
+    "replaced fak P/N S6-01-0005 door 1l IAW AMM 25-60-00 REV 48 Check satis"
+  );
+
+  const partial = Engine.composeDraftReply({
+    "Loại công việc": "checked",
+    detail: "",
+    "Vị trí": "door 1l",
+    "Tài liệu": "AMM",
+    rev: ""
+  });
+  assert.equal(partial, "checked door 1l IAW AMM REV ___ Check satis");
 });
