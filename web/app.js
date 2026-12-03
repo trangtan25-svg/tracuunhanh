@@ -272,6 +272,12 @@
     }
 
     if (!state.gasUrl) {
+      // Nếu chạy qua HTTP/HTTPS (ví dụ Vercel), thử gọi Serverless proxy /api/sheet dùng biến môi trường APPS_SCRIPT_URL
+      var apiBase = Config.VERCEL_API_ENDPOINT || "/api/sheet";
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        tryVercelApi(apiBase, forceRefresh);
+        return;
+      }
       applyDataset(SampleData, "demo");
       return;
     }
@@ -324,6 +330,79 @@
       })
       .catch(function (err) {
         state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
+        setLoading(false);
+        if (state.rows.length === 0) {
+          applyDataset(SampleData, "demo");
+        }
+        renderNotice();
+      });
+  }
+
+  function tryVercelApi(apiBase, forceRefresh) {
+    if (!forceRefresh) {
+      try {
+        var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
+        if (cachedRaw) {
+          var cachedObj = JSON.parse(cachedRaw);
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
+          if (
+            cachedObj &&
+            cachedObj.url === apiBase &&
+            Date.now() - cachedObj.savedAt < ttlMs &&
+            cachedObj.data
+          ) {
+            applyDataset(cachedObj.data, "live");
+            return;
+          }
+        }
+      } catch (_e) {}
+    }
+
+    setLoading(true);
+    var endpoint =
+      apiBase +
+      "?action=all" +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
+
+    fetch(endpoint, { method: "GET" })
+      .then(function (res) {
+        if (res.status === 404) {
+          // Đang chạy static local server không có Vercel Functions -> dùng dữ liệu mẫu êm đẹp
+          return { __fallbackDemo: true };
+        }
+        return res.json().then(function (data) {
+          return { status: res.status, data: data };
+        });
+      })
+      .then(function (result) {
+        if (result.__fallbackDemo) {
+          applyDataset(SampleData, "demo");
+          return;
+        }
+        var data = result.data;
+        if (data && data.unconfigured) {
+          // Chưa đặt biến môi trường APPS_SCRIPT_URL trên Vercel -> dùng dữ liệu mẫu kèm nhắc nhở nhẹ
+          applyDataset(SampleData, "demo");
+          return;
+        }
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
+        }
+        try {
+          sessionStorage.setItem(
+            CACHE_KEY_DATA,
+            JSON.stringify({ url: apiBase, savedAt: Date.now(), data: data })
+          );
+        } catch (_e) {}
+        applyDataset(data, "live");
+        if (forceRefresh) {
+          showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
+        }
+      })
+      .catch(function (err) {
+        state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
         setLoading(false);
         if (state.rows.length === 0) {
           applyDataset(SampleData, "demo");

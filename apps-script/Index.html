@@ -1183,19 +1183,22 @@ mark.search-mark {
 
   <script>
 /**
- * Cấu hình kết nối Google Apps Script Web App.
- * Sau khi triển khai apps-script/Code.gs, dán URL Web App (/exec) vào APPS_SCRIPT_URL bên dưới
- * để cả 8-10 người dùng đều tự động kết nối Google Sheet khi mở trang.
+ * Cấu hình kết nối dữ liệu Google Sheet.
+ * - Khi deploy lên Vercel: chỉ cần thêm biến môi trường APPS_SCRIPT_URL trên Vercel Dashboard,
+ *   website sẽ tự động gọi qua /api/sheet (giấu URL Apps Script, không cần sửa file này).
+ * - Nếu muốn trỏ thẳng URL Apps Script (khi host tĩnh ở nơi khác ngoài Vercel), điền vào APPS_SCRIPT_URL.
  */
 window.SHEET_SEARCH_CONFIG = {
-  // Ví dụ: "https://script.google.com/macros/s/AKfycbx.../exec"
+  // Để trống ("") nếu dùng biến môi trường APPS_SCRIPT_URL trên Vercel (/api/sheet).
   APPS_SCRIPT_URL: "",
+  // Endpoint proxy của Vercel
+  VERCEL_API_ENDPOINT: "/api/sheet",
   // Tiêu đề hiển thị trên giao diện
   APP_TITLE: "Tra Cứu Dữ Liệu",
   APP_SUBTITLE: "Tìm kiếm nhanh từ Google Sheet trên Máy tính, iPad và Điện thoại",
   // Số kết quả mỗi trang
   PAGE_SIZE: 24,
-  // Thời gian cache cục bộ phía trình duyệt (giây) để giảm tải khi người dùng thao tác liên tục
+  // Thời gian cache cục bộ phía trình duyệt (giây)
   CLIENT_CACHE_TTL_SECONDS: 45
 };
 
@@ -1750,6 +1753,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
 
     if (!state.gasUrl) {
+      // Nếu chạy qua HTTP/HTTPS (ví dụ Vercel), thử gọi Serverless proxy /api/sheet dùng biến môi trường APPS_SCRIPT_URL
+      var apiBase = Config.VERCEL_API_ENDPOINT || "/api/sheet";
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        tryVercelApi(apiBase, forceRefresh);
+        return;
+      }
       applyDataset(SampleData, "demo");
       return;
     }
@@ -1802,6 +1811,79 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       })
       .catch(function (err) {
         state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
+        setLoading(false);
+        if (state.rows.length === 0) {
+          applyDataset(SampleData, "demo");
+        }
+        renderNotice();
+      });
+  }
+
+  function tryVercelApi(apiBase, forceRefresh) {
+    if (!forceRefresh) {
+      try {
+        var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
+        if (cachedRaw) {
+          var cachedObj = JSON.parse(cachedRaw);
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
+          if (
+            cachedObj &&
+            cachedObj.url === apiBase &&
+            Date.now() - cachedObj.savedAt < ttlMs &&
+            cachedObj.data
+          ) {
+            applyDataset(cachedObj.data, "live");
+            return;
+          }
+        }
+      } catch (_e) {}
+    }
+
+    setLoading(true);
+    var endpoint =
+      apiBase +
+      "?action=all" +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
+
+    fetch(endpoint, { method: "GET" })
+      .then(function (res) {
+        if (res.status === 404) {
+          // Đang chạy static local server không có Vercel Functions -> dùng dữ liệu mẫu êm đẹp
+          return { __fallbackDemo: true };
+        }
+        return res.json().then(function (data) {
+          return { status: res.status, data: data };
+        });
+      })
+      .then(function (result) {
+        if (result.__fallbackDemo) {
+          applyDataset(SampleData, "demo");
+          return;
+        }
+        var data = result.data;
+        if (data && data.unconfigured) {
+          // Chưa đặt biến môi trường APPS_SCRIPT_URL trên Vercel -> dùng dữ liệu mẫu kèm nhắc nhở nhẹ
+          applyDataset(SampleData, "demo");
+          return;
+        }
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
+        }
+        try {
+          sessionStorage.setItem(
+            CACHE_KEY_DATA,
+            JSON.stringify({ url: apiBase, savedAt: Date.now(), data: data })
+          );
+        } catch (_e) {}
+        applyDataset(data, "live");
+        if (forceRefresh) {
+          showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
+        }
+      })
+      .catch(function (err) {
+        state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
         setLoading(false);
         if (state.rows.length === 0) {
           applyDataset(SampleData, "demo");

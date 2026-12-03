@@ -37,11 +37,14 @@ Dự án được xây dựng theo quy trình **Spec-Kit** (`.specify/memory/con
    - **Ai có quyền truy cập (Who has access)**: `Bất kỳ ai (Anyone)` (hoặc `Bất kỳ ai trong tổ chức` nếu dùng Google Workspace nội bộ).
 4. Chia sẻ link `/exec` cho 8–10 thành viên dùng trực tiếp trên máy tính, iPad và điện thoại!
 
-#### Phương án 2 — Deploy thư mục `web/` lên Vercel (Khuyên dùng khi muốn domain riêng nhanh gọn)
-Dự án đã có sẵn file [`vercel.json`](./vercel.json) trỏ `"outputDirectory": "web"` nên khi import repository `tracuunhanh` vào Vercel, bạn chỉ cần bấm **Deploy** ngay (không cần sửa cấu hình Build/Root):
-1. Vẫn triển khai `apps-script/Code.gs` trong Google Sheet để lấy URL Web App (`https://script.google.com/macros/s/.../exec`).
-2. Mở file [`web/config.js`](./web/config.js), dán URL đó vào `APPS_SCRIPT_URL`, commit và push lên GitHub — Vercel sẽ tự động build/deploy lại cho cả 8–10 người dùng cùng truy cập!
-3. *(Hoặc dùng ngay sau khi deploy)*: mở website trên Vercel, bấm nút **Dữ liệu mẫu** ở góc trên phải để dán trực tiếp URL `/exec`.
+#### Phương án 2 — Deploy lên Vercel + dùng Biến môi trường `APPS_SCRIPT_URL` (Khuyên dùng)
+Dự án đã có sẵn [`vercel.json`](./vercel.json) (`"outputDirectory": "web"`) và Serverless Function [`api/sheet.js`](./api/sheet.js):
+1. Triển khai `apps-script/Code.gs` trong Google Sheet (*Tiện ích mở rộng → Apps Script → Triển khai → Ứng dụng web*) để lấy URL `/exec`.
+2. Vào **Vercel Dashboard** → Import repo **`tracuunhanh`**.
+3. Vào **Settings → Environment Variables** của dự án trên Vercel, thêm biến:
+   - **Name**: `APPS_SCRIPT_URL`
+   - **Value**: dán link `https://script.google.com/macros/s/.../exec` của bạn
+4. Bấm **Deploy** (hoặc **Redeploy** nếu đã deploy trước đó). Toàn bộ 8–10 người dùng truy cập domain Vercel sẽ tự động lấy dữ liệu Google Sheet qua `/api/sheet` mà không bị lộ URL Apps Script ra trình duyệt!
 
 ---
 
