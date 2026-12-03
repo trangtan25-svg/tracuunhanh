@@ -8,7 +8,7 @@
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
-  var CACHE_KEY_PN = "sheetsearch_pn_cache_v1";
+  var CACHE_KEY_PN = "sheetsearch_pn_cache_v2";
 
   var state = {
     activePart: "part1",
@@ -16,7 +16,7 @@
     defaultGid: Config.DEFAULT_GID || "146305735",
     confGid: Config.DATA_CONF_GID || "2097957767",
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
-    pnTabTarget: Config.DATA_PN_TAB || "DATA PN",
+    pnTabTarget: Config.DATA_PN_TAB || "search pn",
     pnGid: Config.DATA_PN_GID || "",
     mode: "demo",
     sheetTitle: "",
@@ -2300,7 +2300,7 @@
 
   function detectPnTabFromAvailableTabs(tabs) {
     if (!Array.isArray(tabs) || tabs.length === 0) return null;
-    var exactTarget = Engine.normalizeVietnamese(Config.DATA_PN_TAB || "DATA PN").replace(/\s+/g, " ");
+    var exactTarget = Engine.normalizeVietnamese(Config.DATA_PN_TAB || "search pn").replace(/\s+/g, " ");
     var found = null;
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i];
@@ -2316,7 +2316,7 @@
         var t2 = tabs[j];
         if (!t2 || !t2.name) continue;
         var norm2 = Engine.normalizeVietnamese(t2.name);
-        if (/\bpn\b/.test(norm2)) {
+        if (norm2.indexOf("search") !== -1 && norm2.indexOf("pn") !== -1) {
           found = t2;
           break;
         }
@@ -2367,7 +2367,7 @@
   function applyPnDataset(rawDataset) {
     state.pnLoading = false;
     var norm = Engine.normalizeDataset(rawDataset);
-    state.pnTabName = norm.tabName || state.pnTabTarget || "DATA PN";
+    state.pnTabName = norm.tabName || state.pnTabTarget || "search pn";
     if (norm.gid) state.pnGid = String(norm.gid);
     state.pnHeaders = Array.isArray(norm.headers) ? norm.headers : [];
     state.pnRows = Array.isArray(norm.rows) ? norm.rows : [];
@@ -2413,23 +2413,23 @@
     }
 
     var targetGid = state.pnGid || "";
-    var targetTab = state.pnTabTarget || "DATA PN";
+    var targetTab = state.pnTabTarget || "search pn";
 
     return fetchTabByGid(targetGid, Boolean(forceRefresh), targetTab)
       .then(function (raw) {
         if (!raw || raw.ok === false) {
-          throw new Error((raw && raw.error) || "Không thể đọc tab DATA PN.");
+          throw new Error((raw && raw.error) || "Không thể đọc tab search pn.");
         }
         var discovered = Array.isArray(raw.availableTabs)
           ? detectPnTabFromAvailableTabs(raw.availableTabs)
           : null;
         var normTab = Engine.normalizeVietnamese(raw.tabName || "");
         var requestedNorm = Engine.normalizeVietnamese(targetTab);
-        if (!targetGid && normTab && normTab.indexOf("pn") === -1 && normTab !== requestedNorm) {
+        if (!targetGid && normTab && normTab !== requestedNorm && (normTab.indexOf("search") === -1 || normTab.indexOf("pn") === -1)) {
           if (discovered && discovered.gid) {
             return fetchTabByGid(discovered.gid, Boolean(forceRefresh), discovered.name).then(function (retryRaw) {
               if (!retryRaw || retryRaw.ok === false) {
-                throw new Error((retryRaw && retryRaw.error) || "Không thể đọc tab DATA PN.");
+                throw new Error((retryRaw && retryRaw.error) || "Không thể đọc tab search pn.");
               }
               try {
                 sessionStorage.setItem(
@@ -2438,10 +2438,10 @@
                 );
               } catch (_e) { }
               applyPnDataset(retryRaw);
-              if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
+              if (forceRefresh) showToast("Đã làm mới dữ liệu search pn");
             });
           }
-          throw new Error("Không tìm thấy tab 'DATA PN' trong Google Sheet. Hãy kiểm tra đúng tên tab DATA PN.");
+          throw new Error("Không tìm thấy tab 'search pn' trong Google Sheet. Hãy kiểm tra đúng tên tab search pn.");
         }
         try {
           sessionStorage.setItem(
@@ -2450,11 +2450,11 @@
           );
         } catch (_e) { }
         applyPnDataset(raw);
-        if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
+        if (forceRefresh) showToast("Đã làm mới dữ liệu search pn");
       })
       .catch(function (err) {
         state.pnLoading = false;
-        state.pnError = err && err.message ? err.message : "Lỗi tải tab DATA PN.";
+        state.pnError = err && err.message ? err.message : "Lỗi tải tab search pn.";
         renderPnNotice();
         renderPnResults();
       });
@@ -2714,7 +2714,7 @@
       dom.pnNoticeBanner.classList.add("is-error");
       dom.pnNoticeText.innerHTML = "";
       var strong = document.createElement("strong");
-      strong.textContent = "Lỗi tải DATA PN: ";
+      strong.textContent = "Lỗi tải search pn: ";
       dom.pnNoticeText.appendChild(strong);
       dom.pnNoticeText.appendChild(document.createTextNode(state.pnError));
       dom.pnNoticeActionBtn.textContent = "Thử lại";
@@ -2835,7 +2835,7 @@
       title.className = "state-title";
       title.textContent = state.pnQuery
         ? 'Không tìm thấy P/N phù hợp cho "' + state.pnQuery + '"'
-        : "Chưa có dữ liệu DATA PN phù hợp";
+        : "Chưa có dữ liệu search pn phù hợp";
       box.appendChild(title);
 
       var desc = document.createElement("p");

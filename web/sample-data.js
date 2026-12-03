@@ -45,12 +45,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 };
 
 /**
- * Dữ liệu mẫu dự phòng cho Phần 3 (DATA PN) khi mở trực tiếp file HTML offline.
+ * Dữ liệu mẫu dự phòng cho Phần 3 (search pn) khi mở trực tiếp file HTML offline.
  */
 window.SHEET_PN_SAMPLE_DATA = {
   ok: true,
   mode: "demo",
-  tabName: "DATA PN",
+  tabName: "search pn",
   headers: ["ID", "A/C", "DESCRIPTION", "P/N", "ALT P/N", "TÀI LIỆU", "GHI CHÚ"],
   rows: [
     {
