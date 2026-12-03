@@ -33,6 +33,7 @@
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
     error: "",
+    bgPreloadRunning: false,
     // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA TASK SEARCH
     confRows: [],
     confLoaded: false,
@@ -462,7 +463,8 @@
       });
   }
 
-  function tryVercelApi(apiBase, forceRefresh) {
+  function tryVercelApi(apiBase, forceRefresh, attempt) {
+    var tryCount = Number(attempt) || 1;
     if (!forceRefresh) {
       try {
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
@@ -492,11 +494,24 @@
       "&_t=" +
       Date.now();
 
-    fetchWithTimeout(endpoint, { method: "GET" }, 15000)
+    fetchWithTimeout(endpoint, { method: "GET" }, 28000)
       .then(function (res) {
         if (res.status === 404) return { __fallbackDemo: true };
-        return res.json().then(function (data) {
-          return { status: res.status, data: data };
+        return res.text().then(function (txt) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (_parseErr) { }
+          if (!res.ok) {
+            var errMsg = (parsed && parsed.error) || ("Máy chủ trả về mã lỗi HTTP " + res.status);
+            var httpErr = new Error(errMsg);
+            httpErr.status = res.status;
+            throw httpErr;
+          }
+          if (!parsed) {
+            throw new Error("Phản hồi không hợp lệ từ /api/sheet.");
+          }
+          return { status: res.status, data: parsed };
         });
       })
       .then(function (result) {
@@ -522,6 +537,15 @@
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
       })
       .catch(function (err) {
+        var isRetryable =
+          tryCount < 2 &&
+          (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
+        if (isRetryable) {
+          setTimeout(function () {
+            tryVercelApi(apiBase, false, tryCount + 1);
+          }, 900);
+          return;
+        }
         state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
         setLoading(false);
         if (state.rows.length === 0) applyDataset(SampleData, "demo");
@@ -530,7 +554,7 @@
   }
 
   function fetchWithTimeout(url, options, timeoutMs) {
-    var ms = Number(timeoutMs) || 15000;
+    var ms = Number(timeoutMs) || 28000;
     if (typeof AbortController === "undefined") {
       return fetch(url, options);
     }
@@ -547,19 +571,54 @@
       function (err) {
         clearTimeout(timer);
         if (err && err.name === "AbortError") {
-          throw new Error("Hết thời gian kết nối (quá " + Math.round(ms / 1000) + " giây). Hãy kiểm tra mạng và thử lại.");
+          var timeoutErr = new Error("Hết thời gian kết nối (quá " + Math.round(ms / 1000) + " giây). Hãy kiểm tra mạng và thử lại.");
+          timeoutErr.isTimeout = true;
+          throw timeoutErr;
         }
         throw err;
       }
     );
   }
 
+  function fetchJsonWithRetry(url, options, timeoutMs, maxAttempts) {
+    var limit = Math.max(1, Number(maxAttempts) || 2);
+    function runAttempt(attempt) {
+      return fetchWithTimeout(url, options, timeoutMs).then(function (res) {
+        return res.text().then(function (txt) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (_parseErr) { }
+          if (!res.ok) {
+            var errMsg = (parsed && parsed.error) || ("HTTP " + res.status);
+            var httpErr = new Error(errMsg);
+            httpErr.status = res.status;
+            throw httpErr;
+          }
+          if (!parsed) {
+            throw new Error("Phản hồi không phải JSON hợp lệ.");
+          }
+          return parsed;
+        });
+      }).catch(function (err) {
+        var isRetryable =
+          attempt < limit &&
+          (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
+        if (isRetryable) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, 900);
+          }).then(function () {
+            return runAttempt(attempt + 1);
+          });
+        }
+        throw err;
+      });
+    }
+    return runAttempt(1);
+  }
+
   function fetchDataset(url) {
-    return fetchWithTimeout(url, { method: "GET", redirect: "follow" }, 15000)
-      .then(function (res) {
-        if (!res.ok) throw new Error("Máy chủ Google phản hồi mã " + res.status);
-        return res.json();
-      })
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2)
       .catch(function () {
         return fetchJsonp(url);
       });
@@ -572,7 +631,7 @@
       var timer = setTimeout(function () {
         cleanup();
         reject(new Error("Quá thời gian chờ phản hồi từ Google Apps Script."));
-      }, 12000);
+      }, 25000);
 
       function cleanup() {
         clearTimeout(timer);
@@ -623,17 +682,25 @@
       detectPnTabFromAvailableTabs(rawDataset.availableTabs);
     }
 
-    // Tải ngầm tuần tự nhẹ (staggered) để tránh tranh chấp LockService khi Apps Script cold-start
-    if (mode === "live") {
+    // Tải ngầm tuần tự từng tab (nối tiếp Promise) để KHÔNG tranh chấp LockService khi Apps Script cold-start
+    if (mode === "live" && !state.bgPreloadRunning) {
+      state.bgPreloadRunning = true;
       setTimeout(function () {
-        if (!state.confLoaded && !state.confLoading) loadConfData(false);
-      }, 60);
-      setTimeout(function () {
-        if (!state.ctLoaded && !state.ctLoading) loadCreatTaskData(false);
-      }, 220);
-      setTimeout(function () {
-        if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
-      }, 380);
+        Promise.resolve()
+          .then(function () {
+            if (!state.confLoaded && !state.confLoading) return loadConfData(false);
+          })
+          .then(function () {
+            if (!state.ctLoaded && !state.ctLoading) return loadCreatTaskData(false);
+          })
+          .then(function () {
+            if (!state.pnLoaded && !state.pnLoading) return loadPnData(false);
+          })
+          .catch(function () { })
+          .then(function () {
+            state.bgPreloadRunning = false;
+          });
+      }, 300);
     }
   }
 
@@ -1508,17 +1575,14 @@
     if (forceRefresh) url += "&refresh=1";
     url += "&_t=" + Date.now();
 
-    return fetchWithTimeout(url, { method: "GET", redirect: "follow" }, 15000).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    });
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2);
   }
 
   var CACHE_KEY_CONF = "sheetsearch_conf_cache_v1";
 
   function loadConfData(forceRefresh) {
-    if (state.confLoading) return;
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    if (state.confLoading) return Promise.resolve();
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return Promise.resolve();
 
     if (!forceRefresh) {
       // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
@@ -1532,16 +1596,16 @@
             if (state.acDropdownOpen) renderAcDropdown();
             refreshPart2Helpers();
             refreshPart3ConfHelpers();
-            return;
+            return Promise.resolve();
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     state.confLoading = true;
     if (state.acDropdownOpen) renderAcDropdown();
 
-    fetchTabByGid(state.confGid, Boolean(forceRefresh))
+    return fetchTabByGid(state.confGid, Boolean(forceRefresh))
       .then(function (raw) {
         state.confLoading = false;
         if (!raw || raw.ok === false) return;
@@ -1553,7 +1617,7 @@
             CACHE_KEY_CONF,
             JSON.stringify({ savedAt: Date.now(), rows: state.confRows })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         if (state.acDropdownOpen) renderAcDropdown();
         refreshPart2Helpers();
         refreshPart3ConfHelpers();
@@ -1844,12 +1908,13 @@
   }
 
   function loadCreatTaskData(forceRefresh) {
+    if (state.ctLoading) return Promise.resolve();
     state.ctLoading = true;
     dom.ctRefreshBtn.disabled = true;
     dom.ctListContainer.setAttribute("aria-busy", "true");
     dom.ctNoticeBanner.hidden = true;
 
-    fetchTabByGid(state.creatTaskGid, forceRefresh)
+    return fetchTabByGid(state.creatTaskGid, forceRefresh)
       .then(function (raw) {
         state.ctLoading = false;
         dom.ctRefreshBtn.disabled = false;
@@ -1980,7 +2045,7 @@
           data: payload
         })
       },
-      18000
+      28000
     ).then(function (res) {
       return res.json().then(function (data) {
         if (!res.ok && (!data || data.ok === false)) {
@@ -2318,14 +2383,14 @@
   }
 
   function loadPnData(forceRefresh) {
-    if (state.pnLoading) return;
+    if (state.pnLoading) return Promise.resolve();
     state.pnError = "";
 
     if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
       if (PnSampleData) {
         applyPnDataset(PnSampleData);
       }
-      return;
+      return Promise.resolve();
     }
 
     if (!forceRefresh) {
@@ -2335,10 +2400,10 @@
           var parsed = JSON.parse(rawCached);
           if (parsed && Date.now() - parsed.savedAt < 300000 && parsed.data) {
             applyPnDataset(parsed.data);
-            return;
+            return Promise.resolve();
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     state.pnLoading = true;
@@ -2350,7 +2415,7 @@
     var targetGid = state.pnGid || "";
     var targetTab = state.pnTabTarget || "DATA PN";
 
-    fetchTabByGid(targetGid, Boolean(forceRefresh), targetTab)
+    return fetchTabByGid(targetGid, Boolean(forceRefresh), targetTab)
       .then(function (raw) {
         if (!raw || raw.ok === false) {
           throw new Error((raw && raw.error) || "Không thể đọc tab DATA PN.");
@@ -2371,7 +2436,7 @@
                   CACHE_KEY_PN,
                   JSON.stringify({ savedAt: Date.now(), data: retryRaw })
                 );
-              } catch (_e) {}
+              } catch (_e) { }
               applyPnDataset(retryRaw);
               if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
             });
@@ -2383,7 +2448,7 @@
             CACHE_KEY_PN,
             JSON.stringify({ savedAt: Date.now(), data: raw })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         applyPnDataset(raw);
         if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
       })

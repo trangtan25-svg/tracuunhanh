@@ -7,8 +7,8 @@
 const ALLOWED_ACTIONS = new Set(["all", "search", "meta", "tabs", "health"]);
 const WRITABLE_TASK_GID = "1750926827";
 const WRITABLE_TASK_TAB = "creat task";
-const UPSTREAM_GET_TIMEOUT_MS = 12000;
-const UPSTREAM_POST_TIMEOUT_MS = 15000;
+const UPSTREAM_GET_TIMEOUT_MS = 25000;
+const UPSTREAM_POST_TIMEOUT_MS = 28000;
 
 function isWritableTaskQuery(query) {
   if (!query || typeof query !== "object") return false;
@@ -124,7 +124,7 @@ async function handler(req, res) {
       if (err && err.name === "AbortError") {
         return res.status(504).json({
           ok: false,
-          error: "Hết thời gian chờ Google Apps Script khi lưu task (quá 15 giây). Vui lòng thử lại."
+          error: "Hết thời gian chờ Google Apps Script khi lưu task (quá 28 giây). Vui lòng thử lại."
         });
       }
       return res.status(502).json({
@@ -189,7 +189,7 @@ async function handler(req, res) {
     if (fetchErr && fetchErr.name === "AbortError") {
       return res.status(504).json({
         ok: false,
-        error: "Hết thời gian chờ Google Apps Script (quá 12 giây). Vui lòng thử lại."
+        error: "Hết thời gian chờ Google Apps Script (quá 25 giây). Vui lòng thử lại."
       });
     }
     return res.status(502).json({
