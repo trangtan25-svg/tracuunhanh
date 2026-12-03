@@ -849,6 +849,93 @@
     };
   }
 
+  function getPnRowAc(row) {
+    return getRowField(
+      row,
+      ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "TYPE", "MODEL", "AIRCRAFT", "Tàu bay", "Dòng tàu bay", "Loại tàu bay"],
+      ["ac", "typeac", "typac", "type", "model", "aircraft", "taubay", "dongtaubay", "loaitaubay"]
+    );
+  }
+
+  function extractConfEquipSpecs(confRow) {
+    if (!confRow || typeof confRow !== "object") {
+      return { acCode: "", typeAc: "", msn: "", items: [] };
+    }
+    var acCode = getConfAcCode(confRow);
+    var typeAc = getConfAcType(confRow);
+    var msn = getRowField(confRow, ["MSN"], ["msn"]);
+    var skipNorms = {
+      _row: true,
+      id: true,
+      ac: true,
+      taubay: true,
+      aircraft: true,
+      typeac: true,
+      typac: true,
+      type: true,
+      loaitaubay: true,
+      msn: true
+    };
+    var items = [];
+    var keys = Object.keys(confRow);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var compact = normalizeVietnamese(k).replace(/[^a-z0-9]/g, "");
+      if (!compact || skipNorms[compact]) continue;
+      var val = String(confRow[k] == null ? "" : confRow[k]).trim();
+      if (!val || /^(n\/?a|-|—|none)$/i.test(val)) continue;
+      items.push({ key: k, label: k, value: val });
+    }
+    return {
+      acCode: acCode,
+      typeAc: typeAc,
+      msn: msn,
+      items: items
+    };
+  }
+
+  /**
+   * Lọc danh sách DATA PN theo mã tàu bay / loại máy bay (từ DATA CONF).
+   * Sắp xếp ưu tiên các dòng khớp chính xác tàu bay / dòng tàu lên trước.
+   */
+  function filterPnRowsByAircraft(rows, visibleHeaders, typeAc, acCode) {
+    if (!Array.isArray(rows) || rows.length === 0) return [];
+    if (!typeAc && !acCode) return rows.slice();
+
+    var headersList = Array.isArray(visibleHeaders) ? visibleHeaders : [];
+    var scored = [];
+
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || typeof row !== "object") continue;
+      var rowAcRaw = getPnRowAc(row);
+      var combined = "";
+      if (headersList.length > 0) {
+        for (var c = 0; c < headersList.length; c++) {
+          combined += " " + (row[headersList[c]] || "");
+        }
+      } else {
+        var rKeys = Object.keys(row);
+        for (var k = 0; k < rKeys.length; k++) {
+          if (rKeys[k] !== "_row") combined += " " + (row[rKeys[k]] || "");
+        }
+      }
+      var score = scoreAircraftMatch(rowAcRaw, typeAc, acCode, normalizeVietnamese(combined));
+      if (score > 0) {
+        scored.push({ row: row, score: score, idx: i });
+      }
+    }
+
+    scored.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.idx - b.idx;
+    });
+
+    return scored.map(function (item) {
+      return item.row;
+    });
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -866,6 +953,9 @@
     getConfAcCode: getConfAcCode,
     getConfAcType: getConfAcType,
     getTaskRowAc: getTaskRowAc,
+    getPnRowAc: getPnRowAc,
+    extractConfEquipSpecs: extractConfEquipSpecs,
+    filterPnRowsByAircraft: filterPnRowsByAircraft,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions

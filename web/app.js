@@ -50,7 +50,7 @@
     woManualEdited: false,
     replyManualEdited: false,
     replyDetailManualEdited: false,
-    // Phần 3: Tra cứu PN (DATA PN)
+    // Phần 3: Tra cứu PN (DATA PN + DATA CONF)
     pnTabName: "",
     pnHeaders: [],
     pnRows: [],
@@ -58,8 +58,13 @@
     pnUpdatedAt: "",
     pnQuery: "",
     pnColumn: "all",
+    pnAcQuery: "",
+    pnAcDropdownOpen: false,
+    pnAcHighlightIndex: -1,
     pnFilterCol: "",
     pnFilterValue: "all",
+    pnCategoryCol: "",
+    pnCategoryValue: "all",
     pnPage: 1,
     pnLoading: false,
     pnLoaded: false,
@@ -78,7 +83,17 @@
     pnSearchInput: document.getElementById("pnSearchInput"),
     pnClearSearchBtn: document.getElementById("pnClearSearchBtn"),
     pnColumnSelect: document.getElementById("pnColumnSelect"),
+    pnAcInput: document.getElementById("pnAcInput"),
+    pnClearAcBtn: document.getElementById("pnClearAcBtn"),
+    pnAcDropdown: document.getElementById("pnAcDropdown"),
+    pnAcContext: document.getElementById("pnAcContext"),
+    pnCategoryFilterWrap: document.getElementById("pnCategoryFilterWrap"),
+    pnCategoryLabel: document.getElementById("pnCategoryLabel"),
+    pnCategorySelect: document.getElementById("pnCategorySelect"),
     pnFilterChipsRow: document.getElementById("pnFilterChipsRow"),
+    pnSubFilterChipsRow: document.getElementById("pnSubFilterChipsRow"),
+    pnResetFiltersWrap: document.getElementById("pnResetFiltersWrap"),
+    pnResetFiltersBtn: document.getElementById("pnResetFiltersBtn"),
     pnNoticeBanner: document.getElementById("pnNoticeBanner"),
     pnNoticeText: document.getElementById("pnNoticeText"),
     pnNoticeActionBtn: document.getElementById("pnNoticeActionBtn"),
@@ -1491,6 +1506,7 @@
           state.confLoaded = true;
           if (state.acDropdownOpen) renderAcDropdown();
           refreshPart2Helpers();
+          refreshPart3ConfHelpers();
           return;
         }
       }
@@ -1498,6 +1514,7 @@
 
     state.confLoading = true;
     if (state.acDropdownOpen) renderAcDropdown();
+    if (state.pnAcDropdownOpen) renderPnAcDropdown();
 
     fetchTabByGid(state.confGid, false)
       .then(function (raw) {
@@ -1514,10 +1531,12 @@
         } catch (_e) {}
         if (state.acDropdownOpen) renderAcDropdown();
         refreshPart2Helpers();
+        refreshPart3ConfHelpers();
       })
       .catch(function () {
         state.confLoading = false;
         if (state.acDropdownOpen) renderAcDropdown();
+        if (state.pnAcDropdownOpen) renderPnAcDropdown();
       });
   }
 
@@ -1534,9 +1553,10 @@
     dom.ctAcDropdown.hidden = true;
   }
 
-  function updateAcHighlight(opts) {
+  function updateAcHighlight(opts, highlightIdx) {
+    var idxVal = highlightIdx !== undefined ? highlightIdx : state.acHighlightIndex;
     for (var i = 0; i < opts.length; i++) {
-      var active = i === state.acHighlightIndex;
+      var active = i === idxVal;
       opts[i].classList.toggle("is-highlighted", active);
       if (active && opts[i].scrollIntoView) {
         opts[i].scrollIntoView({ block: "nearest" });
@@ -1544,28 +1564,30 @@
     }
   }
 
-  function renderAcDropdown() {
-    if (!dom.ctAcDropdown) return;
-    dom.ctAcDropdown.innerHTML = "";
-    dom.ctAcDropdown.hidden = false;
+  function renderConfAcDropdownList(opts) {
+    var inputEl = opts.inputEl;
+    var dropdownEl = opts.dropdownEl;
+    if (!dropdownEl || !inputEl) return;
+    dropdownEl.innerHTML = "";
+    dropdownEl.hidden = false;
 
     if (state.confLoading && state.confRows.length === 0) {
       var loadingEl = document.createElement("div");
       loadingEl.className = "ac-dropdown-status";
       loadingEl.textContent = "Đang tải danh sách tàu bay...";
-      dom.ctAcDropdown.appendChild(loadingEl);
+      dropdownEl.appendChild(loadingEl);
       return;
     }
 
-    var matches = Engine.filterAircraftOptions(state.confRows, dom.ctAcInput.value, 15);
+    var matches = Engine.filterAircraftOptions(state.confRows, inputEl.value, 15);
     if (matches.length === 0) {
-      if (dom.ctAcInput.value.trim()) {
+      if (inputEl.value.trim()) {
         var emptyEl = document.createElement("div");
         emptyEl.className = "ac-dropdown-status";
-        emptyEl.textContent = "Không thấy trong DATA CONF — bạn vẫn có thể tự nhập tàu này.";
-        dom.ctAcDropdown.appendChild(emptyEl);
+        emptyEl.textContent = opts.emptyText || "Không thấy trong DATA CONF — bạn vẫn có thể tự nhập tàu này.";
+        dropdownEl.appendChild(emptyEl);
       } else {
-        dom.ctAcDropdown.hidden = true;
+        dropdownEl.hidden = true;
       }
       return;
     }
@@ -1573,7 +1595,7 @@
     matches.forEach(function (r, idx) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ac-option" + (idx === state.acHighlightIndex ? " is-highlighted" : "");
+      btn.className = "ac-option" + (idx === opts.highlightIndex ? " is-highlighted" : "");
       btn.setAttribute("role", "option");
 
       var acCode = Engine.getConfAcCode ? Engine.getConfAcCode(r) : String(r["A/C"] || r["AC"] || "").trim();
@@ -1594,13 +1616,25 @@
         e.preventDefault();
       });
       btn.addEventListener("click", function () {
+        opts.onSelect(acCode, r);
+      });
+
+      dropdownEl.appendChild(btn);
+    });
+  }
+
+  function renderAcDropdown() {
+    renderConfAcDropdownList({
+      inputEl: dom.ctAcInput,
+      dropdownEl: dom.ctAcDropdown,
+      highlightIndex: state.acHighlightIndex,
+      emptyText: "Không thấy trong DATA CONF — bạn vẫn có thể tự nhập tàu này.",
+      onSelect: function (acCode) {
         dom.ctAcInput.value = acCode;
         closeAcDropdown();
         refreshPart2Helpers();
         dom.ctLocationInput.focus();
-      });
-
-      dom.ctAcDropdown.appendChild(btn);
+      }
     });
   }
 
@@ -2121,6 +2155,86 @@
       applyPnFilterAndRender();
     });
 
+    if (dom.pnAcInput) {
+      dom.pnAcInput.addEventListener("focus", function () {
+        if (!state.confLoaded && !state.confLoading) loadConfData();
+        openPnAcDropdown();
+      });
+
+      dom.pnAcInput.addEventListener("click", function () {
+        if (!state.pnAcDropdownOpen) openPnAcDropdown();
+      });
+
+      dom.pnAcInput.addEventListener("input", function () {
+        state.pnAcQuery = dom.pnAcInput.value;
+        state.pnAcHighlightIndex = -1;
+        state.pnPage = 1;
+        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = state.pnAcQuery.length === 0;
+        openPnAcDropdown();
+        applyPnFilterAndRender();
+      });
+
+      dom.pnAcInput.addEventListener("keydown", function (e) {
+        if (!state.pnAcDropdownOpen) {
+          if (e.key === "ArrowDown") openPnAcDropdown();
+          return;
+        }
+        var opts = dom.pnAcDropdown.querySelectorAll(".ac-option");
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (opts.length > 0) {
+            state.pnAcHighlightIndex = (state.pnAcHighlightIndex + 1) % opts.length;
+            updateAcHighlight(opts, state.pnAcHighlightIndex);
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (opts.length > 0) {
+            state.pnAcHighlightIndex = state.pnAcHighlightIndex <= 0 ? opts.length - 1 : state.pnAcHighlightIndex - 1;
+            updateAcHighlight(opts, state.pnAcHighlightIndex);
+          }
+        } else if (e.key === "Enter" && state.pnAcHighlightIndex >= 0 && opts[state.pnAcHighlightIndex]) {
+          e.preventDefault();
+          opts[state.pnAcHighlightIndex].click();
+        } else if (e.key === "Escape") {
+          closePnAcDropdown();
+        }
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!state.pnAcDropdownOpen) return;
+        if (e.target !== dom.pnAcInput && !dom.pnAcDropdown.contains(e.target)) {
+          closePnAcDropdown();
+        }
+      });
+    }
+
+    if (dom.pnClearAcBtn) {
+      dom.pnClearAcBtn.addEventListener("click", function () {
+        dom.pnAcInput.value = "";
+        state.pnAcQuery = "";
+        state.pnPage = 1;
+        dom.pnClearAcBtn.hidden = true;
+        closePnAcDropdown();
+        applyPnFilterAndRender();
+        dom.pnAcInput.focus();
+      });
+    }
+
+    if (dom.pnCategorySelect) {
+      dom.pnCategorySelect.addEventListener("change", function () {
+        state.pnCategoryValue = dom.pnCategorySelect.value;
+        state.pnPage = 1;
+        buildPnCategoryChips();
+        applyPnFilterAndRender();
+      });
+    }
+
+    if (dom.pnResetFiltersBtn) {
+      dom.pnResetFiltersBtn.addEventListener("click", function () {
+        resetAllPnFilters();
+      });
+    }
+
     dom.pnRefreshBtn.addEventListener("click", function () {
       loadPnData(true);
     });
@@ -2181,7 +2295,70 @@
     return found;
   }
 
+  function openPnAcDropdown() {
+    if (!dom.pnAcInput) return;
+    state.pnAcDropdownOpen = true;
+    dom.pnAcInput.setAttribute("aria-expanded", "true");
+    renderPnAcDropdown();
+  }
+
+  function closePnAcDropdown() {
+    if (!dom.pnAcInput || !dom.pnAcDropdown) return;
+    state.pnAcDropdownOpen = false;
+    state.pnAcHighlightIndex = -1;
+    dom.pnAcInput.setAttribute("aria-expanded", "false");
+    dom.pnAcDropdown.hidden = true;
+  }
+
+  function renderPnAcDropdown() {
+    renderConfAcDropdownList({
+      inputEl: dom.pnAcInput,
+      dropdownEl: dom.pnAcDropdown,
+      highlightIndex: state.pnAcHighlightIndex,
+      emptyText: "Không thấy trong DATA CONF — hệ thống vẫn lọc theo mã/dòng bạn nhập.",
+      onSelect: function (acCode) {
+        dom.pnAcInput.value = acCode;
+        state.pnAcQuery = acCode;
+        state.pnFilterValue = "all";
+        state.pnPage = 1;
+        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = false;
+        closePnAcDropdown();
+        buildPnFilterChips();
+        applyPnFilterAndRender();
+      }
+    });
+  }
+
+  function refreshPart3ConfHelpers() {
+    if (state.pnAcDropdownOpen) renderPnAcDropdown();
+    if (state.pnLoaded) {
+      buildPnFilterChips();
+      applyPnFilterAndRender();
+    }
+  }
+
+  function resetAllPnFilters() {
+    state.pnQuery = "";
+    state.pnColumn = "all";
+    state.pnAcQuery = "";
+    state.pnFilterValue = "all";
+    state.pnCategoryValue = "all";
+    state.pnPage = 1;
+    if (dom.pnSearchInput) dom.pnSearchInput.value = "";
+    if (dom.pnClearSearchBtn) dom.pnClearSearchBtn.hidden = true;
+    if (dom.pnColumnSelect) dom.pnColumnSelect.value = "all";
+    if (dom.pnAcInput) dom.pnAcInput.value = "";
+    if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = true;
+    if (dom.pnCategorySelect) dom.pnCategorySelect.value = "all";
+    buildPnFilterChips();
+    buildPnCategoryChips();
+    applyPnFilterAndRender();
+  }
+
   function ensurePart3DataLoaded() {
+    if (!state.confLoaded && !state.confLoading) {
+      loadConfData();
+    }
     if (!state.pnLoaded && !state.pnLoading) {
       loadPnData(false);
     } else if (state.pnLoaded) {
@@ -2202,6 +2379,7 @@
     state.pnError = "";
 
     populatePnColumnOptions();
+    populatePnCategoryFilter();
     buildPnFilterChips();
     renderPnNotice();
     applyPnFilterAndRender();
@@ -2318,7 +2496,7 @@
   }
 
   function detectPnFilterColumn(visibleHeaders) {
-    var priority = ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP AC", "ATA", "SYSTEM", "TYPE2", "CAT", "NHÓM"];
+    var priority = ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "TYPE", "MODEL", "Dòng tàu bay", "Loại tàu bay"];
     for (var p = 0; p < priority.length; p++) {
       var targetNorm = Engine.normalizeVietnamese(priority[p]);
       for (var i = 0; i < visibleHeaders.length; i++) {
@@ -2330,29 +2508,154 @@
     return "";
   }
 
+  function detectPnCategoryColumn(visibleHeaders, acCol) {
+    var priority = ["CAT", "TYPE2", "ATA", "SYSTEM", "GROUP", "NHÓM", "LOẠI", "TÀI LIỆU", "Funtion", "Function", "TYPE"];
+    for (var p = 0; p < priority.length; p++) {
+      var targetNorm = Engine.normalizeVietnamese(priority[p]);
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        var h = visibleHeaders[i];
+        if (h === acCol) continue;
+        if (Engine.normalizeVietnamese(h) === targetNorm) {
+          return h;
+        }
+      }
+    }
+    return "";
+  }
+
+  function getPnUniqueValues(colName) {
+    if (!colName) return [];
+    var seen = {};
+    var values = [];
+    state.pnRows.forEach(function (row) {
+      var v = String(row[colName] || "").trim();
+      if (v && !seen[v.toUpperCase()]) {
+        seen[v.toUpperCase()] = true;
+        values.push(v);
+      }
+    });
+    return values;
+  }
+
+  function populatePnCategoryFilter() {
+    if (!dom.pnCategoryFilterWrap || !dom.pnCategorySelect) return;
+    var visibleHeaders = getPnDisplayHeaders();
+    var acCol = detectPnFilterColumn(visibleHeaders);
+    var catCol = detectPnCategoryColumn(visibleHeaders, acCol);
+    state.pnCategoryCol = catCol;
+
+    var values = getPnUniqueValues(catCol);
+    if (!catCol || values.length <= 1) {
+      state.pnCategoryCol = "";
+      state.pnCategoryValue = "all";
+      dom.pnCategoryFilterWrap.hidden = true;
+      if (dom.pnSubFilterChipsRow) {
+        dom.pnSubFilterChipsRow.innerHTML = "";
+        dom.pnSubFilterChipsRow.hidden = true;
+      }
+      return;
+    }
+
+    dom.pnCategoryFilterWrap.hidden = false;
+    if (dom.pnCategoryLabel) {
+      dom.pnCategoryLabel.textContent = "Lọc theo " + catCol;
+    }
+    dom.pnCategorySelect.innerHTML = "";
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả (" + catCol + ")";
+    dom.pnCategorySelect.appendChild(allOpt);
+
+    values.forEach(function (val) {
+      var opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      dom.pnCategorySelect.appendChild(opt);
+    });
+
+    if (values.indexOf(state.pnCategoryValue) === -1) {
+      state.pnCategoryValue = "all";
+    }
+    dom.pnCategorySelect.value = state.pnCategoryValue;
+    buildPnCategoryChips(values);
+  }
+
+  function buildPnCategoryChips(precomputedValues) {
+    if (!dom.pnSubFilterChipsRow) return;
+    dom.pnSubFilterChipsRow.innerHTML = "";
+    if (!state.pnCategoryCol) {
+      dom.pnSubFilterChipsRow.hidden = true;
+      return;
+    }
+    var values = Array.isArray(precomputedValues) ? precomputedValues : getPnUniqueValues(state.pnCategoryCol);
+    if (values.length <= 1 || values.length > 16) {
+      dom.pnSubFilterChipsRow.hidden = true;
+      return;
+    }
+
+    dom.pnSubFilterChipsRow.hidden = false;
+    var allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = "chip" + (state.pnCategoryValue === "all" ? " is-active" : "");
+    allChip.textContent = "Tất cả (" + state.pnCategoryCol + ")";
+    allChip.addEventListener("click", function () {
+      state.pnCategoryValue = "all";
+      state.pnPage = 1;
+      if (dom.pnCategorySelect) dom.pnCategorySelect.value = "all";
+      buildPnCategoryChips(values);
+      applyPnFilterAndRender();
+    });
+    dom.pnSubFilterChipsRow.appendChild(allChip);
+
+    values.forEach(function (val) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (state.pnCategoryValue === val ? " is-active" : "");
+      chip.textContent = val;
+      chip.addEventListener("click", function () {
+        state.pnCategoryValue = state.pnCategoryValue === val ? "all" : val;
+        state.pnPage = 1;
+        if (dom.pnCategorySelect) dom.pnCategorySelect.value = state.pnCategoryValue;
+        buildPnCategoryChips(values);
+        applyPnFilterAndRender();
+      });
+      dom.pnSubFilterChipsRow.appendChild(chip);
+    });
+  }
+
+  function collectPnFleetChipValues(filterCol) {
+    var seen = {};
+    var values = [];
+    function addVal(raw) {
+      var v = String(raw || "").trim();
+      if (!v) return;
+      var k = v.toUpperCase();
+      if (!seen[k]) {
+        seen[k] = true;
+        values.push(v);
+      }
+    }
+    if (filterCol) {
+      state.pnRows.forEach(function (row) {
+        addVal(row[filterCol]);
+      });
+    }
+    // Bổ sung các dòng tàu bay từ DATA CONF nếu bảng PN chưa có nhiều hoặc dùng mã dòng riêng
+    state.confRows.forEach(function (r) {
+      var t = Engine.getConfAcType ? Engine.getConfAcType(r) : "";
+      if (t) addVal(t);
+    });
+    return values;
+  }
+
   function buildPnFilterChips() {
     if (!dom.pnFilterChipsRow) return;
     var visibleHeaders = getPnDisplayHeaders();
     var filterCol = detectPnFilterColumn(visibleHeaders);
     state.pnFilterCol = filterCol;
 
+    var values = collectPnFleetChipValues(filterCol);
     dom.pnFilterChipsRow.innerHTML = "";
-    if (!filterCol) {
-      state.pnFilterValue = "all";
-      dom.pnFilterChipsRow.hidden = true;
-      return;
-    }
-
-    var seen = {};
-    var values = [];
-    state.pnRows.forEach(function (row) {
-      var v = String(row[filterCol] || "").trim();
-      if (v && !seen[v]) {
-        seen[v] = true;
-        values.push(v);
-      }
-    });
-
     if (values.length <= 1) {
       state.pnFilterValue = "all";
       dom.pnFilterChipsRow.hidden = true;
@@ -2367,11 +2670,14 @@
 
     var allChip = document.createElement("button");
     allChip.type = "button";
-    allChip.className = "chip" + (state.pnFilterValue === "all" ? " is-active" : "");
-    allChip.textContent = "Tất cả (" + filterCol + ")";
+    allChip.className = "chip" + (state.pnFilterValue === "all" && !state.pnAcQuery.trim() ? " is-active" : "");
+    allChip.textContent = "Tất cả dòng tàu";
     allChip.addEventListener("click", function () {
       state.pnFilterValue = "all";
+      state.pnAcQuery = "";
       state.pnPage = 1;
+      if (dom.pnAcInput) dom.pnAcInput.value = "";
+      if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = true;
       buildPnFilterChips();
       applyPnFilterAndRender();
     });
@@ -2384,7 +2690,11 @@
       chip.textContent = val;
       chip.addEventListener("click", function () {
         state.pnFilterValue = state.pnFilterValue === val ? "all" : val;
+        // Khi chọn chip dòng tàu nhanh, xóa ô tàu cụ thể để không xung đột bộ lọc
+        state.pnAcQuery = "";
         state.pnPage = 1;
+        if (dom.pnAcInput) dom.pnAcInput.value = "";
+        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = true;
         buildPnFilterChips();
         applyPnFilterAndRender();
       });
@@ -2392,15 +2702,110 @@
     });
   }
 
+  function renderPnAcContextBar(resolvedAcInfo) {
+    if (!dom.pnAcContext) return;
+    dom.pnAcContext.innerHTML = "";
+
+    var hasAcInput = Boolean(state.pnAcQuery.trim());
+    var hasFleetChip = state.pnFilterValue !== "all";
+    if (!hasAcInput && !hasFleetChip) {
+      dom.pnAcContext.hidden = true;
+      return;
+    }
+
+    if (resolvedAcInfo && resolvedAcInfo.confRow) {
+      var specs = Engine.extractConfEquipSpecs
+        ? Engine.extractConfEquipSpecs(resolvedAcInfo.confRow)
+        : { acCode: resolvedAcInfo.acCode, typeAc: resolvedAcInfo.typeAc, msn: "", items: [] };
+
+      dom.pnAcContext.hidden = false;
+      var head = document.createElement("div");
+      head.className = "pn-ac-context-head";
+      var summaryParts = [specs.typeAc, specs.msn ? "MSN " + specs.msn : ""].filter(Boolean);
+      head.textContent =
+        "Cấu hình DATA CONF — " + specs.acCode + (summaryParts.length ? ": " + summaryParts.join(" • ") : "");
+      dom.pnAcContext.appendChild(head);
+
+      if (specs.items.length > 0) {
+        var chipsWrap = document.createElement("div");
+        chipsWrap.className = "pn-spec-chips";
+        specs.items.slice(0, 8).forEach(function (spec) {
+          var chipBtn = document.createElement("button");
+          chipBtn.type = "button";
+          var isActive = Engine.normalizeVietnamese(state.pnQuery) === Engine.normalizeVietnamese(spec.value);
+          chipBtn.className = "chip is-group" + (isActive ? " is-active" : "");
+          chipBtn.textContent = spec.label + ": " + spec.value;
+          chipBtn.title = "Bấm để tìm P/N theo " + spec.label + " (" + spec.value + ")";
+          chipBtn.addEventListener("click", function () {
+            var nextQuery = isActive ? "" : spec.value;
+            state.pnQuery = nextQuery;
+            state.pnPage = 1;
+            if (dom.pnSearchInput) dom.pnSearchInput.value = nextQuery;
+            if (dom.pnClearSearchBtn) dom.pnClearSearchBtn.hidden = nextQuery.length === 0;
+            applyPnFilterAndRender();
+          });
+          chipsWrap.appendChild(chipBtn);
+        });
+        dom.pnAcContext.appendChild(chipsWrap);
+      }
+      return;
+    }
+
+    var filterType = (resolvedAcInfo && resolvedAcInfo.typeAc) || (hasFleetChip ? state.pnFilterValue : state.pnAcQuery.trim());
+    if (filterType) {
+      dom.pnAcContext.hidden = false;
+      var infoDiv = document.createElement("div");
+      infoDiv.className = "pn-ac-context-head";
+      infoDiv.textContent = "Đang lọc DATA PN theo: " + filterType;
+      dom.pnAcContext.appendChild(infoDiv);
+    } else {
+      dom.pnAcContext.hidden = true;
+    }
+  }
+
   function applyPnFilterAndRender() {
+    var visibleHeaders = getPnDisplayHeaders();
+    var acVal = state.pnAcQuery.trim();
+    var resolved = acVal && Engine.detectAircraftTypeForInput
+      ? Engine.detectAircraftTypeForInput(state.confRows, acVal)
+      : null;
+
+    var effectiveTypeAc = "";
+    var effectiveAcCode = "";
+    if (acVal) {
+      effectiveTypeAc = (resolved && resolved.typeAc) || "";
+      effectiveAcCode = (resolved && resolved.acCode) || acVal;
+    } else if (state.pnFilterValue !== "all") {
+      effectiveTypeAc = state.pnFilterValue;
+    }
+
     var baseRows = state.pnRows;
-    if (state.pnFilterCol && state.pnFilterValue !== "all") {
+    if (effectiveTypeAc || effectiveAcCode) {
+      baseRows = Engine.filterPnRowsByAircraft
+        ? Engine.filterPnRowsByAircraft(baseRows, visibleHeaders, effectiveTypeAc, effectiveAcCode)
+        : baseRows;
+    }
+
+    if (state.pnCategoryCol && state.pnCategoryValue !== "all") {
       baseRows = baseRows.filter(function (row) {
-        return String(row[state.pnFilterCol] || "").trim() === state.pnFilterValue;
+        return String(row[state.pnCategoryCol] || "").trim() === state.pnCategoryValue;
       });
     }
 
-    state.pnFilteredRows = Engine.filterRows(baseRows, getPnDisplayHeaders(), state.pnQuery, state.pnColumn);
+    state.pnFilteredRows = Engine.filterRows(baseRows, visibleHeaders, state.pnQuery, state.pnColumn);
+
+    renderPnAcContextBar(resolved);
+
+    if (dom.pnResetFiltersWrap) {
+      var hasAnyFilter =
+        Boolean(state.pnQuery.trim()) ||
+        Boolean(acVal) ||
+        state.pnColumn !== "all" ||
+        state.pnFilterValue !== "all" ||
+        state.pnCategoryValue !== "all";
+      dom.pnResetFiltersWrap.hidden = !hasAnyFilter;
+    }
+
     renderPnResults();
   }
 
@@ -2542,17 +2947,19 @@
         : "Thử nhập từ khóa khác, chọn 'Tất cả các cột' hoặc bấm Làm mới PN.";
       box.appendChild(desc);
 
-      if (state.pnQuery || state.pnColumn !== "all" || state.pnFilterValue !== "all") {
+      if (
+        state.pnQuery ||
+        state.pnAcQuery ||
+        state.pnColumn !== "all" ||
+        state.pnFilterValue !== "all" ||
+        state.pnCategoryValue !== "all"
+      ) {
         var resetBtn = document.createElement("button");
         resetBtn.type = "button";
         resetBtn.className = "btn btn-primary";
         resetBtn.textContent = "Đặt lại bộ lọc PN";
         resetBtn.addEventListener("click", function () {
-          state.pnColumn = "all";
-          state.pnFilterValue = "all";
-          dom.pnColumnSelect.value = "all";
-          buildPnFilterChips();
-          clearPnSearch();
+          resetAllPnFilters();
           dom.pnSearchInput.focus();
         });
         box.appendChild(resetBtn);

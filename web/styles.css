@@ -1716,6 +1716,10 @@ mark.search-mark {
     right: 38px;
   }
 
+  .pn-ac-clear-btn {
+    right: 6px;
+  }
+
   .qa-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1746,4 +1750,61 @@ mark.search-mark {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Part 3: DATA CONF + Filters in DATA PN */
+.pn-filters-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .pn-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+
+.pn-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pn-filter-field[hidden] {
+  display: none;
+}
+
+.pn-ac-input {
+  padding-right: 40px;
+}
+
+.pn-ac-clear-btn {
+  right: 6px;
+}
+
+.pn-ac-context {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pn-ac-context-head {
+  font-weight: 600;
+}
+
+.pn-spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pn-filters-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.pn-filters-actions[hidden] {
+  display: none;
 }

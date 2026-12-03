@@ -351,3 +351,37 @@ test("detectAircraftTypeForInput & suggestDocumentsForTask match DATA CONF (AC/T
   });
   assert.deepEqual(docsNeo.map((d) => d.code), ["AMM 25-21-00-200-001"]);
 });
+
+test("extractConfEquipSpecs & filterPnRowsByAircraft filter DATA PN from DATA CONF AC selection", () => {
+  const confRow = {
+    AC: "VN-A874",
+    "TYP AC": "B787-10",
+    MSN: "60290",
+    IFE: "EX3",
+    FAK: "N/A",
+    EEL: "EMPOWER"
+  };
+  const specs = Engine.extractConfEquipSpecs(confRow);
+  assert.equal(specs.acCode, "VN-A874");
+  assert.equal(specs.typeAc, "B787-10");
+  assert.equal(specs.msn, "60290");
+  assert.deepEqual(
+    specs.items.map((x) => `${x.label}:${x.value}`),
+    ["IFE:EX3", "EEL:EMPOWER"]
+  );
+
+  const pnRows = [
+    { AC: "A350", "P/N": "PN-350-1", DESCRIPTION: "Attendant seat belt" },
+    { AC: "B787", "P/N": "PN-787-GEN", DESCRIPTION: "Buckle Half Assembly EX3" },
+    { AC: "B787-9", "P/N": "PN-787-9", DESCRIPTION: "Only B787-9 part" },
+    { AC: "VN-A874", "P/N": "PN-A874-SP", DESCRIPTION: "Special EMPOWER box" },
+    { AC: "ALL", "P/N": "PN-ALL-01", DESCRIPTION: "Common screw" }
+  ];
+  const headers = ["AC", "P/N", "DESCRIPTION"];
+  const matched = Engine.filterPnRowsByAircraft(pnRows, headers, specs.typeAc, specs.acCode);
+
+  assert.deepEqual(
+    matched.map((r) => r["P/N"]),
+    ["PN-A874-SP", "PN-787-GEN", "PN-ALL-01"]
+  );
+});
