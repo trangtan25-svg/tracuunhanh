@@ -118,3 +118,16 @@ test("normalizeDataset leaves normal text headers untouched", () => {
   assert.deepEqual(normalized.headers, ["A/C", "TYPE AC", "MSN"]);
   assert.equal(normalized.rows.length, 1);
 });
+
+test("filterRows finds DATA TASK SEARCH records by Vietnamese text, TASK code, and new rows", () => {
+  const headers = ["ID", "Funtion", "TYPE2", "A/C", "CONTENT", "TASK", "CAT"];
+  const rows = [
+    { _row: 584, ID: "520", Funtion: "CAB", TYPE2: "NÔI", "A/C": "B787", CONTENT: "THAY THẾ NÔI", TASK: "MNT-SOP-P58.4", CAT: "CAB-LV1" },
+    { _row: 586, ID: "531", Funtion: "CAB", TYPE2: "test liên kết", "A/C": "A350", CONTENT: "test content", TASK: "1234567", CAT: "" }
+  ];
+
+  assert.equal(Engine.filterRows(rows, headers, "thay the noi", "all").length, 1);
+  assert.equal(Engine.filterRows(rows, headers, "MNT-SOP-P58.4", "TASK").length, 1);
+  assert.equal(Engine.filterRows(rows, headers, "test lien ket", "all").length, 1);
+  assert.equal(Engine.filterRows(rows, headers, "1234567", "all").length, 1);
+});

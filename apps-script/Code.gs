@@ -11,8 +11,8 @@
 const CONFIG = {
   // Để trống ("") nếu script được tạo từ Tiện ích mở rộng -> Apps Script bên trong chính Google Sheet.
   SPREADSHEET_ID: "",
-  // GID mặc định lấy từ URL (?gid=1276301646). Để "" nếu muốn dùng SHEET_NAME hoặc tab đầu tiên.
-  DEFAULT_GID: "1276301646",
+  // GID mặc định của tab DATA  TASK SEARCH (lấy từ danh sách availableTabs).
+  DEFAULT_GID: "146305735",
   // Tên tab dự phòng nếu không tìm thấy theo GID (so khớp linh hoạt, bỏ qua khoảng trắng thừa).
   SHEET_NAME: "DATA TASK SEARCH",
   // Thời gian lưu cache (giây) để phục vụ 8-10 người dùng đồng thời.

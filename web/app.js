@@ -7,31 +7,12 @@
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var STORAGE_KEY_VIEW = "sheetsearch_view_mode_v1";
-  var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v2";
-
-  // Nhóm thông số tối ưu cho tra cứu cấu hình tàu bay (DATA CONF / DATA TASK SEARCH)
-  var FIELD_GROUPS = [
-    { id: "all", label: "Tất cả thông số", cols: null },
-    {
-      id: "safety",
-      label: "FAK, Medical & EEL",
-      cols: ["A/C", "TYPE A/C", "MSN", "IFE", "FAK", "MEDICAL KIT", "EEL"]
-    },
-    {
-      id: "cabin",
-      label: "Ghế & Seat Cover",
-      cols: ["A/C", "TYPE A/C", "SỐ GHẾ", "SEAT COVER", "C-LASS", "YD-CLASS", "Y-CLASS"]
-    },
-    {
-      id: "interior",
-      label: "Rèm, Thảm & OFCR/OFAR",
-      cols: ["A/C", "TYPE A/C", "OFCR", "OFAR", "CONF RÈM", "CONF THẢM"]
-    }
-  ];
+  var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
 
   var state = {
-    activePart: "part1", // "part1" | "part2"
+    activePart: "part1",
     gasUrl: "",
+    defaultGid: Config.DEFAULT_GID || "146305735",
     mode: "demo",
     sheetTitle: "",
     tabName: "",
@@ -40,9 +21,9 @@
     filteredRows: [],
     updatedAt: "",
     query: "",
-    fleetFilter: "all",
+    acFilter: "all",
+    functionFilter: "all",
     column: "all",
-    fieldGroup: "all",
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
     viewMode: "auto",
@@ -143,7 +124,7 @@
         state.query = val;
         state.page = 1;
         applyFilterAndRender();
-      }, 160);
+      }, 150);
     });
 
     dom.clearSearchBtn.addEventListener("click", function () {
@@ -297,6 +278,10 @@
     dom.viewCardsBtn.setAttribute("aria-pressed", String(effective === "cards"));
   }
 
+  function buildGidQuery() {
+    return state.defaultGid ? "&gid=" + encodeURIComponent(state.defaultGid) : "";
+  }
+
   function loadData(forceRefresh) {
     state.error = "";
 
@@ -319,7 +304,7 @@
           setLoading(false);
           renderNotice();
         })
-        .getSheetDataForClient(Boolean(forceRefresh));
+        .getSheetDataForClient(Boolean(forceRefresh), "", state.defaultGid);
       return;
     }
 
@@ -338,8 +323,14 @@
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
-          if (cachedObj && cachedObj.url === state.gasUrl && Date.now() - cachedObj.savedAt < ttlMs && cachedObj.data) {
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          if (
+            cachedObj &&
+            cachedObj.url === state.gasUrl &&
+            cachedObj.gid === state.defaultGid &&
+            Date.now() - cachedObj.savedAt < ttlMs &&
+            cachedObj.data
+          ) {
             applyDataset(cachedObj.data, "live");
             return;
           }
@@ -349,7 +340,14 @@
 
     setLoading(true);
     var separator = state.gasUrl.indexOf("?") === -1 ? "?" : "&";
-    var endpoint = state.gasUrl + separator + "action=all" + (forceRefresh ? "&refresh=1" : "") + "&_t=" + Date.now();
+    var endpoint =
+      state.gasUrl +
+      separator +
+      "action=all" +
+      buildGidQuery() +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
 
     fetchDataset(endpoint)
       .then(function (data) {
@@ -357,7 +355,10 @@
           throw new Error((data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.");
         }
         try {
-          sessionStorage.setItem(CACHE_KEY_DATA, JSON.stringify({ url: state.gasUrl, savedAt: Date.now(), data: data }));
+          sessionStorage.setItem(
+            CACHE_KEY_DATA,
+            JSON.stringify({ url: state.gasUrl, gid: state.defaultGid, savedAt: Date.now(), data: data })
+          );
         } catch (_e) {}
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
@@ -376,8 +377,14 @@
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
-          if (cachedObj && cachedObj.url === apiBase && Date.now() - cachedObj.savedAt < ttlMs && cachedObj.data) {
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          if (
+            cachedObj &&
+            cachedObj.url === apiBase &&
+            cachedObj.gid === state.defaultGid &&
+            Date.now() - cachedObj.savedAt < ttlMs &&
+            cachedObj.data
+          ) {
             applyDataset(cachedObj.data, "live");
             return;
           }
@@ -386,7 +393,13 @@
     }
 
     setLoading(true);
-    var endpoint = apiBase + "?action=all" + (forceRefresh ? "&refresh=1" : "") + "&_t=" + Date.now();
+    var endpoint =
+      apiBase +
+      "?action=all" +
+      buildGidQuery() +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
 
     fetch(endpoint, { method: "GET" })
       .then(function (res) {
@@ -409,7 +422,10 @@
           throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
         }
         try {
-          sessionStorage.setItem(CACHE_KEY_DATA, JSON.stringify({ url: apiBase, savedAt: Date.now(), data: data }));
+          sessionStorage.setItem(
+            CACHE_KEY_DATA,
+            JSON.stringify({ url: apiBase, gid: state.defaultGid, savedAt: Date.now(), data: data })
+          );
         } catch (_e) {}
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
@@ -468,7 +484,7 @@
     var normalized = Engine.normalizeDataset(rawDataset);
     state.mode = mode;
     state.sheetTitle = normalized.sheetTitle || "TRACUUNHANH";
-    state.tabName = normalized.tabName || "";
+    state.tabName = normalized.tabName || "DATA  TASK SEARCH";
     state.headers = Array.isArray(normalized.headers) ? normalized.headers : [];
     state.rows = Array.isArray(normalized.rows) ? normalized.rows : [];
     state.updatedAt = normalized.updatedAt || "";
@@ -476,12 +492,12 @@
     dom.connectionBtn.classList.toggle("is-live", mode === "live");
     dom.connectionLabel.textContent =
       mode === "live"
-        ? (state.tabName ? state.tabName : state.sheetTitle)
+        ? (state.tabName || state.sheetTitle)
         : "Dữ liệu mẫu";
 
     populateColumnOptions();
-    buildFleetChips();
-    buildGroupChips();
+    buildAcChips();
+    buildFunctionChips();
     renderNotice();
     applyFilterAndRender();
   }
@@ -509,93 +525,85 @@
     }
   }
 
-  function detectCategoryColumn() {
-    var preferred = ["TYPE AC", "TYPE A/C", "PHÂN LOẠI", "LOẠI", "NHÓM"];
-    for (var p = 0; p < preferred.length; p++) {
-      if (state.headers.indexOf(preferred[p]) !== -1) return preferred[p];
-    }
-    for (var c = 0; c < state.headers.length; c++) {
-      var colName = state.headers[c];
-      var unique = {};
-      var count = 0;
-      for (var r = 0; r < state.rows.length; r++) {
-        var val = String(state.rows[r][colName] || "").trim();
-        if (!val || val.length > 24) continue;
-        if (!unique[val]) {
-          unique[val] = true;
-          count += 1;
-        }
-      }
-      if (count >= 2 && count <= 8) return colName;
-    }
-    return null;
-  }
-
-  function buildFleetChips() {
-    dom.fleetChipsRow.innerHTML = "";
-    if (state.rows.length === 0) return;
-
-    var catCol = detectCategoryColumn();
-    if (!catCol) return;
-
+  function getUniqueValuesForCol(colName) {
+    if (state.headers.indexOf(colName) === -1) return [];
     var seen = {};
     var values = [];
     state.rows.forEach(function (row) {
-      var v = String(row[catCol] || "").trim();
+      var v = String(row[colName] || "").trim();
       if (v && !seen[v]) {
         seen[v] = true;
         values.push(v);
       }
     });
+    return values;
+  }
 
+  function buildAcChips() {
+    dom.fleetChipsRow.innerHTML = "";
+    var acCol = state.headers.indexOf("A/C") !== -1 ? "A/C" : null;
+    if (!acCol) return;
+
+    var values = getUniqueValuesForCol(acCol);
     if (values.length < 2 || values.length > 10) return;
 
     var label = document.createElement("span");
     label.className = "chips-label";
-    label.textContent = catCol + ":";
+    label.textContent = "Tàu bay (A/C):";
     dom.fleetChipsRow.appendChild(label);
 
-    var allBtn = createChipBtn("Tất cả", state.fleetFilter === "all", false);
+    var allBtn = createChipBtn("Tất cả", state.acFilter === "all", false);
     allBtn.addEventListener("click", function () {
-      state.fleetFilter = "all";
+      state.acFilter = "all";
       state.page = 1;
-      buildFleetChips();
+      buildAcChips();
       applyFilterAndRender();
     });
     dom.fleetChipsRow.appendChild(allBtn);
 
     values.forEach(function (val) {
-      var btn = createChipBtn(val, state.fleetFilter === val, false);
+      var btn = createChipBtn(val, state.acFilter === val, false);
       btn.addEventListener("click", function () {
-        state.fleetFilter = state.fleetFilter === val ? "all" : val;
+        state.acFilter = state.acFilter === val ? "all" : val;
         state.page = 1;
-        buildFleetChips();
+        buildAcChips();
         applyFilterAndRender();
       });
       dom.fleetChipsRow.appendChild(btn);
     });
   }
 
-  function buildGroupChips() {
+  function buildFunctionChips() {
     dom.groupChipsRow.innerHTML = "";
-    // Chỉ hiển thị nhóm thông số khi sheet có các cột cấu hình tàu bay hoặc nhiều hơn 7 cột
-    if (state.headers.length <= 7) return;
+    var fnCol = state.headers.indexOf("Funtion") !== -1
+      ? "Funtion"
+      : (state.headers.indexOf("Function") !== -1 ? "Function" : null);
+    if (!fnCol) return;
 
-    var hasAircraftCols = state.headers.indexOf("FAK") !== -1 || state.headers.indexOf("SEAT COVER") !== -1;
-    if (!hasAircraftCols) return;
+    var values = getUniqueValuesForCol(fnCol);
+    if (values.length < 2 || values.length > 8) return;
 
     var label = document.createElement("span");
     label.className = "chips-label";
-    label.textContent = "Nhóm hiển thị:";
+    label.textContent = "Phân hệ:";
     dom.groupChipsRow.appendChild(label);
 
-    FIELD_GROUPS.forEach(function (grp) {
-      var btn = createChipBtn(grp.label, state.fieldGroup === grp.id, true);
+    var allBtn = createChipBtn("Tất cả", state.functionFilter === "all", true);
+    allBtn.addEventListener("click", function () {
+      state.functionFilter = "all";
+      state.page = 1;
+      buildFunctionChips();
+      applyFilterAndRender();
+    });
+    dom.groupChipsRow.appendChild(allBtn);
+
+    values.forEach(function (val) {
+      var btn = createChipBtn(val, state.functionFilter === val, true);
       btn.addEventListener("click", function () {
-        state.fieldGroup = grp.id;
-        buildGroupChips();
-        renderQuickAnswer();
-        renderResults();
+        state.functionFilter = state.functionFilter === val ? "all" : val;
+        state.page = 1;
+        buildFunctionChips();
+        applyFilterAndRender();
       });
       dom.groupChipsRow.appendChild(btn);
     });
@@ -609,20 +617,6 @@
     return btn;
   }
 
-  function getVisibleHeaders() {
-    if (state.fieldGroup !== "all") {
-      for (var i = 0; i < FIELD_GROUPS.length; i++) {
-        if (FIELD_GROUPS[i].id === state.fieldGroup && FIELD_GROUPS[i].cols) {
-          var matched = FIELD_GROUPS[i].cols.filter(function (c) {
-            return state.headers.indexOf(c) !== -1;
-          });
-          if (matched.length > 0) return matched;
-        }
-      }
-    }
-    return state.headers;
-  }
-
   function clearSearch() {
     dom.searchInput.value = "";
     dom.clearSearchBtn.hidden = true;
@@ -633,13 +627,20 @@
 
   function applyFilterAndRender() {
     var baseRows = state.rows;
-    if (state.fleetFilter !== "all") {
-      var catCol = detectCategoryColumn();
-      if (catCol) {
-        baseRows = baseRows.filter(function (r) {
-          return String(r[catCol] || "").trim() === state.fleetFilter;
-        });
-      }
+
+    if (state.acFilter !== "all" && state.headers.indexOf("A/C") !== -1) {
+      baseRows = baseRows.filter(function (r) {
+        return String(r["A/C"] || "").trim() === state.acFilter;
+      });
+    }
+
+    var fnCol = state.headers.indexOf("Funtion") !== -1
+      ? "Funtion"
+      : (state.headers.indexOf("Function") !== -1 ? "Function" : null);
+    if (state.functionFilter !== "all" && fnCol) {
+      baseRows = baseRows.filter(function (r) {
+        return String(r[fnCol] || "").trim() === state.functionFilter;
+      });
     }
 
     state.filteredRows = Engine.filterRows(baseRows, state.headers, state.query, state.column);
@@ -648,8 +649,8 @@
   }
 
   /**
-   * Khối "Trả lời nhanh" — hiển thị ngay bản ghi khớp nhất trên cùng khi người dùng gõ từ khóa
-   * (hoặc khi lọc còn ít kết quả), gom nhóm thông số gọn gàng với nút sao chép từng giá trị.
+   * Phần 1 — Khối Trả lời nhanh cho DATA TASK SEARCH:
+   * Khi người dùng gõ từ khóa, hiển thị ngay kết quả khớp nhất với mã TASK nổi bật + nút Chép nhanh.
    */
   function renderQuickAnswer() {
     dom.quickAnswerSection.innerHTML = "";
@@ -659,13 +660,16 @@
       return;
     }
 
-    // Ưu tiên bản ghi khớp chính xác ở cột đầu tiên (ví dụ mã A/C: A897, B218)
     var normQ = Engine.normalizeVietnamese(state.query);
-    var primaryKey = state.headers[0];
     var bestRow = state.filteredRows[0];
     for (var i = 0; i < state.filteredRows.length; i++) {
-      if (Engine.normalizeVietnamese(state.filteredRows[i][primaryKey]) === normQ) {
-        bestRow = state.filteredRows[i];
+      var candidate = state.filteredRows[i];
+      if (
+        Engine.normalizeVietnamese(candidate["TASK"]) === normQ ||
+        Engine.normalizeVietnamese(candidate["ID"]) === normQ ||
+        Engine.normalizeVietnamese(candidate["CONTENT"]) === normQ
+      ) {
+        bestRow = candidate;
         break;
       }
     }
@@ -689,18 +693,26 @@
     var idWrap = document.createElement("div");
     idWrap.className = "qa-identity";
 
+    var titleText = bestRow["CONTENT"] || bestRow["TYPE2"] || bestRow["TASK"] || "Kết quả khớp nhất";
     var title = document.createElement("h2");
     title.className = "qa-title";
-    appendHighlightedText(title, bestRow[primaryKey] || "Kết quả khớp nhất", state.query);
+    appendHighlightedText(title, titleText, state.query);
     idWrap.appendChild(title);
 
     var badges = document.createElement("div");
     badges.className = "qa-badges";
-    ["TYPE A/C", "MSN", "SỐ GHẾ"].forEach(function (col) {
-      if (state.headers.indexOf(col) !== -1 && bestRow[col]) {
+    var fnCol = bestRow["Funtion"] !== undefined ? "Funtion" : "Function";
+    [
+      { col: "A/C", prefix: "" },
+      { col: fnCol, prefix: "" },
+      { col: "TYPE2", prefix: "" },
+      { col: "CAT", prefix: "" },
+      { col: "ID", prefix: "ID #" }
+    ].forEach(function (spec) {
+      if (bestRow[spec.col]) {
         var pill = document.createElement("span");
         pill.className = "qa-pill";
-        pill.textContent = (col === "MSN" ? "MSN " : "") + bestRow[col];
+        pill.textContent = spec.prefix + bestRow[spec.col];
         badges.appendChild(pill);
       }
     });
@@ -716,18 +728,17 @@
     copySummaryBtn.className = "btn btn-secondary";
     copySummaryBtn.textContent = "Sao chép tóm tắt";
     copySummaryBtn.addEventListener("click", function () {
-      var visible = getVisibleHeaders();
-      var summary = visible
+      var summary = state.headers
         .filter(function (h) { return bestRow[h]; })
         .map(function (h) { return h + ": " + bestRow[h]; })
         .join("\n");
-      copyToClipboard(summary, bestRow[primaryKey] || "tóm tắt");
+      copyToClipboard(summary, bestRow["TASK"] || "tóm tắt");
     });
 
     var detailBtn = document.createElement("button");
     detailBtn.type = "button";
     detailBtn.className = "btn btn-primary";
-    detailBtn.textContent = "Xem đầy đủ";
+    detailBtn.textContent = "Xem chi tiết";
     detailBtn.addEventListener("click", function () {
       openDetailModal(bestRow);
     });
@@ -737,49 +748,77 @@
     header.appendChild(actions);
     card.appendChild(header);
 
+    // Callout mã TASK nổi bật để kỹ thuật viên copy trong 1 chạm
+    if (bestRow["TASK"]) {
+      var taskBox = document.createElement("div");
+      taskBox.className = "qa-task-callout";
+
+      var taskMeta = document.createElement("div");
+      taskMeta.className = "qa-task-meta";
+
+      var taskLbl = document.createElement("div");
+      taskLbl.className = "qa-task-label";
+      taskLbl.textContent = "Mã TASK / Tài liệu";
+
+      var taskCode = document.createElement("div");
+      taskCode.className = "qa-task-code";
+      appendHighlightedText(taskCode, bestRow["TASK"], state.query);
+
+      taskMeta.appendChild(taskLbl);
+      taskMeta.appendChild(taskCode);
+
+      var copyTaskBtn = document.createElement("button");
+      copyTaskBtn.type = "button";
+      copyTaskBtn.className = "btn btn-primary";
+      copyTaskBtn.textContent = "Chép mã TASK";
+      copyTaskBtn.addEventListener("click", function () {
+        copyToClipboard(bestRow["TASK"], "mã TASK");
+      });
+
+      taskBox.appendChild(taskMeta);
+      taskBox.appendChild(copyTaskBtn);
+      card.appendChild(taskBox);
+    }
+
     var grid = document.createElement("div");
     grid.className = "qa-grid";
 
-    var visibleCols = getVisibleHeaders().filter(function (h) {
-      return h !== primaryKey;
-    });
+    state.headers
+      .filter(function (h) { return h !== "CONTENT" && h !== "TASK"; })
+      .forEach(function (col) {
+        var val = String(bestRow[col] || "").trim();
+        var tile = document.createElement("div");
+        tile.className = "qa-tile";
 
-    visibleCols.forEach(function (col) {
-      var val = String(bestRow[col] || "").trim();
-      if (!val && state.fieldGroup === "all") return; // Rút gọn ô trống khi xem tất cả để đọc siêu nhanh
+        var main = document.createElement("div");
+        main.className = "qa-tile-main";
 
-      var tile = document.createElement("div");
-      tile.className = "qa-tile";
+        var lbl = document.createElement("div");
+        lbl.className = "qa-tile-label";
+        lbl.textContent = col;
 
-      var main = document.createElement("div");
-      main.className = "qa-tile-main";
+        var valEl = document.createElement("div");
+        valEl.className = "qa-tile-value";
+        appendHighlightedText(valEl, val || "—", state.query);
 
-      var lbl = document.createElement("div");
-      lbl.className = "qa-tile-label";
-      lbl.textContent = col;
+        main.appendChild(lbl);
+        main.appendChild(valEl);
+        tile.appendChild(main);
 
-      var valEl = document.createElement("div");
-      valEl.className = "qa-tile-value";
-      appendHighlightedText(valEl, val || "—", state.query);
+        if (val) {
+          var cp = document.createElement("button");
+          cp.type = "button";
+          cp.className = "qa-copy-btn";
+          cp.textContent = "Chép";
+          cp.setAttribute("aria-label", "Sao chép " + col);
+          cp.addEventListener("click", function () {
+            copyToClipboard(val, col);
+          });
+          tile.appendChild(cp);
+        }
 
-      main.appendChild(lbl);
-      main.appendChild(valEl);
-      tile.appendChild(main);
-
-      if (val && val !== "N/A") {
-        var cp = document.createElement("button");
-        cp.type = "button";
-        cp.className = "qa-copy-btn";
-        cp.textContent = "Chép";
-        cp.setAttribute("aria-label", "Sao chép " + col);
-        cp.addEventListener("click", function () {
-          copyToClipboard(val, col);
-        });
-        tile.appendChild(cp);
-      }
-
-      grid.appendChild(tile);
-    });
+        grid.appendChild(tile);
+      });
 
     card.appendChild(grid);
     dom.quickAnswerSection.appendChild(card);
@@ -873,17 +912,6 @@
   }
 
   function renderTableView(items) {
-    var visibleCols = getVisibleHeaders();
-    // Nếu đang ở chế độ "Tất cả" và sheet có > 10 cột, ưu tiên hiển thị 9 cột chính để bảng desktop không tràn quá dài
-    if (state.fieldGroup === "all" && visibleCols.length > 10) {
-      var compact = [
-        "A/C", "TYPE A/C", "MSN", "IFE", "FAK", "MEDICAL KIT", "EEL", "SEAT COVER", "SỐ GHẾ"
-      ].filter(function (c) {
-        return visibleCols.indexOf(c) !== -1;
-      });
-      if (compact.length >= 4) visibleCols = compact;
-    }
-
     var wrap = document.createElement("div");
     wrap.className = "table-wrap";
 
@@ -892,7 +920,7 @@
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
-    visibleCols.forEach(function (h) {
+    state.headers.forEach(function (h) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
@@ -906,7 +934,7 @@
       var tr = document.createElement("tr");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
-      tr.setAttribute("aria-label", "Xem chi tiết " + (row[visibleCols[0]] || "dòng " + row._row));
+      tr.setAttribute("aria-label", "Xem chi tiết " + (row["CONTENT"] || row["TASK"] || "dòng " + row._row));
       tr.addEventListener("click", function () {
         openDetailModal(row);
       });
@@ -917,9 +945,10 @@
         }
       });
 
-      visibleCols.forEach(function (h, idx) {
+      state.headers.forEach(function (h) {
         var td = document.createElement("td");
-        if (idx === 0) td.className = "cell-primary";
+        if (h === "CONTENT" || h === "A/C") td.className = "cell-primary";
+        if (h === "TASK") td.className = "cell-mono";
         appendHighlightedText(td, row[h] || "—", state.query);
         tr.appendChild(td);
       });
@@ -935,14 +964,16 @@
     var grid = document.createElement("div");
     grid.className = "cards-grid" + (window.innerWidth >= 1024 ? " is-desktop-grid" : "");
 
-    var visibleCols = getVisibleHeaders();
-    var primaryCol = visibleCols[0];
-    var badgeCol = visibleCols.indexOf("TYPE A/C") !== -1
-      ? "TYPE A/C"
-      : (visibleCols.indexOf("TYPE AC") !== -1 ? "TYPE AC" : visibleCols[1]);
-    var detailCols = visibleCols.filter(function (h) {
-      return h !== primaryCol && h !== badgeCol;
-    });
+    var hasTaskSchema = state.headers.indexOf("CONTENT") !== -1 && state.headers.indexOf("TASK") !== -1;
+    var primaryCol = hasTaskSchema ? "CONTENT" : (state.headers[1] || state.headers[0]);
+    var badgeCol = hasTaskSchema ? "A/C" : state.headers[0];
+    var detailCols = hasTaskSchema
+      ? ["TASK", "TYPE2", "Funtion", "CAT"].filter(function (c) {
+          return state.headers.indexOf(c) !== -1;
+        })
+      : state.headers.filter(function (h) {
+          return h !== primaryCol && h !== badgeCol;
+        });
 
     items.forEach(function (row) {
       var card = document.createElement("button");
@@ -957,7 +988,7 @@
 
       var title = document.createElement("h3");
       title.className = "card-title";
-      appendHighlightedText(title, row[primaryCol] || "Không mã", state.query);
+      appendHighlightedText(title, row[primaryCol] || "Không tiêu đề", state.query);
       header.appendChild(title);
 
       if (badgeCol && row[badgeCol]) {
@@ -974,13 +1005,13 @@
         dl.className = "card-fields";
         detailCols.slice(0, 6).forEach(function (col) {
           var val = String(row[col] || "").trim();
-          if (!val && state.fieldGroup === "all") return;
           var field = document.createElement("div");
           field.className = "card-field";
 
           var dt = document.createElement("dt");
           dt.textContent = col;
           var dd = document.createElement("dd");
+          if (col === "TASK") dd.className = "cell-mono";
           appendHighlightedText(dd, val || "—", state.query);
 
           field.appendChild(dt);
@@ -993,9 +1024,9 @@
       var footer = document.createElement("div");
       footer.className = "card-footer";
       var footLeft = document.createElement("span");
-      footLeft.textContent = row["SỐ GHẾ"] ? "Ghế: " + row["SỐ GHẾ"] : "Dòng #" + (row._row || "-");
+      footLeft.textContent = row["ID"] ? "ID #" + row["ID"] : "Dòng #" + (row._row || "-");
       var footRight = document.createElement("span");
-      footRight.textContent = "Xem đủ " + state.headers.length + " cột →";
+      footRight.textContent = "Xem chi tiết →";
       footer.appendChild(footLeft);
       footer.appendChild(footRight);
       card.appendChild(footer);
@@ -1024,21 +1055,23 @@
 
     var desc = document.createElement("p");
     desc.className = "state-desc";
-    desc.textContent = "Thử bỏ dấu, chọn 'Tất cả' dòng máy bay hoặc chuyển 'Tìm theo cột' sang Tất cả các cột.";
+    desc.textContent = "Thử bỏ dấu, chọn 'Tất cả' dòng tàu bay/phân hệ hoặc bấm Làm mới để đồng bộ dòng mới từ Google Sheet.";
 
     box.appendChild(title);
     box.appendChild(desc);
 
-    if (state.query || state.column !== "all" || state.fleetFilter !== "all") {
+    if (state.query || state.column !== "all" || state.acFilter !== "all" || state.functionFilter !== "all") {
       var resetBtn = document.createElement("button");
       resetBtn.type = "button";
       resetBtn.className = "btn btn-primary";
       resetBtn.textContent = "Đặt lại bộ lọc";
       resetBtn.addEventListener("click", function () {
         state.column = "all";
-        state.fleetFilter = "all";
+        state.acFilter = "all";
+        state.functionFilter = "all";
         dom.columnSelect.value = "all";
-        buildFleetChips();
+        buildAcChips();
+        buildFunctionChips();
         clearSearch();
         dom.searchInput.focus();
       });
@@ -1064,10 +1097,9 @@
 
   function openDetailModal(row) {
     lastFocusedEl = document.activeElement;
-    var titleCol = state.headers[0];
-    var subCol = state.headers.indexOf("TYPE A/C") !== -1 ? "TYPE A/C" : state.headers[1];
     dom.detailModalTitle.textContent =
-      (row[titleCol] || "Chi tiết") + (subCol && row[subCol] ? " — " + row[subCol] : "");
+      (row["CONTENT"] || row["TASK"] || "Chi tiết") +
+      (row["A/C"] ? " — " + row["A/C"] : "");
 
     dom.detailModalBody.innerHTML = "";
     var dl = document.createElement("dl");
@@ -1098,7 +1130,7 @@
       }
 
       var dd = document.createElement("dd");
-      dd.className = "detail-value";
+      dd.className = "detail-value" + (col === "TASK" ? " cell-mono" : "");
 
       if (/^https?:\/\/\S+$/i.test(val)) {
         var a = document.createElement("a");

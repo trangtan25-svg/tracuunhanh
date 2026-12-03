@@ -1,29 +1,17 @@
-# Data Model: SheetSearch Portal (Aircraft Configuration — DATA TASK SEARCH / DATA CONF)
+# Data Model: SheetSearch Portal — DATA TASK SEARCH (`gid=146305735`)
 
-## Normalized Sheet Schema
+## Target Sheet & Tab
+- **Spreadsheet**: `TRACUUNHANH` (`1nemzZMSi7Gv032YewO1XzEb62v0j26BfWeY4YSD-7Kg`)
+- **Tab**: `DATA  TASK SEARCH` (`gid=146305735`, 585+ rows, Header Row 1)
 
-When the spreadsheet uses Row 1 as numeric column indices (`1..17`) and Row 2 as column names (`A/C`, `TYPE AC`, ...), `normalizeDataset()` promotes Row 2 to `headers` and begins data records at Row 3 (`_row >= 3`).
+## Observed Schema (`7` columns)
 
-### Observed Fields (`17` columns)
-| Group | Column Header | Example Value |
-|-------|---------------|---------------|
-| Định danh | `A/C` | `B218`, `A323`, `A897` |
-| Định danh | `TYPE AC` | `ATR72`, `A321`, `A350`, `B787` |
-| Định danh | `TYPE A/C` | `ATR72`, `A321-R`, `A350-B` |
-| Định danh | `MSN` | `877`, `4669`, `197` |
-| Thiết bị & An toàn | `IFE` | `N/A`, `Panasonic/DMPES`, `THALES AVANT` |
-| Thiết bị & An toàn | `FAK` | `S6-01-0005-(306,312,320) S6-01-0005-ATR` |
-| Thiết bị & An toàn | `MEDICAL KIT` | `6240-28`, `6240-22` |
-| Thiết bị & An toàn | `EEL` | `ATR72-EEL-006`, `VNA-A350EEL-002` |
-| Nội thất & Ghế | `SEAT COVER` | `SAE-AT7B-VAE`, `SAE-350B-VAE` |
-| Nội thất & Ghế | `C-LASS` | `25-25-85`, `25-20-09 / 25-20-10 / 25-20-11` |
-| Nội thất & Ghế | `YD-CLASS` | `N/A`, `25-20-17` |
-| Nội thất & Ghế | `Y-CLASS` | `25-28-48`, `25-29-57`, `25-20-17` |
-| Nội thất & Ghế | `SỐ GHẾ` | `68W`, `8C/201W`, `29J/36W/240Y` |
-| Khoang & Khác | `OFCR` | `Y` |
-| Khoang & Khác | `OFAR` | `Y` |
-| Khoang & Khác | `CONF RÈM` | *(optional)* |
-| Khoang & Khác | `CONF THẢM` | *(optional)* |
-
-## Dynamic Fallback
-If the user connects another tab (`DATA  TASK SEARCH`) with different column headers, all grouping, chips, and quick-answer cards automatically fall back cleanly to the sheet's actual headers without hardcoding failures.
+| Column | Role | Observed Values / Format |
+|--------|------|--------------------------|
+| `ID` | Mã số thứ tự bản ghi | `"1"` .. `"531"` |
+| `Funtion` | Phân hệ chính | `"CAB"`, `"IFE"` |
+| `TYPE2` | Hạng mục / Hệ thống | `"ATT SEAT"`, `"NÔI"`, `"PAX SEAT"`, ... |
+| `A/C` | Dòng tàu bay | `"A350"`, `"A321"`, `"B787"`, `"ATR72"` |
+| `CONTENT` | Nội dung công việc / Mô tả | Tiếng Anh & Tiếng Việt (vd: `"THAY THẾ NÔI"`, `"Cabin Attendant Seat Description and operation"`) |
+| `TASK` | Mã tài liệu / Task reference | `"SD A350-..."`, `"AMM A321 ..."`, `"DMC-B787-..."`, `"MNT-SOP-P58.4"`, `"ATR-A-..."` |
+| `CAT` | Cấp độ / Hệ thống IFE | `"CAB-LV1"`, `"CAB-LV2"`, `"DMPES-LV1"`, `"THALES AVANT - LV1"`, `"eFX-LV1"`, ... |
