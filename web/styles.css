@@ -770,6 +770,11 @@ a,
   background-color: var(--color-background);
 }
 
+.toolbar-hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
 /* Status Banner */
 .notice-banner {
   display: flex;
@@ -814,6 +819,7 @@ mark.search-mark {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -1248,7 +1254,21 @@ mark.search-mark {
   display: none;
 }
 
-/* Responsive Breakpoints: iPad (768px+) & Desktop (1024px+) */
+/* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
+@media (max-width: 767px) {
+  .data-table thead th,
+  .data-table tbody td {
+    padding: 10px 10px;
+    font-size: 0.875rem;
+  }
+
+  .col-content {
+    width: 210px;
+    min-width: 170px;
+    max-width: 220px;
+  }
+}
+
 @media (min-width: 768px) {
   .search-row {
     flex-direction: row;

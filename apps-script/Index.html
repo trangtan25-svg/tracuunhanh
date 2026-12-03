@@ -780,6 +780,11 @@ a,
   background-color: var(--color-background);
 }
 
+.toolbar-hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
 /* Status Banner */
 .notice-banner {
   display: flex;
@@ -824,6 +829,7 @@ mark.search-mark {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -1258,7 +1264,21 @@ mark.search-mark {
   display: none;
 }
 
-/* Responsive Breakpoints: iPad (768px+) & Desktop (1024px+) */
+/* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
+@media (max-width: 767px) {
+  .data-table thead th,
+  .data-table tbody td {
+    padding: 10px 10px;
+    font-size: 0.875rem;
+  }
+
+  .col-content {
+    width: 210px;
+    min-width: 170px;
+    max-width: 220px;
+  }
+}
+
 @media (min-width: 768px) {
   .search-row {
     flex-direction: row;
@@ -1473,29 +1493,7 @@ mark.search-mark {
               <span class="results-count" id="resultsCount">0 kết quả</span>
               <span id="datasetUpdatedAt"></span>
             </div>
-
-            <div class="toolbar-right">
-              <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
-                <button type="button" class="view-btn" id="viewTableBtn" aria-pressed="false" title="Hiển thị dạng bảng">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="18" height="18" x="3" y="3" rx="2" />
-                    <path d="M3 9h18" />
-                    <path d="M3 15h18" />
-                    <path d="M9 3v18" />
-                  </svg>
-                  <span>Bảng</span>
-                </button>
-                <button type="button" class="view-btn" id="viewCardsBtn" aria-pressed="false" title="Hiển thị dạng thẻ">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="7" height="7" x="3" y="3" rx="1" />
-                    <rect width="7" height="7" x="14" y="3" rx="1" />
-                    <rect width="7" height="7" x="14" y="14" rx="1" />
-                    <rect width="7" height="7" x="3" y="14" rx="1" />
-                  </svg>
-                  <span>Thẻ</span>
-                </button>
-              </div>
-            </div>
+            <span class="toolbar-hint">Bấm vào dòng để xem chi tiết &amp; sao chép</span>
           </div>
 
           <div id="resultsContainer" aria-busy="false"></div>
@@ -1897,7 +1895,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
-  var STORAGE_KEY_VIEW = "sheetsearch_view_mode_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
 
   var state = {
@@ -1917,8 +1914,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     column: "all",
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
-    viewMode: "auto",
-    userChoseView: false,
     loading: false,
     error: ""
   };
@@ -1945,8 +1940,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     quickAnswerSection: document.getElementById("quickAnswerSection"),
     resultsCount: document.getElementById("resultsCount"),
     datasetUpdatedAt: document.getElementById("datasetUpdatedAt"),
-    viewTableBtn: document.getElementById("viewTableBtn"),
-    viewCardsBtn: document.getElementById("viewCardsBtn"),
     resultsContainer: document.getElementById("resultsContainer"),
     paginationNav: document.getElementById("paginationNav"),
     prevPageBtn: document.getElementById("prevPageBtn"),
@@ -1980,16 +1973,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
 
-    try {
-      var savedView = localStorage.getItem(STORAGE_KEY_VIEW);
-      if (savedView === "table" || savedView === "cards") {
-        state.viewMode = savedView;
-        state.userChoseView = true;
-      }
-    } catch (_e) {}
-
     bindEvents();
-    updateViewButtons();
     loadData(false);
   }
 
@@ -2031,14 +2015,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     dom.refreshBtn.addEventListener("click", function () {
       loadData(true);
-    });
-
-    dom.viewTableBtn.addEventListener("click", function () {
-      setViewMode("table");
-    });
-
-    dom.viewCardsBtn.addEventListener("click", function () {
-      setViewMode("cards");
     });
 
     dom.prevPageBtn.addEventListener("click", function () {
@@ -2085,13 +2061,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       saveGasUrl(url);
       closeSettingsModal();
       loadData(true);
-    });
-
-    window.addEventListener("resize", function () {
-      if (!state.userChoseView) {
-        updateViewButtons();
-        renderResults();
-      }
     });
 
     document.addEventListener("keydown", function (e) {
@@ -2144,29 +2113,14 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     } catch (_e) {}
   }
 
-  function setViewMode(mode) {
-    state.viewMode = mode;
-    state.userChoseView = true;
-    try {
-      localStorage.setItem(STORAGE_KEY_VIEW, mode);
-    } catch (_e) {}
-    updateViewButtons();
-    renderResults();
+  function isHiddenColumn(colName) {
+    return String(colName || "").trim().toUpperCase() === "ID";
   }
 
-  function resolveEffectiveView() {
-    if (state.userChoseView && (state.viewMode === "table" || state.viewMode === "cards")) {
-      return state.viewMode;
-    }
-    return window.innerWidth >= 1024 ? "table" : "cards";
-  }
-
-  function updateViewButtons() {
-    var effective = resolveEffectiveView();
-    dom.viewTableBtn.classList.toggle("is-active", effective === "table");
-    dom.viewTableBtn.setAttribute("aria-pressed", String(effective === "table"));
-    dom.viewCardsBtn.classList.toggle("is-active", effective === "cards");
-    dom.viewCardsBtn.setAttribute("aria-pressed", String(effective === "cards"));
+  function getDisplayHeaders() {
+    return state.headers.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
   }
 
   function buildGidQuery() {
@@ -2394,21 +2348,22 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   function populateColumnOptions() {
+    var visibleHeaders = getDisplayHeaders();
     var prevCol = state.column;
     dom.columnSelect.innerHTML = "";
     var allOpt = document.createElement("option");
     allOpt.value = "all";
-    allOpt.textContent = "Tất cả các cột (" + state.headers.length + ")";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
     dom.columnSelect.appendChild(allOpt);
 
-    state.headers.forEach(function (header) {
+    visibleHeaders.forEach(function (header) {
       var opt = document.createElement("option");
       opt.value = header;
       opt.textContent = header;
       dom.columnSelect.appendChild(opt);
     });
 
-    if (prevCol === "all" || state.headers.indexOf(prevCol) !== -1) {
+    if (prevCol === "all" || visibleHeaders.indexOf(prevCol) !== -1) {
       dom.columnSelect.value = prevCol;
     } else {
       state.column = "all";
@@ -2597,8 +2552,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       { col: "A/C", prefix: "" },
       { col: fnCol, prefix: "" },
       { col: "TYPE2", prefix: "" },
-      { col: "CAT", prefix: "" },
-      { col: "ID", prefix: "ID #" }
+      { col: "CAT", prefix: "" }
     ].forEach(function (spec) {
       if (bestRow[spec.col]) {
         var pill = document.createElement("span");
@@ -2619,7 +2573,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     copySummaryBtn.className = "btn btn-secondary";
     copySummaryBtn.textContent = "Sao chép tóm tắt";
     copySummaryBtn.addEventListener("click", function () {
-      var summary = state.headers
+      var summary = getDisplayHeaders()
         .filter(function (h) { return bestRow[h]; })
         .map(function (h) { return h + ": " + bestRow[h]; })
         .join("\n");
@@ -2674,7 +2628,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     var grid = document.createElement("div");
     grid.className = "qa-grid";
 
-    state.headers
+    getDisplayHeaders()
       .filter(function (h) { return h !== "CONTENT" && h !== "TASK"; })
       .forEach(function (col) {
         var val = String(bestRow[col] || "").trim();
@@ -2785,12 +2739,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       return;
     }
 
-    var view = resolveEffectiveView();
-    if (view === "table") {
-      renderTableView(paged.items);
-    } else {
-      renderCardsView(paged.items);
-    }
+    renderTableView(paged.items);
 
     if (paged.totalPages > 1) {
       dom.paginationNav.hidden = false;
@@ -2803,6 +2752,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   function renderTableView(items) {
+    var visibleHeaders = getDisplayHeaders();
     var wrap = document.createElement("div");
     wrap.className = "table-wrap";
 
@@ -2811,7 +2761,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
-    state.headers.forEach(function (h) {
+    visibleHeaders.forEach(function (h) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
@@ -2819,7 +2769,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       else if (h === "TASK") th.className = "col-task";
       else if (h === "TYPE2") th.className = "col-type2";
       else if (h === "CAT") th.className = "col-cat";
-      else if (h === "ID" || h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
+      else if (h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -2841,7 +2791,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
       });
 
-      state.headers.forEach(function (h) {
+      visibleHeaders.forEach(function (h) {
         var td = document.createElement("td");
         var cellText = row[h] || "—";
 
@@ -2853,7 +2803,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
           appendHighlightedText(clampDiv, cellText, state.query);
           td.appendChild(clampDiv);
         } else {
-          if (h === "A/C" || h === "ID" || h === "Funtion" || h === "Function") {
+          if (h === "A/C" || h === "Funtion" || h === "Function") {
             td.className = "cell-compact" + (h === "A/C" ? " cell-primary" : "");
           } else if (h === "TASK") {
             td.className = "col-task cell-mono";
@@ -2873,83 +2823,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     table.appendChild(tbody);
     wrap.appendChild(table);
     dom.resultsContainer.appendChild(wrap);
-  }
-
-  function renderCardsView(items) {
-    var grid = document.createElement("div");
-    grid.className = "cards-grid" + (window.innerWidth >= 1024 ? " is-desktop-grid" : "");
-
-    var hasTaskSchema = state.headers.indexOf("CONTENT") !== -1 && state.headers.indexOf("TASK") !== -1;
-    var primaryCol = hasTaskSchema ? "CONTENT" : (state.headers[1] || state.headers[0]);
-    var badgeCol = hasTaskSchema ? "A/C" : state.headers[0];
-    var detailCols = hasTaskSchema
-      ? ["TASK", "TYPE2", "Funtion", "CAT"].filter(function (c) {
-          return state.headers.indexOf(c) !== -1;
-        })
-      : state.headers.filter(function (h) {
-          return h !== primaryCol && h !== badgeCol;
-        });
-
-    items.forEach(function (row) {
-      var card = document.createElement("button");
-      card.type = "button";
-      card.className = "record-card";
-      card.addEventListener("click", function () {
-        openDetailModal(row);
-      });
-
-      var header = document.createElement("div");
-      header.className = "card-header";
-
-      var title = document.createElement("h3");
-      title.className = "card-title";
-      appendHighlightedText(title, row[primaryCol] || "Không tiêu đề", state.query);
-      header.appendChild(title);
-
-      if (badgeCol && row[badgeCol]) {
-        var badge = document.createElement("span");
-        badge.className = "card-badge";
-        appendHighlightedText(badge, row[badgeCol], state.query);
-        header.appendChild(badge);
-      }
-
-      card.appendChild(header);
-
-      if (detailCols.length > 0) {
-        var dl = document.createElement("dl");
-        dl.className = "card-fields";
-        detailCols.slice(0, 6).forEach(function (col) {
-          var val = String(row[col] || "").trim();
-          var field = document.createElement("div");
-          field.className = "card-field";
-
-          var dt = document.createElement("dt");
-          dt.textContent = col;
-          var dd = document.createElement("dd");
-          if (col === "TASK") dd.className = "cell-mono";
-          appendHighlightedText(dd, val || "—", state.query);
-
-          field.appendChild(dt);
-          field.appendChild(dd);
-          dl.appendChild(field);
-        });
-        card.appendChild(dl);
-      }
-
-      var footer = document.createElement("div");
-      footer.className = "card-footer";
-      var footLeft = document.createElement("span");
-      footLeft.textContent = row["ID"] ? "ID #" + row["ID"] : "Dòng #" + (row._row || "-");
-      var footRight = document.createElement("span");
-      footRight.textContent = "Xem chi tiết →";
-      footer.appendChild(footLeft);
-      footer.appendChild(footRight);
-      card.appendChild(footer);
-
-      grid.appendChild(card);
-    });
-
-    dom.resultsContainer.appendChild(grid);
   }
 
   function renderEmptyState() {
@@ -3020,7 +2893,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
-    state.headers.forEach(function (col) {
+    getDisplayHeaders().forEach(function (col) {
       var val = String(row[col] || "").trim();
       var item = document.createElement("div");
       item.className = "detail-item";

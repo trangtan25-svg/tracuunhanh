@@ -6,7 +6,6 @@
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
-  var STORAGE_KEY_VIEW = "sheetsearch_view_mode_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
 
   var state = {
@@ -26,8 +25,6 @@
     column: "all",
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
-    viewMode: "auto",
-    userChoseView: false,
     loading: false,
     error: ""
   };
@@ -54,8 +51,6 @@
     quickAnswerSection: document.getElementById("quickAnswerSection"),
     resultsCount: document.getElementById("resultsCount"),
     datasetUpdatedAt: document.getElementById("datasetUpdatedAt"),
-    viewTableBtn: document.getElementById("viewTableBtn"),
-    viewCardsBtn: document.getElementById("viewCardsBtn"),
     resultsContainer: document.getElementById("resultsContainer"),
     paginationNav: document.getElementById("paginationNav"),
     prevPageBtn: document.getElementById("prevPageBtn"),
@@ -89,16 +84,7 @@
 
     state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
 
-    try {
-      var savedView = localStorage.getItem(STORAGE_KEY_VIEW);
-      if (savedView === "table" || savedView === "cards") {
-        state.viewMode = savedView;
-        state.userChoseView = true;
-      }
-    } catch (_e) {}
-
     bindEvents();
-    updateViewButtons();
     loadData(false);
   }
 
@@ -140,14 +126,6 @@
 
     dom.refreshBtn.addEventListener("click", function () {
       loadData(true);
-    });
-
-    dom.viewTableBtn.addEventListener("click", function () {
-      setViewMode("table");
-    });
-
-    dom.viewCardsBtn.addEventListener("click", function () {
-      setViewMode("cards");
     });
 
     dom.prevPageBtn.addEventListener("click", function () {
@@ -194,13 +172,6 @@
       saveGasUrl(url);
       closeSettingsModal();
       loadData(true);
-    });
-
-    window.addEventListener("resize", function () {
-      if (!state.userChoseView) {
-        updateViewButtons();
-        renderResults();
-      }
     });
 
     document.addEventListener("keydown", function (e) {
@@ -253,29 +224,14 @@
     } catch (_e) {}
   }
 
-  function setViewMode(mode) {
-    state.viewMode = mode;
-    state.userChoseView = true;
-    try {
-      localStorage.setItem(STORAGE_KEY_VIEW, mode);
-    } catch (_e) {}
-    updateViewButtons();
-    renderResults();
+  function isHiddenColumn(colName) {
+    return String(colName || "").trim().toUpperCase() === "ID";
   }
 
-  function resolveEffectiveView() {
-    if (state.userChoseView && (state.viewMode === "table" || state.viewMode === "cards")) {
-      return state.viewMode;
-    }
-    return window.innerWidth >= 1024 ? "table" : "cards";
-  }
-
-  function updateViewButtons() {
-    var effective = resolveEffectiveView();
-    dom.viewTableBtn.classList.toggle("is-active", effective === "table");
-    dom.viewTableBtn.setAttribute("aria-pressed", String(effective === "table"));
-    dom.viewCardsBtn.classList.toggle("is-active", effective === "cards");
-    dom.viewCardsBtn.setAttribute("aria-pressed", String(effective === "cards"));
+  function getDisplayHeaders() {
+    return state.headers.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
   }
 
   function buildGidQuery() {
@@ -503,21 +459,22 @@
   }
 
   function populateColumnOptions() {
+    var visibleHeaders = getDisplayHeaders();
     var prevCol = state.column;
     dom.columnSelect.innerHTML = "";
     var allOpt = document.createElement("option");
     allOpt.value = "all";
-    allOpt.textContent = "Tất cả các cột (" + state.headers.length + ")";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
     dom.columnSelect.appendChild(allOpt);
 
-    state.headers.forEach(function (header) {
+    visibleHeaders.forEach(function (header) {
       var opt = document.createElement("option");
       opt.value = header;
       opt.textContent = header;
       dom.columnSelect.appendChild(opt);
     });
 
-    if (prevCol === "all" || state.headers.indexOf(prevCol) !== -1) {
+    if (prevCol === "all" || visibleHeaders.indexOf(prevCol) !== -1) {
       dom.columnSelect.value = prevCol;
     } else {
       state.column = "all";
@@ -706,8 +663,7 @@
       { col: "A/C", prefix: "" },
       { col: fnCol, prefix: "" },
       { col: "TYPE2", prefix: "" },
-      { col: "CAT", prefix: "" },
-      { col: "ID", prefix: "ID #" }
+      { col: "CAT", prefix: "" }
     ].forEach(function (spec) {
       if (bestRow[spec.col]) {
         var pill = document.createElement("span");
@@ -728,7 +684,7 @@
     copySummaryBtn.className = "btn btn-secondary";
     copySummaryBtn.textContent = "Sao chép tóm tắt";
     copySummaryBtn.addEventListener("click", function () {
-      var summary = state.headers
+      var summary = getDisplayHeaders()
         .filter(function (h) { return bestRow[h]; })
         .map(function (h) { return h + ": " + bestRow[h]; })
         .join("\n");
@@ -783,7 +739,7 @@
     var grid = document.createElement("div");
     grid.className = "qa-grid";
 
-    state.headers
+    getDisplayHeaders()
       .filter(function (h) { return h !== "CONTENT" && h !== "TASK"; })
       .forEach(function (col) {
         var val = String(bestRow[col] || "").trim();
@@ -894,12 +850,7 @@
       return;
     }
 
-    var view = resolveEffectiveView();
-    if (view === "table") {
-      renderTableView(paged.items);
-    } else {
-      renderCardsView(paged.items);
-    }
+    renderTableView(paged.items);
 
     if (paged.totalPages > 1) {
       dom.paginationNav.hidden = false;
@@ -912,6 +863,7 @@
   }
 
   function renderTableView(items) {
+    var visibleHeaders = getDisplayHeaders();
     var wrap = document.createElement("div");
     wrap.className = "table-wrap";
 
@@ -920,7 +872,7 @@
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
-    state.headers.forEach(function (h) {
+    visibleHeaders.forEach(function (h) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
@@ -928,7 +880,7 @@
       else if (h === "TASK") th.className = "col-task";
       else if (h === "TYPE2") th.className = "col-type2";
       else if (h === "CAT") th.className = "col-cat";
-      else if (h === "ID" || h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
+      else if (h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -950,7 +902,7 @@
         }
       });
 
-      state.headers.forEach(function (h) {
+      visibleHeaders.forEach(function (h) {
         var td = document.createElement("td");
         var cellText = row[h] || "—";
 
@@ -962,7 +914,7 @@
           appendHighlightedText(clampDiv, cellText, state.query);
           td.appendChild(clampDiv);
         } else {
-          if (h === "A/C" || h === "ID" || h === "Funtion" || h === "Function") {
+          if (h === "A/C" || h === "Funtion" || h === "Function") {
             td.className = "cell-compact" + (h === "A/C" ? " cell-primary" : "");
           } else if (h === "TASK") {
             td.className = "col-task cell-mono";
@@ -982,83 +934,6 @@
     table.appendChild(tbody);
     wrap.appendChild(table);
     dom.resultsContainer.appendChild(wrap);
-  }
-
-  function renderCardsView(items) {
-    var grid = document.createElement("div");
-    grid.className = "cards-grid" + (window.innerWidth >= 1024 ? " is-desktop-grid" : "");
-
-    var hasTaskSchema = state.headers.indexOf("CONTENT") !== -1 && state.headers.indexOf("TASK") !== -1;
-    var primaryCol = hasTaskSchema ? "CONTENT" : (state.headers[1] || state.headers[0]);
-    var badgeCol = hasTaskSchema ? "A/C" : state.headers[0];
-    var detailCols = hasTaskSchema
-      ? ["TASK", "TYPE2", "Funtion", "CAT"].filter(function (c) {
-          return state.headers.indexOf(c) !== -1;
-        })
-      : state.headers.filter(function (h) {
-          return h !== primaryCol && h !== badgeCol;
-        });
-
-    items.forEach(function (row) {
-      var card = document.createElement("button");
-      card.type = "button";
-      card.className = "record-card";
-      card.addEventListener("click", function () {
-        openDetailModal(row);
-      });
-
-      var header = document.createElement("div");
-      header.className = "card-header";
-
-      var title = document.createElement("h3");
-      title.className = "card-title";
-      appendHighlightedText(title, row[primaryCol] || "Không tiêu đề", state.query);
-      header.appendChild(title);
-
-      if (badgeCol && row[badgeCol]) {
-        var badge = document.createElement("span");
-        badge.className = "card-badge";
-        appendHighlightedText(badge, row[badgeCol], state.query);
-        header.appendChild(badge);
-      }
-
-      card.appendChild(header);
-
-      if (detailCols.length > 0) {
-        var dl = document.createElement("dl");
-        dl.className = "card-fields";
-        detailCols.slice(0, 6).forEach(function (col) {
-          var val = String(row[col] || "").trim();
-          var field = document.createElement("div");
-          field.className = "card-field";
-
-          var dt = document.createElement("dt");
-          dt.textContent = col;
-          var dd = document.createElement("dd");
-          if (col === "TASK") dd.className = "cell-mono";
-          appendHighlightedText(dd, val || "—", state.query);
-
-          field.appendChild(dt);
-          field.appendChild(dd);
-          dl.appendChild(field);
-        });
-        card.appendChild(dl);
-      }
-
-      var footer = document.createElement("div");
-      footer.className = "card-footer";
-      var footLeft = document.createElement("span");
-      footLeft.textContent = row["ID"] ? "ID #" + row["ID"] : "Dòng #" + (row._row || "-");
-      var footRight = document.createElement("span");
-      footRight.textContent = "Xem chi tiết →";
-      footer.appendChild(footLeft);
-      footer.appendChild(footRight);
-      card.appendChild(footer);
-
-      grid.appendChild(card);
-    });
-
-    dom.resultsContainer.appendChild(grid);
   }
 
   function renderEmptyState() {
@@ -1129,7 +1004,7 @@
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
-    state.headers.forEach(function (col) {
+    getDisplayHeaders().forEach(function (col) {
       var val = String(row[col] || "").trim();
       var item = document.createElement("div");
       item.className = "detail-item";
