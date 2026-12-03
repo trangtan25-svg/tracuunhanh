@@ -401,7 +401,7 @@
 
             <div class="pn-filters-grid">
               <div class="pn-filter-field">
-                <label for="pnAcInput" class="form-label-sm">Chọn tàu bay (dựa trên DATA CONF)</label>
+                <label for="pnAcInput" class="form-label-sm">Chọn tàu bay (DATA CONF)</label>
                 <div class="ac-combobox">
                   <input type="text" id="pnAcInput" class="form-input pn-ac-input"
                     placeholder="Chọn hoặc gõ mã AC (vd: A874, A323, A897)..." autocomplete="off"
@@ -418,6 +418,13 @@
                 </div>
               </div>
 
+              <div class="pn-filter-field" id="pnFleetFilterWrap" hidden>
+                <label for="pnFleetSelect" class="form-label-sm">Lọc theo dòng tàu</label>
+                <select id="pnFleetSelect" class="column-select" aria-label="Lọc theo dòng tàu bay DATA PN">
+                  <option value="all">Tất cả dòng tàu</option>
+                </select>
+              </div>
+
               <div class="pn-filter-field" id="pnCategoryFilterWrap" hidden>
                 <label for="pnCategorySelect" class="form-label-sm" id="pnCategoryLabel">Lọc theo nhóm / loại</label>
                 <select id="pnCategorySelect" class="column-select" aria-label="Lọc theo nhóm hoặc loại DATA PN">
@@ -426,15 +433,11 @@
               </div>
             </div>
 
-            <!-- Ngữ cảnh cấu hình từ DATA CONF & chip tìm nhanh thiết bị trên tàu -->
+            <!-- Ngữ cảnh cấu hình từ DATA CONF & dropdown lọc nhanh thiết bị trên tàu -->
             <div class="ac-context-bar pn-ac-context" id="pnAcContext" hidden></div>
 
-            <div class="filters-stack">
-              <div class="chips-row" id="pnFilterChipsRow" aria-label="Lọc nhanh theo dòng tàu bay" hidden></div>
-              <div class="chips-row" id="pnSubFilterChipsRow" aria-label="Lọc nhanh theo nhóm DATA PN" hidden></div>
-              <div class="pn-filters-actions" id="pnResetFiltersWrap" hidden>
-                <button type="button" class="copy-mini-btn" id="pnResetFiltersBtn">Xóa tất cả bộ lọc</button>
-              </div>
+            <div class="pn-filters-actions" id="pnResetFiltersWrap" hidden>
+              <button type="button" class="copy-mini-btn" id="pnResetFiltersBtn">Xóa tất cả bộ lọc</button>
             </div>
           </div>
         </div>
