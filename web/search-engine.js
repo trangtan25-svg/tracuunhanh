@@ -229,12 +229,99 @@
     return segments;
   }
 
+  /**
+   * Gợi ý các mã TASK phù hợp nhất từ DATA TASK SEARCH dựa trên dòng tàu (TYPE AC)
+   * và từ khóa trong Nội dụng WO / Vị trí.
+   */
+  function suggestTasksForWo(taskRows, typeAc, queryText, limit) {
+    if (!Array.isArray(taskRows) || taskRows.length === 0) return [];
+    var stopWords = {
+      check: true, found: true, opened: true, closed: true, for: true,
+      the: true, and: true, with: true, at: true, on: true, in: true,
+      to: true, of: true, is: true, are: true, replaced: true, repaired: true
+    };
+    var rawTokens = tokenizeQuery(queryText);
+    var tokens = rawTokens.filter(function (t) {
+      return t.length >= 2 && !stopWords[t];
+    });
+    if (tokens.length === 0) tokens = rawTokens;
+
+    var normType = normalizeVietnamese(typeAc);
+    var scored = [];
+
+    for (var i = 0; i < taskRows.length; i++) {
+      var row = taskRows[i];
+      if (!row || !row["TASK"]) continue;
+      var rowAc = normalizeVietnamese(row["A/C"]);
+      if (normType && rowAc && rowAc !== normType) continue;
+
+      var haystack = normalizeVietnamese(
+        (row["TYPE2"] || "") + " " + (row["CONTENT"] || "") + " " + (row["TASK"] || "") + " " + (row["CAT"] || "")
+      );
+      var score = 0;
+      for (var t = 0; t < tokens.length; t++) {
+        if (haystack.indexOf(tokens[t]) !== -1) {
+          score += (normalizeVietnamese(row["TYPE2"]).indexOf(tokens[t]) !== -1 ? 3 : 1);
+        }
+      }
+      if (score > 0 || tokens.length === 0) {
+        scored.push({ row: row, score: score });
+      }
+    }
+
+    scored.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    var maxItems = Math.max(1, Number(limit) || 4);
+    return scored.slice(0, maxItems).map(function (item) {
+      return item.row;
+    });
+  }
+
+  /**
+   * Tạo câu gợi ý cho "Nội dung trả lời" từ thông tin form và dữ liệu DATA CONF (nếu có).
+   */
+  function composeDraftReply(fields, confRow) {
+    var workType = String((fields && fields["Loại công việc"]) || "checked").trim();
+    var location = String((fields && fields["Vị trí"]) || "").trim();
+    var doc = String((fields && fields["Tài liệu"]) || "").trim();
+    var wo = String((fields && fields["Nội dụng WO"]) || "").trim();
+    var normWo = normalizeVietnamese(wo + " " + location);
+
+    var parts = [];
+    var actionWord = workType ? workType.charAt(0).toUpperCase() + workType.slice(1) : "Performed";
+    parts.push(actionWord + (location ? " at " + location : ""));
+
+    if (confRow) {
+      if (normWo.indexOf("fak") !== -1 && confRow["FAK"] && confRow["FAK"] !== "N/A") {
+        parts.push("FAK (" + confRow["FAK"] + ")");
+      } else if (normWo.indexOf("medical") !== -1 && confRow["MEDICAL KIT"] && confRow["MEDICAL KIT"] !== "N/A") {
+        parts.push("Medical Kit (" + confRow["MEDICAL KIT"] + ")");
+      } else if (normWo.indexOf("eel") !== -1 && confRow["EEL"] && confRow["EEL"] !== "N/A") {
+        parts.push("EEL (" + confRow["EEL"] + ")");
+      } else if (normWo.indexOf("seat") !== -1 && confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A") {
+        parts.push("Seat Cover (" + confRow["SEAT COVER"] + ")");
+      } else if (normWo.indexOf("ife") !== -1 && confRow["IFE"] && confRow["IFE"] !== "N/A") {
+        parts.push("IFE (" + confRow["IFE"] + ")");
+      }
+    }
+
+    if (doc) {
+      parts.push("i.a.w " + doc);
+    }
+
+    return parts.join(" ") + ". Ops check normal.";
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
     normalizeDataset: normalizeDataset,
     filterRows: filterRows,
     paginateRows: paginateRows,
-    getHighlightSegments: getHighlightSegments
+    getHighlightSegments: getHighlightSegments,
+    suggestTasksForWo: suggestTasksForWo,
+    composeDraftReply: composeDraftReply
   };
 });

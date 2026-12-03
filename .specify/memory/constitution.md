@@ -2,8 +2,10 @@
 
 ## Core Principles
 
-### I. Search-Only Simplicity (YAGNI)
-The application strictly delivers **read-only search and inspection** over Google Sheets data. No create, update, delete, authentication walls, or bloated admin panels may be added unless explicitly requested. Every UI control must directly serve finding, filtering, or reading matching records.
+### I. Focused Lookup & Safe Task Creation
+The application serves two operational modules:
+1. **Phần 1 — Trả lời nhanh**: Read-only search over `DATA  TASK SEARCH` (`gid=146305735`) in clean table view with `ID` hidden.
+2. **Phần 2 — Tạo Task (`creat task`)**: Concurrent-safe creation & shared list stored in `creat task` (`gid=1750926827`), assisted by cross-sheet suggestions from `DATA CONF` and `DATA  TASK SEARCH`.
 
 ### II. Multi-Device Responsive Excellence (Mobile, iPad, Desktop)
 Every screen and interaction must adapt natively across:
@@ -12,10 +14,10 @@ Every screen and interaction must adapt natively across:
 - **Desktop (`>= 1024px`)**: High-clarity data table view (with optional card toggle), keyboard shortcuts (`/` to focus search, `Esc` to clear/close detail drawer), and crisp scanning density.
 
 ### III. Concurrency & Google Sheets Quota Resilience (8–10 Concurrent Users)
-Google Apps Script and Google Sheets impose per-minute read quotas and execution limits. The backend MUST:
+Google Apps Script and Google Sheets impose per-minute read quotas and concurrent write risks. The backend MUST:
 - Cache parsed sheet payloads in `CacheService.getScriptCache()` (chunked safely under the 100 KB per-key limit) for configurable TTL (default 60s).
-- Use `LockService.getScriptLock()` around cache refresh to prevent thundering-herd / cache-stampede when 8–10 users query simultaneously.
-- Support client-side debounced search (200ms) and local in-memory result caching so repeated typing does not spam the Apps Script endpoint.
+- Use `LockService.getScriptLock()` around BOTH cache rebuilds (`doGet`) AND row creation (`doPost`) so simultaneous writes by 8–10 users never overwrite rows or collide on auto-incremented `ID`s.
+- Invalidate the target tab's cache immediately upon successful write.
 
 ### IV. Accessibility & Flat UI Discipline (UI-UX Pro Max Alignment)
 - Maintain WCAG AA contrast (`>= 4.5:1` for text), visible `:focus-visible` rings, `aria-live` result announcements, and `prefers-reduced-motion` support.
@@ -27,7 +29,7 @@ The Google Apps Script endpoint MUST read column headers dynamically from Row 1 
 
 ## Technical & Security Constraints
 
-- **Read-Only Access**: Apps Script `doGet` exposes read-only search/list actions; no write/mutate endpoints (`doPost` omitted).
+- **Scoped Write Access**: Read actions (`doGet`) work across configured lookup tabs; write actions (`doPost`) MUST ONLY append to the designated `creat task` tab (`gid=1750926827`) and never mutate read-only reference tabs.
 - **Spreadsheet Privacy**: Only the deployed Apps Script Web App URL is exposed to the browser; raw Google Drive edit permissions remain private to the owner.
 - **No Sensitive Leakage**: Error responses never dump stack traces or internal Drive metadata to end users.
 

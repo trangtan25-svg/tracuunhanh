@@ -1254,6 +1254,201 @@ mark.search-mark {
   display: none;
 }
 
+/* Part 2: Create Task Form & Shared Table */
+.task-form-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-lg);
+}
+
+.task-form-head {
+  background-color: #f0fdf4;
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 20px;
+}
+
+.task-form-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.task-form-sub {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+}
+
+.task-form-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.req-mark {
+  color: var(--color-destructive);
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  resize: vertical;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.label-with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ac-context-bar {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: #f0fdf4;
+  font-size: 0.875rem;
+  color: var(--color-foreground);
+  line-height: 1.45;
+}
+
+.ac-context-bar[hidden] {
+  display: none;
+}
+
+.suggest-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-primary);
+  background-color: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggest-box[hidden] {
+  display: none;
+}
+
+.suggest-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggest-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.suggest-item:hover {
+  border-color: var(--color-primary);
+  background-color: #f0fdf4;
+}
+
+.suggest-item-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+}
+
+.suggest-item-desc {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
+.form-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.ct-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ct-list-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.ct-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ct-search-input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  font-size: 1rem;
+  min-width: 220px;
+}
+
+.ct-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
   .data-table thead th,
@@ -1270,6 +1465,10 @@ mark.search-mark {
 }
 
 @media (min-width: 768px) {
+  .form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .search-row {
     flex-direction: row;
     align-items: center;

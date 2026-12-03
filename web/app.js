@@ -12,6 +12,8 @@
     activePart: "part1",
     gasUrl: "",
     defaultGid: Config.DEFAULT_GID || "146305735",
+    confGid: Config.DATA_CONF_GID || "2097957767",
+    creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     mode: "demo",
     sheetTitle: "",
     tabName: "",
@@ -26,7 +28,16 @@
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
-    error: ""
+    error: "",
+    // Phần 2: Tạo Task & tra cứu chéo DATA CONF
+    confRows: [],
+    confLoaded: false,
+    ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
+    ctRows: [],
+    ctLoaded: false,
+    ctLoading: false,
+    ctSubmitting: false,
+    ctQuery: ""
   };
 
   var dom = {
@@ -36,7 +47,28 @@
     tabPart2: document.getElementById("tabPart2"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
-    backToPart1Btn: document.getElementById("backToPart1Btn"),
+    ctNoticeBanner: document.getElementById("ctNoticeBanner"),
+    ctNoticeText: document.getElementById("ctNoticeText"),
+    createTaskForm: document.getElementById("createTaskForm"),
+    ctAcInput: document.getElementById("ctAcInput"),
+    acDatalist: document.getElementById("acDatalist"),
+    ctAcContext: document.getElementById("ctAcContext"),
+    ctWorkTypeInput: document.getElementById("ctWorkTypeInput"),
+    ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
+    ctLocationInput: document.getElementById("ctLocationInput"),
+    ctDocInput: document.getElementById("ctDocInput"),
+    ctWoInput: document.getElementById("ctWoInput"),
+    ctSuggestBox: document.getElementById("ctSuggestBox"),
+    ctSuggestList: document.getElementById("ctSuggestList"),
+    ctReplyInput: document.getElementById("ctReplyInput"),
+    ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
+    ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
+    ctResetBtn: document.getElementById("ctResetBtn"),
+    ctSubmitBtn: document.getElementById("ctSubmitBtn"),
+    ctListCount: document.getElementById("ctListCount"),
+    ctSearchInput: document.getElementById("ctSearchInput"),
+    ctRefreshBtn: document.getElementById("ctRefreshBtn"),
+    ctListContainer: document.getElementById("ctListContainer"),
     connectionBtn: document.getElementById("connectionBtn"),
     connectionLabel: document.getElementById("connectionLabel"),
     refreshBtn: document.getElementById("refreshBtn"),
@@ -97,10 +129,7 @@
       switchPart("part2");
     });
 
-    dom.backToPart1Btn.addEventListener("click", function () {
-      switchPart("part1");
-      dom.searchInput.focus();
-    });
+    bindCreateTaskEvents();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -210,6 +239,10 @@
     dom.tabPart2.setAttribute("aria-selected", String(!isPart1));
     dom.panelPart1.hidden = !isPart1;
     dom.panelPart2.hidden = isPart1;
+
+    if (!isPart1) {
+      ensurePart2DataLoaded();
+    }
   }
 
   function saveGasUrl(url) {
@@ -994,17 +1027,21 @@
     });
   }
 
-  function openDetailModal(row) {
+  function openDetailModal(row, headersOverride) {
     lastFocusedEl = document.activeElement;
     dom.detailModalTitle.textContent =
-      (row["CONTENT"] || row["TASK"] || "Chi tiết") +
-      (row["A/C"] ? " — " + row["A/C"] : "");
+      (row["CONTENT"] || row["Nội dụng WO"] || row["TASK"] || "Chi tiết") +
+      ((row["A/C"] || row["AC"]) ? " — " + (row["A/C"] || row["AC"]) : "");
 
     dom.detailModalBody.innerHTML = "";
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
-    getDisplayHeaders().forEach(function (col) {
+    var cols = Array.isArray(headersOverride)
+      ? headersOverride.filter(function (h) { return !isHiddenColumn(h); })
+      : getDisplayHeaders();
+
+    cols.forEach(function (col) {
       var val = String(row[col] || "").trim();
       var item = document.createElement("div");
       item.className = "detail-item";
@@ -1095,6 +1132,416 @@
 
   function scrollToTopSmooth() {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* =========================================================
+     PHẦN 2: TẠO TASK (creat task) + GỢI Ý DATA CONF / TASK
+     ========================================================= */
+
+  function bindCreateTaskEvents() {
+    if (!dom.createTaskForm) return;
+
+    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        dom.ctWorkTypeInput.value = btn.getAttribute("data-worktype") || "";
+        updateWorkTypeChipState();
+        refreshPart2Helpers();
+      });
+    });
+
+    dom.ctWorkTypeInput.addEventListener("input", function () {
+      updateWorkTypeChipState();
+      refreshPart2Helpers();
+    });
+
+    dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
+    dom.ctLocationInput.addEventListener("input", refreshPart2Helpers);
+    dom.ctWoInput.addEventListener("input", refreshPart2Helpers);
+
+    dom.ctAutoReplyBtn.addEventListener("click", function () {
+      var confRow = findConfRowForAc(dom.ctAcInput.value);
+      dom.ctReplyInput.value = Engine.composeDraftReply(
+        {
+          "Loại công việc": dom.ctWorkTypeInput.value,
+          "Vị trí": dom.ctLocationInput.value,
+          "Tài liệu": dom.ctDocInput.value,
+          "Nội dụng WO": dom.ctWoInput.value
+        },
+        confRow
+      );
+      dom.ctReplyInput.focus();
+    });
+
+    dom.ctCopyReplyBtn.addEventListener("click", function () {
+      var val = dom.ctReplyInput.value.trim();
+      if (!val) {
+        showToast("Chưa có nội dung trả lời để sao chép");
+        return;
+      }
+      copyToClipboard(val, "nội dung trả lời");
+    });
+
+    dom.ctResetBtn.addEventListener("click", function () {
+      dom.createTaskForm.reset();
+      updateWorkTypeChipState();
+      refreshPart2Helpers();
+      dom.ctAcInput.focus();
+    });
+
+    dom.createTaskForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitCreateTask();
+    });
+
+    dom.ctSearchInput.addEventListener("input", function () {
+      state.ctQuery = dom.ctSearchInput.value;
+      renderCreatedTasksList();
+    });
+
+    dom.ctRefreshBtn.addEventListener("click", function () {
+      loadCreatTaskData(true);
+    });
+  }
+
+  function updateWorkTypeChipState() {
+    var cur = Engine.normalizeVietnamese(dom.ctWorkTypeInput.value);
+    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
+      var wt = Engine.normalizeVietnamese(btn.getAttribute("data-worktype"));
+      btn.classList.toggle("is-active", cur !== "" && cur === wt);
+    });
+  }
+
+  function ensurePart2DataLoaded() {
+    if (!state.confLoaded) {
+      loadConfData();
+    }
+    if (!state.ctLoaded) {
+      loadCreatTaskData(false);
+    }
+  }
+
+  function fetchTabByGid(gid, forceRefresh) {
+    if (window.google && window.google.script && window.google.script.run) {
+      return new Promise(function (resolve, reject) {
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)
+          .getSheetDataForClient(Boolean(forceRefresh), "", gid);
+      });
+    }
+
+    var base = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
+    var sep = base.indexOf("?") === -1 ? "?" : "&";
+    var url =
+      base +
+      sep +
+      "action=all&gid=" +
+      encodeURIComponent(gid) +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
+
+    return fetch(url, { method: "GET", redirect: "follow" }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
+  function loadConfData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.confGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.confRows = norm.rows || [];
+        state.confLoaded = true;
+        populateAcDatalist();
+        refreshPart2Helpers();
+      })
+      .catch(function () {});
+  }
+
+  function populateAcDatalist() {
+    if (!dom.acDatalist) return;
+    dom.acDatalist.innerHTML = "";
+    var seen = {};
+    state.confRows.forEach(function (r) {
+      var ac = String(r["A/C"] || "").trim();
+      if (!ac || seen[ac]) return;
+      seen[ac] = true;
+      var opt = document.createElement("option");
+      opt.value = ac;
+      opt.label = (r["TYPE A/C"] || r["TYPE AC"] || "") + (r["MSN"] ? " (MSN " + r["MSN"] + ")" : "");
+      dom.acDatalist.appendChild(opt);
+    });
+  }
+
+  function findConfRowForAc(acInput) {
+    var norm = Engine.normalizeVietnamese(acInput);
+    if (!norm || state.confRows.length === 0) return null;
+    for (var i = 0; i < state.confRows.length; i++) {
+      if (Engine.normalizeVietnamese(state.confRows[i]["A/C"]) === norm) {
+        return state.confRows[i];
+      }
+    }
+    return null;
+  }
+
+  function refreshPart2Helpers() {
+    var acVal = dom.ctAcInput.value.trim();
+    var confRow = findConfRowForAc(acVal);
+    var detectedType = confRow ? (confRow["TYPE AC"] || "") : "";
+
+    if (confRow) {
+      dom.ctAcContext.hidden = false;
+      var specs = [
+        confRow["TYPE A/C"] || confRow["TYPE AC"],
+        confRow["MSN"] ? "MSN " + confRow["MSN"] : "",
+        confRow["IFE"] && confRow["IFE"] !== "N/A" ? "IFE: " + confRow["IFE"] : "",
+        confRow["FAK"] && confRow["FAK"] !== "N/A" ? "FAK: " + confRow["FAK"] : "",
+        confRow["EEL"] && confRow["EEL"] !== "N/A" ? "EEL: " + confRow["EEL"] : "",
+        confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A" ? "Seat: " + confRow["SEAT COVER"] : ""
+      ].filter(Boolean);
+      dom.ctAcContext.textContent = "Cấu hình " + confRow["A/C"] + ": " + specs.join(" • ");
+    } else {
+      dom.ctAcContext.hidden = true;
+      dom.ctAcContext.textContent = "";
+    }
+
+    var woQuery = (dom.ctWoInput.value + " " + dom.ctLocationInput.value).trim();
+    var suggestions = woQuery
+      ? Engine.suggestTasksForWo(state.rows, detectedType, woQuery, 4)
+      : [];
+
+    dom.ctSuggestList.innerHTML = "";
+    if (suggestions.length > 0) {
+      dom.ctSuggestBox.hidden = false;
+      suggestions.forEach(function (sRow) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suggest-item";
+
+        var codeEl = document.createElement("span");
+        codeEl.className = "suggest-item-code";
+        codeEl.textContent = sRow["TASK"] + (sRow["A/C"] ? " (" + sRow["A/C"] + ")" : "");
+
+        var descEl = document.createElement("span");
+        descEl.className = "suggest-item-desc";
+        descEl.textContent = (sRow["TYPE2"] ? "[" + sRow["TYPE2"] + "] " : "") + (sRow["CONTENT"] || "");
+
+        btn.appendChild(codeEl);
+        btn.appendChild(descEl);
+        btn.addEventListener("click", function () {
+          dom.ctDocInput.value = sRow["TASK"] || "";
+          showToast("Đã điền Tài liệu: " + (sRow["TASK"] || ""));
+        });
+        dom.ctSuggestList.appendChild(btn);
+      });
+    } else {
+      dom.ctSuggestBox.hidden = true;
+    }
+  }
+
+  function loadCreatTaskData(forceRefresh) {
+    state.ctLoading = true;
+    dom.ctRefreshBtn.disabled = true;
+    dom.ctListContainer.setAttribute("aria-busy", "true");
+    dom.ctNoticeBanner.hidden = true;
+
+    fetchTabByGid(state.creatTaskGid, forceRefresh)
+      .then(function (raw) {
+        state.ctLoading = false;
+        dom.ctRefreshBtn.disabled = false;
+        dom.ctListContainer.setAttribute("aria-busy", "false");
+        if (!raw || raw.ok === false) {
+          throw new Error((raw && raw.error) || "Không thể tải danh sách creat task.");
+        }
+        var norm = Engine.normalizeDataset(raw);
+        if (Array.isArray(norm.headers) && norm.headers.length > 0) {
+          state.ctHeaders = norm.headers;
+        }
+        state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
+        state.ctLoaded = true;
+        renderCreatedTasksList();
+        if (forceRefresh) showToast("Đã cập nhật danh sách creat task");
+      })
+      .catch(function (err) {
+        state.ctLoading = false;
+        dom.ctRefreshBtn.disabled = false;
+        dom.ctListContainer.setAttribute("aria-busy", "false");
+        dom.ctNoticeBanner.hidden = false;
+        dom.ctNoticeBanner.classList.add("is-error");
+        dom.ctNoticeText.textContent =
+          "Chưa tải được tab 'creat task': " + (err && err.message ? err.message : "Lỗi kết nối");
+        renderCreatedTasksList();
+      });
+  }
+
+  function submitCreateTask() {
+    if (state.ctSubmitting) return;
+
+    var payload = {
+      "AC": dom.ctAcInput.value.trim().toUpperCase(),
+      "Tài liệu": dom.ctDocInput.value.trim(),
+      "Loại công việc": dom.ctWorkTypeInput.value.trim(),
+      "Vị trí": dom.ctLocationInput.value.trim(),
+      "Nội dụng WO": dom.ctWoInput.value.trim(),
+      "Nội dung trả lời": dom.ctReplyInput.value.trim()
+    };
+
+    if (!payload["AC"] || !payload["Nội dụng WO"]) {
+      showToast("Vui lòng nhập Mã tàu bay (AC) và Nội dụng WO");
+      return;
+    }
+
+    state.ctSubmitting = true;
+    dom.ctSubmitBtn.disabled = true;
+    dom.ctNoticeBanner.hidden = true;
+
+    sendCreateTaskRequest(payload)
+      .then(function (resData) {
+        state.ctSubmitting = false;
+        dom.ctSubmitBtn.disabled = false;
+
+        if (!resData || resData.ok === false) {
+          throw new Error((resData && resData.error) || "Không thể lưu task lên Google Sheet.");
+        }
+
+        if (resData.row) {
+          state.ctRows.push(resData.row);
+        }
+        try {
+          sessionStorage.removeItem(CACHE_KEY_DATA);
+        } catch (_e) {}
+
+        renderCreatedTasksList();
+        dom.createTaskForm.reset();
+        updateWorkTypeChipState();
+        refreshPart2Helpers();
+        showToast("Đã lưu Task mới vào bảng 'creat task'");
+      })
+      .catch(function (err) {
+        state.ctSubmitting = false;
+        dom.ctSubmitBtn.disabled = false;
+        dom.ctNoticeBanner.hidden = false;
+        dom.ctNoticeBanner.classList.add("is-error");
+        dom.ctNoticeText.textContent = err && err.message ? err.message : "Lỗi khi lưu task.";
+        showToast("Lưu thất bại — kiểm tra thông báo phía trên");
+      });
+  }
+
+  function sendCreateTaskRequest(payload) {
+    if (window.google && window.google.script && window.google.script.run) {
+      return new Promise(function (resolve, reject) {
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)
+          .createTaskForClient(payload);
+      });
+    }
+
+    var endpoint = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
+    return fetch(endpoint, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "createTask",
+        gid: state.creatTaskGid,
+        data: payload
+      })
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok && (!data || data.ok === false)) {
+          throw new Error((data && data.error) || "Máy chủ trả về mã " + res.status);
+        }
+        return data;
+      });
+    });
+  }
+
+  function renderCreatedTasksList() {
+    var visibleHeaders = state.ctHeaders.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+    // Hiển thị mới nhất lên đầu
+    var ordered = state.ctRows.slice().reverse();
+    var filtered = Engine.filterRows(ordered, visibleHeaders, state.ctQuery, "all");
+
+    dom.ctListCount.textContent = filtered.length + " / " + state.ctRows.length + " task";
+    dom.ctListContainer.innerHTML = "";
+
+    if (filtered.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "state-box";
+      empty.innerHTML =
+        '<h3 class="state-title">Chưa có task nào phù hợp</h3>' +
+        '<p class="state-desc">Điền form phía trên để tạo task mới vào bảng creat task.</p>';
+      dom.ctListContainer.appendChild(empty);
+      return;
+    }
+
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    visibleHeaders.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (h === "AC") th.className = "cell-compact";
+      else if (h === "Nội dụng WO" || h === "Nội dung trả lời") th.className = "col-content";
+      headRowAppend(hr, th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    filtered.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, state.ctHeaders);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, state.ctHeaders);
+        }
+      });
+
+      visibleHeaders.forEach(function (h) {
+        var td = document.createElement("td");
+        var text = row[h] || "—";
+        if (h === "Nội dụng WO" || h === "Nội dung trả lời") {
+          td.className = "col-content";
+          td.title = text;
+          var clamp = document.createElement("div");
+          clamp.className = "cell-content-clamp";
+          appendHighlightedText(clamp, text, state.ctQuery);
+          td.appendChild(clamp);
+        } else {
+          if (h === "AC") td.className = "cell-compact cell-primary";
+          else if (h === "Tài liệu") td.className = "col-task cell-mono";
+          appendHighlightedText(td, text, state.ctQuery);
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.ctListContainer.appendChild(wrap);
+  }
+
+  function headRowAppend(tr, th) {
+    tr.appendChild(th);
   }
 
   init();

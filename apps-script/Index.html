@@ -1264,6 +1264,201 @@ mark.search-mark {
   display: none;
 }
 
+/* Part 2: Create Task Form & Shared Table */
+.task-form-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-lg);
+}
+
+.task-form-head {
+  background-color: #f0fdf4;
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 20px;
+}
+
+.task-form-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.task-form-sub {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+}
+
+.task-form-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.req-mark {
+  color: var(--color-destructive);
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  resize: vertical;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.label-with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ac-context-bar {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: #f0fdf4;
+  font-size: 0.875rem;
+  color: var(--color-foreground);
+  line-height: 1.45;
+}
+
+.ac-context-bar[hidden] {
+  display: none;
+}
+
+.suggest-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-primary);
+  background-color: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggest-box[hidden] {
+  display: none;
+}
+
+.suggest-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggest-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.suggest-item:hover {
+  border-color: var(--color-primary);
+  background-color: #f0fdf4;
+}
+
+.suggest-item-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+}
+
+.suggest-item-desc {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
+.form-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.ct-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ct-list-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.ct-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ct-search-input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  font-size: 1rem;
+  min-width: 220px;
+}
+
+.ct-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
   .data-table thead th,
@@ -1280,6 +1475,10 @@ mark.search-mark {
 }
 
 @media (min-width: 768px) {
+  .form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .search-row {
     flex-direction: row;
     align-items: center;
@@ -1419,13 +1618,10 @@ mark.search-mark {
             aria-controls="panelPart2"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
             </svg>
-            <span>Phần 2: Tra cứu dữ liệu khác</span>
-            <span class="nav-badge">Chờ yêu cầu</span>
+            <span>Phần 2: Tạo Task</span>
           </button>
         </div>
       </div>
@@ -1507,27 +1703,149 @@ mark.search-mark {
       </main>
     </div>
 
-    <!-- PART 2: OTHER DATA LOOKUP (PLACEHOLDER) -->
+    <!-- PART 2: CREATE TASK (creat task) -->
     <section id="panelPart2" class="main-content" role="tabpanel" aria-labelledby="tabPart2" hidden>
       <div class="container">
-        <div class="state-box placeholder-box">
-          <div class="state-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" />
-              <line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-          </div>
-          <h2 class="state-title">Phần 2: Tra cứu dữ liệu khác</h2>
-          <p class="state-desc">
-            Phân hệ này đang được giữ sẵn vị trí và chưa triển khai chi tiết theo yêu cầu của bạn.
-            Khi bạn cung cấp cấu trúc bảng hoặc yêu cầu mới, chức năng tra cứu thứ hai sẽ được tích hợp ngay tại đây.
-          </p>
-          <button type="button" class="btn btn-primary" id="backToPart1Btn">
-            Quay lại Phần 1: Trả lời nhanh
-          </button>
+        <div class="notice-banner" id="ctNoticeBanner" hidden>
+          <div class="notice-banner-text" id="ctNoticeText"></div>
         </div>
+
+        <article class="task-form-card">
+          <div class="task-form-head">
+            <div>
+              <h2 class="task-form-title">Tạo Task mới (lưu vào Google Sheet: creat task)</h2>
+              <p class="task-form-sub">Hỗ trợ nhiều người tạo cùng lúc an toàn qua LockService và tự gợi ý từ DATA CONF / DATA TASK SEARCH.</p>
+            </div>
+          </div>
+
+          <form id="createTaskForm" class="task-form-body">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctAcInput">Mã tàu bay (AC) <span class="req-mark">*</span></label>
+                <input
+                  type="text"
+                  id="ctAcInput"
+                  class="form-input"
+                  list="acDatalist"
+                  placeholder="Ví dụ: A874, B218, A323..."
+                  autocomplete="off"
+                  required
+                />
+                <datalist id="acDatalist"></datalist>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="ctWorkTypeInput">Loại công việc</label>
+                <input
+                  type="text"
+                  id="ctWorkTypeInput"
+                  class="form-input"
+                  placeholder="replaced, checked, repaired..."
+                  autocomplete="off"
+                />
+                <div class="chips-row" id="ctWorkTypeChips" aria-label="Chọn nhanh loại công việc">
+                  <button type="button" class="chip is-group" data-worktype="replaced">replaced</button>
+                  <button type="button" class="chip is-group" data-worktype="checked">checked</button>
+                  <button type="button" class="chip is-group" data-worktype="repaired">repaired</button>
+                  <button type="button" class="chip is-group" data-worktype="reset">reset</button>
+                  <button type="button" class="chip is-group" data-worktype="cleaned">cleaned</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Aircraft Context from DATA CONF -->
+            <div class="ac-context-bar" id="ctAcContext" hidden></div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctLocationInput">Vị trí</label>
+                <input
+                  type="text"
+                  id="ctLocationInput"
+                  class="form-input"
+                  placeholder="Ví dụ: door 1L, seat 12A, cabin..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="ctDocInput">Tài liệu (AMM / DMC / SD / SOP)</label>
+                <input
+                  type="text"
+                  id="ctDocInput"
+                  class="form-input"
+                  placeholder="Ví dụ: AMM, DMC-B787-..."
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
+              <textarea
+                id="ctWoInput"
+                class="form-textarea"
+                rows="2"
+                placeholder="Ví dụ: Check found fak door 1L opened"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Suggested TASK references from DATA TASK SEARCH -->
+            <div class="suggest-box" id="ctSuggestBox" hidden>
+              <div class="suggest-title">Gợi ý mã Tài liệu / TASK từ DATA TASK SEARCH (bấm để điền):</div>
+              <div class="suggest-list" id="ctSuggestList"></div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-with-action">
+                <label class="form-label" for="ctReplyInput">Nội dung trả lời</label>
+                <div class="inline-actions">
+                  <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
+                </div>
+              </div>
+              <textarea
+                id="ctReplyInput"
+                class="form-textarea"
+                rows="3"
+                placeholder="Nhập nội dung trả lời hoặc bấm 'Gợi ý câu trả lời'..."
+              ></textarea>
+            </div>
+
+            <div class="form-submit-row">
+              <button type="button" class="btn btn-secondary" id="ctResetBtn">Xóa form</button>
+              <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span>Lưu vào Google Sheet</span>
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Created Tasks Shared List -->
+        <div class="ct-list-header">
+          <div class="results-meta" aria-live="polite">
+            <h2 class="ct-list-title">Danh sách Task đã tạo (creat task)</h2>
+            <span class="results-count" id="ctListCount">0 bản ghi</span>
+          </div>
+          <div class="ct-list-tools">
+            <label for="ctSearchInput" class="sr-only">Lọc task đã tạo</label>
+            <input
+              type="search"
+              id="ctSearchInput"
+              class="ct-search-input"
+              placeholder="Lọc nhanh theo AC, WO, vị trí..."
+            />
+            <button type="button" class="btn btn-secondary" id="ctRefreshBtn">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="ctListContainer" aria-busy="false"></div>
       </div>
     </section>
   </div>
@@ -1592,10 +1910,12 @@ mark.search-mark {
 window.SHEET_SEARCH_CONFIG = {
   APPS_SCRIPT_URL: "",
   VERCEL_API_ENDPOINT: "/api/sheet",
-  // GID chính xác của tab "DATA  TASK SEARCH" trong file TRACUUNHANH
-  DEFAULT_GID: "146305735",
+  // GID của các tab chính trong file TRACUUNHANH
+  DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
+  DATA_CONF_GID: "2097957767",    // DATA CONF
+  CREAT_TASK_GID: "1750926827",   // creat task
   APP_TITLE: "DATA TASK SEARCH",
-  APP_SUBTITLE: "Phần 1: Trả lời nhanh & tra cứu TASK • Máy tính, iPad, Điện thoại",
+  APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
   CLIENT_CACHE_TTL_SECONDS: 30
 };
@@ -1877,13 +2197,100 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     return segments;
   }
 
+  /**
+   * Gợi ý các mã TASK phù hợp nhất từ DATA TASK SEARCH dựa trên dòng tàu (TYPE AC)
+   * và từ khóa trong Nội dụng WO / Vị trí.
+   */
+  function suggestTasksForWo(taskRows, typeAc, queryText, limit) {
+    if (!Array.isArray(taskRows) || taskRows.length === 0) return [];
+    var stopWords = {
+      check: true, found: true, opened: true, closed: true, for: true,
+      the: true, and: true, with: true, at: true, on: true, in: true,
+      to: true, of: true, is: true, are: true, replaced: true, repaired: true
+    };
+    var rawTokens = tokenizeQuery(queryText);
+    var tokens = rawTokens.filter(function (t) {
+      return t.length >= 2 && !stopWords[t];
+    });
+    if (tokens.length === 0) tokens = rawTokens;
+
+    var normType = normalizeVietnamese(typeAc);
+    var scored = [];
+
+    for (var i = 0; i < taskRows.length; i++) {
+      var row = taskRows[i];
+      if (!row || !row["TASK"]) continue;
+      var rowAc = normalizeVietnamese(row["A/C"]);
+      if (normType && rowAc && rowAc !== normType) continue;
+
+      var haystack = normalizeVietnamese(
+        (row["TYPE2"] || "") + " " + (row["CONTENT"] || "") + " " + (row["TASK"] || "") + " " + (row["CAT"] || "")
+      );
+      var score = 0;
+      for (var t = 0; t < tokens.length; t++) {
+        if (haystack.indexOf(tokens[t]) !== -1) {
+          score += (normalizeVietnamese(row["TYPE2"]).indexOf(tokens[t]) !== -1 ? 3 : 1);
+        }
+      }
+      if (score > 0 || tokens.length === 0) {
+        scored.push({ row: row, score: score });
+      }
+    }
+
+    scored.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    var maxItems = Math.max(1, Number(limit) || 4);
+    return scored.slice(0, maxItems).map(function (item) {
+      return item.row;
+    });
+  }
+
+  /**
+   * Tạo câu gợi ý cho "Nội dung trả lời" từ thông tin form và dữ liệu DATA CONF (nếu có).
+   */
+  function composeDraftReply(fields, confRow) {
+    var workType = String((fields && fields["Loại công việc"]) || "checked").trim();
+    var location = String((fields && fields["Vị trí"]) || "").trim();
+    var doc = String((fields && fields["Tài liệu"]) || "").trim();
+    var wo = String((fields && fields["Nội dụng WO"]) || "").trim();
+    var normWo = normalizeVietnamese(wo + " " + location);
+
+    var parts = [];
+    var actionWord = workType ? workType.charAt(0).toUpperCase() + workType.slice(1) : "Performed";
+    parts.push(actionWord + (location ? " at " + location : ""));
+
+    if (confRow) {
+      if (normWo.indexOf("fak") !== -1 && confRow["FAK"] && confRow["FAK"] !== "N/A") {
+        parts.push("FAK (" + confRow["FAK"] + ")");
+      } else if (normWo.indexOf("medical") !== -1 && confRow["MEDICAL KIT"] && confRow["MEDICAL KIT"] !== "N/A") {
+        parts.push("Medical Kit (" + confRow["MEDICAL KIT"] + ")");
+      } else if (normWo.indexOf("eel") !== -1 && confRow["EEL"] && confRow["EEL"] !== "N/A") {
+        parts.push("EEL (" + confRow["EEL"] + ")");
+      } else if (normWo.indexOf("seat") !== -1 && confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A") {
+        parts.push("Seat Cover (" + confRow["SEAT COVER"] + ")");
+      } else if (normWo.indexOf("ife") !== -1 && confRow["IFE"] && confRow["IFE"] !== "N/A") {
+        parts.push("IFE (" + confRow["IFE"] + ")");
+      }
+    }
+
+    if (doc) {
+      parts.push("i.a.w " + doc);
+    }
+
+    return parts.join(" ") + ". Ops check normal.";
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
     normalizeDataset: normalizeDataset,
     filterRows: filterRows,
     paginateRows: paginateRows,
-    getHighlightSegments: getHighlightSegments
+    getHighlightSegments: getHighlightSegments,
+    suggestTasksForWo: suggestTasksForWo,
+    composeDraftReply: composeDraftReply
   };
 });
 
@@ -1901,6 +2308,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     activePart: "part1",
     gasUrl: "",
     defaultGid: Config.DEFAULT_GID || "146305735",
+    confGid: Config.DATA_CONF_GID || "2097957767",
+    creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     mode: "demo",
     sheetTitle: "",
     tabName: "",
@@ -1915,7 +2324,16 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
-    error: ""
+    error: "",
+    // Phần 2: Tạo Task & tra cứu chéo DATA CONF
+    confRows: [],
+    confLoaded: false,
+    ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
+    ctRows: [],
+    ctLoaded: false,
+    ctLoading: false,
+    ctSubmitting: false,
+    ctQuery: ""
   };
 
   var dom = {
@@ -1925,7 +2343,28 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     tabPart2: document.getElementById("tabPart2"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
-    backToPart1Btn: document.getElementById("backToPart1Btn"),
+    ctNoticeBanner: document.getElementById("ctNoticeBanner"),
+    ctNoticeText: document.getElementById("ctNoticeText"),
+    createTaskForm: document.getElementById("createTaskForm"),
+    ctAcInput: document.getElementById("ctAcInput"),
+    acDatalist: document.getElementById("acDatalist"),
+    ctAcContext: document.getElementById("ctAcContext"),
+    ctWorkTypeInput: document.getElementById("ctWorkTypeInput"),
+    ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
+    ctLocationInput: document.getElementById("ctLocationInput"),
+    ctDocInput: document.getElementById("ctDocInput"),
+    ctWoInput: document.getElementById("ctWoInput"),
+    ctSuggestBox: document.getElementById("ctSuggestBox"),
+    ctSuggestList: document.getElementById("ctSuggestList"),
+    ctReplyInput: document.getElementById("ctReplyInput"),
+    ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
+    ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
+    ctResetBtn: document.getElementById("ctResetBtn"),
+    ctSubmitBtn: document.getElementById("ctSubmitBtn"),
+    ctListCount: document.getElementById("ctListCount"),
+    ctSearchInput: document.getElementById("ctSearchInput"),
+    ctRefreshBtn: document.getElementById("ctRefreshBtn"),
+    ctListContainer: document.getElementById("ctListContainer"),
     connectionBtn: document.getElementById("connectionBtn"),
     connectionLabel: document.getElementById("connectionLabel"),
     refreshBtn: document.getElementById("refreshBtn"),
@@ -1986,10 +2425,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       switchPart("part2");
     });
 
-    dom.backToPart1Btn.addEventListener("click", function () {
-      switchPart("part1");
-      dom.searchInput.focus();
-    });
+    bindCreateTaskEvents();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -2099,6 +2535,10 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     dom.tabPart2.setAttribute("aria-selected", String(!isPart1));
     dom.panelPart1.hidden = !isPart1;
     dom.panelPart2.hidden = isPart1;
+
+    if (!isPart1) {
+      ensurePart2DataLoaded();
+    }
   }
 
   function saveGasUrl(url) {
@@ -2883,17 +3323,21 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
-  function openDetailModal(row) {
+  function openDetailModal(row, headersOverride) {
     lastFocusedEl = document.activeElement;
     dom.detailModalTitle.textContent =
-      (row["CONTENT"] || row["TASK"] || "Chi tiết") +
-      (row["A/C"] ? " — " + row["A/C"] : "");
+      (row["CONTENT"] || row["Nội dụng WO"] || row["TASK"] || "Chi tiết") +
+      ((row["A/C"] || row["AC"]) ? " — " + (row["A/C"] || row["AC"]) : "");
 
     dom.detailModalBody.innerHTML = "";
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
-    getDisplayHeaders().forEach(function (col) {
+    var cols = Array.isArray(headersOverride)
+      ? headersOverride.filter(function (h) { return !isHiddenColumn(h); })
+      : getDisplayHeaders();
+
+    cols.forEach(function (col) {
       var val = String(row[col] || "").trim();
       var item = document.createElement("div");
       item.className = "detail-item";
@@ -2984,6 +3428,416 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
   function scrollToTopSmooth() {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* =========================================================
+     PHẦN 2: TẠO TASK (creat task) + GỢI Ý DATA CONF / TASK
+     ========================================================= */
+
+  function bindCreateTaskEvents() {
+    if (!dom.createTaskForm) return;
+
+    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        dom.ctWorkTypeInput.value = btn.getAttribute("data-worktype") || "";
+        updateWorkTypeChipState();
+        refreshPart2Helpers();
+      });
+    });
+
+    dom.ctWorkTypeInput.addEventListener("input", function () {
+      updateWorkTypeChipState();
+      refreshPart2Helpers();
+    });
+
+    dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
+    dom.ctLocationInput.addEventListener("input", refreshPart2Helpers);
+    dom.ctWoInput.addEventListener("input", refreshPart2Helpers);
+
+    dom.ctAutoReplyBtn.addEventListener("click", function () {
+      var confRow = findConfRowForAc(dom.ctAcInput.value);
+      dom.ctReplyInput.value = Engine.composeDraftReply(
+        {
+          "Loại công việc": dom.ctWorkTypeInput.value,
+          "Vị trí": dom.ctLocationInput.value,
+          "Tài liệu": dom.ctDocInput.value,
+          "Nội dụng WO": dom.ctWoInput.value
+        },
+        confRow
+      );
+      dom.ctReplyInput.focus();
+    });
+
+    dom.ctCopyReplyBtn.addEventListener("click", function () {
+      var val = dom.ctReplyInput.value.trim();
+      if (!val) {
+        showToast("Chưa có nội dung trả lời để sao chép");
+        return;
+      }
+      copyToClipboard(val, "nội dung trả lời");
+    });
+
+    dom.ctResetBtn.addEventListener("click", function () {
+      dom.createTaskForm.reset();
+      updateWorkTypeChipState();
+      refreshPart2Helpers();
+      dom.ctAcInput.focus();
+    });
+
+    dom.createTaskForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitCreateTask();
+    });
+
+    dom.ctSearchInput.addEventListener("input", function () {
+      state.ctQuery = dom.ctSearchInput.value;
+      renderCreatedTasksList();
+    });
+
+    dom.ctRefreshBtn.addEventListener("click", function () {
+      loadCreatTaskData(true);
+    });
+  }
+
+  function updateWorkTypeChipState() {
+    var cur = Engine.normalizeVietnamese(dom.ctWorkTypeInput.value);
+    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
+      var wt = Engine.normalizeVietnamese(btn.getAttribute("data-worktype"));
+      btn.classList.toggle("is-active", cur !== "" && cur === wt);
+    });
+  }
+
+  function ensurePart2DataLoaded() {
+    if (!state.confLoaded) {
+      loadConfData();
+    }
+    if (!state.ctLoaded) {
+      loadCreatTaskData(false);
+    }
+  }
+
+  function fetchTabByGid(gid, forceRefresh) {
+    if (window.google && window.google.script && window.google.script.run) {
+      return new Promise(function (resolve, reject) {
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)
+          .getSheetDataForClient(Boolean(forceRefresh), "", gid);
+      });
+    }
+
+    var base = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
+    var sep = base.indexOf("?") === -1 ? "?" : "&";
+    var url =
+      base +
+      sep +
+      "action=all&gid=" +
+      encodeURIComponent(gid) +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
+
+    return fetch(url, { method: "GET", redirect: "follow" }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
+  function loadConfData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.confGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.confRows = norm.rows || [];
+        state.confLoaded = true;
+        populateAcDatalist();
+        refreshPart2Helpers();
+      })
+      .catch(function () {});
+  }
+
+  function populateAcDatalist() {
+    if (!dom.acDatalist) return;
+    dom.acDatalist.innerHTML = "";
+    var seen = {};
+    state.confRows.forEach(function (r) {
+      var ac = String(r["A/C"] || "").trim();
+      if (!ac || seen[ac]) return;
+      seen[ac] = true;
+      var opt = document.createElement("option");
+      opt.value = ac;
+      opt.label = (r["TYPE A/C"] || r["TYPE AC"] || "") + (r["MSN"] ? " (MSN " + r["MSN"] + ")" : "");
+      dom.acDatalist.appendChild(opt);
+    });
+  }
+
+  function findConfRowForAc(acInput) {
+    var norm = Engine.normalizeVietnamese(acInput);
+    if (!norm || state.confRows.length === 0) return null;
+    for (var i = 0; i < state.confRows.length; i++) {
+      if (Engine.normalizeVietnamese(state.confRows[i]["A/C"]) === norm) {
+        return state.confRows[i];
+      }
+    }
+    return null;
+  }
+
+  function refreshPart2Helpers() {
+    var acVal = dom.ctAcInput.value.trim();
+    var confRow = findConfRowForAc(acVal);
+    var detectedType = confRow ? (confRow["TYPE AC"] || "") : "";
+
+    if (confRow) {
+      dom.ctAcContext.hidden = false;
+      var specs = [
+        confRow["TYPE A/C"] || confRow["TYPE AC"],
+        confRow["MSN"] ? "MSN " + confRow["MSN"] : "",
+        confRow["IFE"] && confRow["IFE"] !== "N/A" ? "IFE: " + confRow["IFE"] : "",
+        confRow["FAK"] && confRow["FAK"] !== "N/A" ? "FAK: " + confRow["FAK"] : "",
+        confRow["EEL"] && confRow["EEL"] !== "N/A" ? "EEL: " + confRow["EEL"] : "",
+        confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A" ? "Seat: " + confRow["SEAT COVER"] : ""
+      ].filter(Boolean);
+      dom.ctAcContext.textContent = "Cấu hình " + confRow["A/C"] + ": " + specs.join(" • ");
+    } else {
+      dom.ctAcContext.hidden = true;
+      dom.ctAcContext.textContent = "";
+    }
+
+    var woQuery = (dom.ctWoInput.value + " " + dom.ctLocationInput.value).trim();
+    var suggestions = woQuery
+      ? Engine.suggestTasksForWo(state.rows, detectedType, woQuery, 4)
+      : [];
+
+    dom.ctSuggestList.innerHTML = "";
+    if (suggestions.length > 0) {
+      dom.ctSuggestBox.hidden = false;
+      suggestions.forEach(function (sRow) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suggest-item";
+
+        var codeEl = document.createElement("span");
+        codeEl.className = "suggest-item-code";
+        codeEl.textContent = sRow["TASK"] + (sRow["A/C"] ? " (" + sRow["A/C"] + ")" : "");
+
+        var descEl = document.createElement("span");
+        descEl.className = "suggest-item-desc";
+        descEl.textContent = (sRow["TYPE2"] ? "[" + sRow["TYPE2"] + "] " : "") + (sRow["CONTENT"] || "");
+
+        btn.appendChild(codeEl);
+        btn.appendChild(descEl);
+        btn.addEventListener("click", function () {
+          dom.ctDocInput.value = sRow["TASK"] || "";
+          showToast("Đã điền Tài liệu: " + (sRow["TASK"] || ""));
+        });
+        dom.ctSuggestList.appendChild(btn);
+      });
+    } else {
+      dom.ctSuggestBox.hidden = true;
+    }
+  }
+
+  function loadCreatTaskData(forceRefresh) {
+    state.ctLoading = true;
+    dom.ctRefreshBtn.disabled = true;
+    dom.ctListContainer.setAttribute("aria-busy", "true");
+    dom.ctNoticeBanner.hidden = true;
+
+    fetchTabByGid(state.creatTaskGid, forceRefresh)
+      .then(function (raw) {
+        state.ctLoading = false;
+        dom.ctRefreshBtn.disabled = false;
+        dom.ctListContainer.setAttribute("aria-busy", "false");
+        if (!raw || raw.ok === false) {
+          throw new Error((raw && raw.error) || "Không thể tải danh sách creat task.");
+        }
+        var norm = Engine.normalizeDataset(raw);
+        if (Array.isArray(norm.headers) && norm.headers.length > 0) {
+          state.ctHeaders = norm.headers;
+        }
+        state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
+        state.ctLoaded = true;
+        renderCreatedTasksList();
+        if (forceRefresh) showToast("Đã cập nhật danh sách creat task");
+      })
+      .catch(function (err) {
+        state.ctLoading = false;
+        dom.ctRefreshBtn.disabled = false;
+        dom.ctListContainer.setAttribute("aria-busy", "false");
+        dom.ctNoticeBanner.hidden = false;
+        dom.ctNoticeBanner.classList.add("is-error");
+        dom.ctNoticeText.textContent =
+          "Chưa tải được tab 'creat task': " + (err && err.message ? err.message : "Lỗi kết nối");
+        renderCreatedTasksList();
+      });
+  }
+
+  function submitCreateTask() {
+    if (state.ctSubmitting) return;
+
+    var payload = {
+      "AC": dom.ctAcInput.value.trim().toUpperCase(),
+      "Tài liệu": dom.ctDocInput.value.trim(),
+      "Loại công việc": dom.ctWorkTypeInput.value.trim(),
+      "Vị trí": dom.ctLocationInput.value.trim(),
+      "Nội dụng WO": dom.ctWoInput.value.trim(),
+      "Nội dung trả lời": dom.ctReplyInput.value.trim()
+    };
+
+    if (!payload["AC"] || !payload["Nội dụng WO"]) {
+      showToast("Vui lòng nhập Mã tàu bay (AC) và Nội dụng WO");
+      return;
+    }
+
+    state.ctSubmitting = true;
+    dom.ctSubmitBtn.disabled = true;
+    dom.ctNoticeBanner.hidden = true;
+
+    sendCreateTaskRequest(payload)
+      .then(function (resData) {
+        state.ctSubmitting = false;
+        dom.ctSubmitBtn.disabled = false;
+
+        if (!resData || resData.ok === false) {
+          throw new Error((resData && resData.error) || "Không thể lưu task lên Google Sheet.");
+        }
+
+        if (resData.row) {
+          state.ctRows.push(resData.row);
+        }
+        try {
+          sessionStorage.removeItem(CACHE_KEY_DATA);
+        } catch (_e) {}
+
+        renderCreatedTasksList();
+        dom.createTaskForm.reset();
+        updateWorkTypeChipState();
+        refreshPart2Helpers();
+        showToast("Đã lưu Task mới vào bảng 'creat task'");
+      })
+      .catch(function (err) {
+        state.ctSubmitting = false;
+        dom.ctSubmitBtn.disabled = false;
+        dom.ctNoticeBanner.hidden = false;
+        dom.ctNoticeBanner.classList.add("is-error");
+        dom.ctNoticeText.textContent = err && err.message ? err.message : "Lỗi khi lưu task.";
+        showToast("Lưu thất bại — kiểm tra thông báo phía trên");
+      });
+  }
+
+  function sendCreateTaskRequest(payload) {
+    if (window.google && window.google.script && window.google.script.run) {
+      return new Promise(function (resolve, reject) {
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)
+          .createTaskForClient(payload);
+      });
+    }
+
+    var endpoint = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
+    return fetch(endpoint, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "createTask",
+        gid: state.creatTaskGid,
+        data: payload
+      })
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok && (!data || data.ok === false)) {
+          throw new Error((data && data.error) || "Máy chủ trả về mã " + res.status);
+        }
+        return data;
+      });
+    });
+  }
+
+  function renderCreatedTasksList() {
+    var visibleHeaders = state.ctHeaders.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+    // Hiển thị mới nhất lên đầu
+    var ordered = state.ctRows.slice().reverse();
+    var filtered = Engine.filterRows(ordered, visibleHeaders, state.ctQuery, "all");
+
+    dom.ctListCount.textContent = filtered.length + " / " + state.ctRows.length + " task";
+    dom.ctListContainer.innerHTML = "";
+
+    if (filtered.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "state-box";
+      empty.innerHTML =
+        '<h3 class="state-title">Chưa có task nào phù hợp</h3>' +
+        '<p class="state-desc">Điền form phía trên để tạo task mới vào bảng creat task.</p>';
+      dom.ctListContainer.appendChild(empty);
+      return;
+    }
+
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    visibleHeaders.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (h === "AC") th.className = "cell-compact";
+      else if (h === "Nội dụng WO" || h === "Nội dung trả lời") th.className = "col-content";
+      headRowAppend(hr, th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    filtered.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, state.ctHeaders);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, state.ctHeaders);
+        }
+      });
+
+      visibleHeaders.forEach(function (h) {
+        var td = document.createElement("td");
+        var text = row[h] || "—";
+        if (h === "Nội dụng WO" || h === "Nội dung trả lời") {
+          td.className = "col-content";
+          td.title = text;
+          var clamp = document.createElement("div");
+          clamp.className = "cell-content-clamp";
+          appendHighlightedText(clamp, text, state.ctQuery);
+          td.appendChild(clamp);
+        } else {
+          if (h === "AC") td.className = "cell-compact cell-primary";
+          else if (h === "Tài liệu") td.className = "col-task cell-mono";
+          appendHighlightedText(td, text, state.ctQuery);
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.ctListContainer.appendChild(wrap);
+  }
+
+  function headRowAppend(tr, th) {
+    tr.appendChild(th);
   }
 
   init();

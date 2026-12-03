@@ -70,13 +70,10 @@
             aria-controls="panelPart2"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
             </svg>
-            <span>Phần 2: Tra cứu dữ liệu khác</span>
-            <span class="nav-badge">Chờ yêu cầu</span>
+            <span>Phần 2: Tạo Task</span>
           </button>
         </div>
       </div>
@@ -158,27 +155,149 @@
       </main>
     </div>
 
-    <!-- PART 2: OTHER DATA LOOKUP (PLACEHOLDER) -->
+    <!-- PART 2: CREATE TASK (creat task) -->
     <section id="panelPart2" class="main-content" role="tabpanel" aria-labelledby="tabPart2" hidden>
       <div class="container">
-        <div class="state-box placeholder-box">
-          <div class="state-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" />
-              <line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-          </div>
-          <h2 class="state-title">Phần 2: Tra cứu dữ liệu khác</h2>
-          <p class="state-desc">
-            Phân hệ này đang được giữ sẵn vị trí và chưa triển khai chi tiết theo yêu cầu của bạn.
-            Khi bạn cung cấp cấu trúc bảng hoặc yêu cầu mới, chức năng tra cứu thứ hai sẽ được tích hợp ngay tại đây.
-          </p>
-          <button type="button" class="btn btn-primary" id="backToPart1Btn">
-            Quay lại Phần 1: Trả lời nhanh
-          </button>
+        <div class="notice-banner" id="ctNoticeBanner" hidden>
+          <div class="notice-banner-text" id="ctNoticeText"></div>
         </div>
+
+        <article class="task-form-card">
+          <div class="task-form-head">
+            <div>
+              <h2 class="task-form-title">Tạo Task mới (lưu vào Google Sheet: creat task)</h2>
+              <p class="task-form-sub">Hỗ trợ nhiều người tạo cùng lúc an toàn qua LockService và tự gợi ý từ DATA CONF / DATA TASK SEARCH.</p>
+            </div>
+          </div>
+
+          <form id="createTaskForm" class="task-form-body">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctAcInput">Mã tàu bay (AC) <span class="req-mark">*</span></label>
+                <input
+                  type="text"
+                  id="ctAcInput"
+                  class="form-input"
+                  list="acDatalist"
+                  placeholder="Ví dụ: A874, B218, A323..."
+                  autocomplete="off"
+                  required
+                />
+                <datalist id="acDatalist"></datalist>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="ctWorkTypeInput">Loại công việc</label>
+                <input
+                  type="text"
+                  id="ctWorkTypeInput"
+                  class="form-input"
+                  placeholder="replaced, checked, repaired..."
+                  autocomplete="off"
+                />
+                <div class="chips-row" id="ctWorkTypeChips" aria-label="Chọn nhanh loại công việc">
+                  <button type="button" class="chip is-group" data-worktype="replaced">replaced</button>
+                  <button type="button" class="chip is-group" data-worktype="checked">checked</button>
+                  <button type="button" class="chip is-group" data-worktype="repaired">repaired</button>
+                  <button type="button" class="chip is-group" data-worktype="reset">reset</button>
+                  <button type="button" class="chip is-group" data-worktype="cleaned">cleaned</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Aircraft Context from DATA CONF -->
+            <div class="ac-context-bar" id="ctAcContext" hidden></div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="ctLocationInput">Vị trí</label>
+                <input
+                  type="text"
+                  id="ctLocationInput"
+                  class="form-input"
+                  placeholder="Ví dụ: door 1L, seat 12A, cabin..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="ctDocInput">Tài liệu (AMM / DMC / SD / SOP)</label>
+                <input
+                  type="text"
+                  id="ctDocInput"
+                  class="form-input"
+                  placeholder="Ví dụ: AMM, DMC-B787-..."
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
+              <textarea
+                id="ctWoInput"
+                class="form-textarea"
+                rows="2"
+                placeholder="Ví dụ: Check found fak door 1L opened"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Suggested TASK references from DATA TASK SEARCH -->
+            <div class="suggest-box" id="ctSuggestBox" hidden>
+              <div class="suggest-title">Gợi ý mã Tài liệu / TASK từ DATA TASK SEARCH (bấm để điền):</div>
+              <div class="suggest-list" id="ctSuggestList"></div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-with-action">
+                <label class="form-label" for="ctReplyInput">Nội dung trả lời</label>
+                <div class="inline-actions">
+                  <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
+                </div>
+              </div>
+              <textarea
+                id="ctReplyInput"
+                class="form-textarea"
+                rows="3"
+                placeholder="Nhập nội dung trả lời hoặc bấm 'Gợi ý câu trả lời'..."
+              ></textarea>
+            </div>
+
+            <div class="form-submit-row">
+              <button type="button" class="btn btn-secondary" id="ctResetBtn">Xóa form</button>
+              <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span>Lưu vào Google Sheet</span>
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Created Tasks Shared List -->
+        <div class="ct-list-header">
+          <div class="results-meta" aria-live="polite">
+            <h2 class="ct-list-title">Danh sách Task đã tạo (creat task)</h2>
+            <span class="results-count" id="ctListCount">0 bản ghi</span>
+          </div>
+          <div class="ct-list-tools">
+            <label for="ctSearchInput" class="sr-only">Lọc task đã tạo</label>
+            <input
+              type="search"
+              id="ctSearchInput"
+              class="ct-search-input"
+              placeholder="Lọc nhanh theo AC, WO, vị trí..."
+            />
+            <button type="button" class="btn btn-secondary" id="ctRefreshBtn">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="ctListContainer" aria-busy="false"></div>
       </div>
     </section>
   </div>

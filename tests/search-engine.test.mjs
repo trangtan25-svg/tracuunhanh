@@ -131,3 +131,29 @@ test("filterRows finds DATA TASK SEARCH records by Vietnamese text, TASK code, a
   assert.equal(Engine.filterRows(rows, headers, "test lien ket", "all").length, 1);
   assert.equal(Engine.filterRows(rows, headers, "1234567", "all").length, 1);
 });
+
+test("suggestTasksForWo filters by aircraft TYPE AC and ranks matching tasks", () => {
+  const tasks = [
+    { "A/C": "B787", TYPE2: "ATT SEAT", CONTENT: "Cabin Attendant Seat", TASK: "DMC-B787-ATT" },
+    { "A/C": "A350", TYPE2: "FAK", CONTENT: "First Aid Kit inspection", TASK: "MP-A350-FAK" },
+    { "A/C": "B787", TYPE2: "FAK", CONTENT: "First Aid Kit replacement door 1L", TASK: "AMM-B787-FAK-1L" }
+  ];
+  const res = Engine.suggestTasksForWo(tasks, "B787", "Check found fak door 1L opened", 4);
+  assert.equal(res.length, 1);
+  assert.equal(res[0]["TASK"], "AMM-B787-FAK-1L");
+});
+
+test("composeDraftReply builds concise engineering reply using DATA CONF equipment", () => {
+  const reply = Engine.composeDraftReply(
+    {
+      "Loại công việc": "replaced",
+      "Vị trí": "door 1l",
+      "Tài liệu": "AMM 25-60-00",
+      "Nội dụng WO": "Check found fak door 1L opened"
+    },
+    { FAK: "S6-01-0005-(306,312,320)" }
+  );
+  assert.match(reply, /Replaced at door 1l/);
+  assert.match(reply, /S6-01-0005-\(306,312,320\)/);
+  assert.match(reply, /i\.a\.w AMM 25-60-00/);
+});

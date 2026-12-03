@@ -4,10 +4,12 @@
 window.SHEET_SEARCH_CONFIG = {
   APPS_SCRIPT_URL: "",
   VERCEL_API_ENDPOINT: "/api/sheet",
-  // GID chính xác của tab "DATA  TASK SEARCH" trong file TRACUUNHANH
-  DEFAULT_GID: "146305735",
+  // GID của các tab chính trong file TRACUUNHANH
+  DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
+  DATA_CONF_GID: "2097957767",    // DATA CONF
+  CREAT_TASK_GID: "1750926827",   // creat task
   APP_TITLE: "DATA TASK SEARCH",
-  APP_SUBTITLE: "Phần 1: Trả lời nhanh & tra cứu TASK • Máy tính, iPad, Điện thoại",
+  APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
   CLIENT_CACHE_TTL_SECONDS: 30
 };

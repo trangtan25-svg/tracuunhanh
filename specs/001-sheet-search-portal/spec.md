@@ -23,9 +23,9 @@ Khi dữ liệu Google Sheet có Dòng 1 là số thứ tự (`1..17`) và Dòng
 
 ---
 
-### User Story 3 - Phần 2: Tra cứu dữ liệu khác (Placeholder theo yêu cầu) (Priority: P2)
+### User Story 3 - Phần 2: Tạo Task & Lưu vào Google Sheet `creat task` (Priority: P1)
 
-Thanh điều hướng rõ ràng chia làm 2 phần: **Phần 1: Trả lời nhanh** và **Phần 2: Tra cứu dữ liệu khác**. Khi bấm sang Phần 2, người dùng thấy thông báo sạch sẽ cho biết phân hệ đang chờ yêu cầu tiếp theo, không ảnh hưởng tới luồng tra cứu ở Phần 1.
+Là một trong 8–10 nhân sự dùng web cùng lúc trên Điện thoại, iPad hoặc Máy tính, tôi chuyển sang **Phần 2: Tạo Task**, nhập mã tàu `AC` (có gợi ý tự động từ `DATA CONF`), `Nội dụng WO`, `Loại công việc`, `Vị trí`, chọn nhanh mã `Tài liệu` (được gợi ý tự động từ `DATA  TASK SEARCH`), tạo sẵn `Nội dung trả lời`, rồi bấm **Lưu vào Google Sheet**. Hệ thống dùng `LockService` để ghi an toàn vào tab `creat task` (`gid=1750926827`) mà không bị ghi đè khi nhiều người tạo cùng lúc, và hiển thị danh sách task vừa tạo để cả nhóm cùng xem.
 
 ## Functional Requirements
 

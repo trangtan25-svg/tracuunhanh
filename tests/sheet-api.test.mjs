@@ -27,11 +27,88 @@ function createMockRes() {
   };
 }
 
-test("api/sheet rejects non-GET methods with 405", async () => {
+test("api/sheet rejects non-GET/POST methods with 405", async () => {
   const res = createMockRes();
-  await handler({ method: "POST", query: {} }, res);
+  await handler({ method: "DELETE", query: {} }, res);
   assert.equal(res.result.statusCode, 405);
-  assert.equal(res.result.headers.allow, "GET");
+  assert.equal(res.result.headers.allow, "GET, POST");
+});
+
+test("api/sheet POST forwards createTask JSON and disables caching", async () => {
+  const prevUrl = process.env.APPS_SCRIPT_URL;
+  const prevFetch = globalThis.fetch;
+  process.env.APPS_SCRIPT_URL = "https://script.google.com/macros/s/DEMO_ID/exec";
+
+  let sentMethod = "";
+  let sentBody = "";
+  globalThis.fetch = async (_url, opts) => {
+    sentMethod = opts.method;
+    sentBody = opts.body;
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({
+          ok: true,
+          mode: "createTask",
+          row: { _row: 3, ID: "2", AC: "A874" }
+        });
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    await handler(
+      {
+        method: "POST",
+        body: { action: "createTask", data: { AC: "A874", "Nội dụng WO": "Check FAK" } }
+      },
+      res
+    );
+    assert.equal(sentMethod, "POST");
+    assert.match(sentBody, /createTask/);
+    assert.equal(res.result.statusCode, 200);
+    assert.equal(res.result.body.ok, true);
+    assert.equal(res.result.body.row.ID, "2");
+    assert.equal(res.result.headers["cache-control"], "no-store");
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevUrl !== undefined) {
+      process.env.APPS_SCRIPT_URL = prevUrl;
+    } else {
+      delete process.env.APPS_SCRIPT_URL;
+    }
+  }
+});
+
+test("api/sheet POST returns clear 502 error if Apps Script returns HTML without doPost", async () => {
+  const prevUrl = process.env.APPS_SCRIPT_URL;
+  const prevFetch = globalThis.fetch;
+  process.env.APPS_SCRIPT_URL = "https://script.google.com/macros/s/DEMO_ID/exec";
+
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    async text() {
+      return "<!DOCTYPE html><html>Script function not found: doPost</html>";
+    }
+  });
+
+  try {
+    const res = createMockRes();
+    await handler({ method: "POST", body: { action: "createTask", data: { AC: "A874" } } }, res);
+    assert.equal(res.result.statusCode, 502);
+    assert.equal(res.result.body.ok, false);
+    assert.match(res.result.body.error, /doPost/);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevUrl !== undefined) {
+      process.env.APPS_SCRIPT_URL = prevUrl;
+    } else {
+      delete process.env.APPS_SCRIPT_URL;
+    }
+  }
 });
 
 test("api/sheet returns 503 unconfigured when APPS_SCRIPT_URL is missing", async () => {

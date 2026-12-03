@@ -15,6 +15,9 @@ const CONFIG = {
   DEFAULT_GID: "146305735",
   // Tên tab dự phòng nếu không tìm thấy theo GID (so khớp linh hoạt, bỏ qua khoảng trắng thừa).
   SHEET_NAME: "DATA TASK SEARCH",
+  // Tab được phép ghi mới khi tạo Task (bảo vệ các tab dữ liệu gốc không bị ghi nhầm).
+  WRITABLE_TASK_GID: "1750926827",
+  WRITABLE_TASK_TAB: "creat task",
   // Thời gian lưu cache (giây) để phục vụ 8-10 người dùng đồng thời.
   CACHE_TTL_SECONDS: 60,
   // Thời gian tối thiểu giữa 2 lần bấm "Làm mới dữ liệu" (?refresh=1).
@@ -144,6 +147,121 @@ function doGet(e) {
 
 function getSheetDataForClient(forceRefresh, tabName, gid) {
   return getDatasetWithCache_(String(tabName || ""), String(gid || ""), Boolean(forceRefresh));
+}
+
+function createTaskForClient(payload) {
+  return appendTaskSafe_(payload || {});
+}
+
+/**
+ * Entry point cho HTTP POST requests (ghi dòng mới vào tab "creat task").
+ * Dùng LockService để 8-10 người tạo cùng lúc không bao giờ bị đè dữ liệu hoặc trùng ID.
+ */
+function doPost(e) {
+  try {
+    var raw = (e && e.postData && e.postData.contents) ? String(e.postData.contents) : "";
+    var body = raw ? JSON.parse(raw) : {};
+    var action = String(body.action || "createTask").trim();
+
+    if (action !== "createTask") {
+      return buildJsonResponse({
+        ok: false,
+        error: "Hành động không được hỗ trợ: " + action
+      });
+    }
+
+    var result = appendTaskSafe_(body.data || body);
+    return buildJsonResponse(result);
+  } catch (err) {
+    return buildJsonResponse({
+      ok: false,
+      error: err && err.message ? String(err.message) : "Không thể lưu task vào Google Sheet."
+    });
+  }
+}
+
+function appendTaskSafe_(data) {
+  var ac = String(data["AC"] || "").trim();
+  var woContent = String(data["Nội dụng WO"] || data["Nội dung WO"] || "").trim();
+  if (!ac && !woContent) {
+    throw new Error("Vui lòng nhập ít nhất mã AC hoặc Nội dụng WO.");
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    var ss = openTargetSpreadsheet_();
+    var sheet = resolveTargetSheet_(ss, CONFIG.WRITABLE_TASK_TAB, CONFIG.WRITABLE_TASK_GID);
+    var sheetId = String(sheet.getSheetId());
+
+    // Bảo vệ nghiêm ngặt: chỉ cho phép ghi vào tab "creat task"
+    if (
+      sheetId !== CONFIG.WRITABLE_TASK_GID &&
+      normalizeTabName_(sheet.getName()) !== normalizeTabName_(CONFIG.WRITABLE_TASK_TAB)
+    ) {
+      throw new Error("Không tìm thấy tab 'creat task' để lưu dữ liệu.");
+    }
+
+    var lastCol = Math.max(1, sheet.getLastColumn());
+    var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
+      return String(h || "").trim();
+    });
+
+    if (headers.length === 0 || !headers[0]) {
+      throw new Error("Tab 'creat task' chưa có dòng tiêu đề (Dòng 1).");
+    }
+
+    // Tìm ID lớn nhất hiện tại để tự tăng an toàn trong vùng khóa LockService
+    var idColIdx = headers.indexOf("ID");
+    var nextId = 1;
+    var lastRow = sheet.getLastRow();
+    if (idColIdx !== -1 && lastRow >= 2) {
+      var idValues = sheet.getRange(2, idColIdx + 1, lastRow - 1, 1).getDisplayValues();
+      var maxId = 0;
+      for (var i = 0; i < idValues.length; i++) {
+        var parsed = parseInt(String(idValues[i][0] || "").trim(), 10);
+        if (!isNaN(parsed) && parsed > maxId) {
+          maxId = parsed;
+        }
+      }
+      nextId = maxId > 0 ? maxId + 1 : lastRow;
+    }
+
+    var newRowArray = [];
+    var newRowObj = { _row: lastRow + 1 };
+
+    for (var c = 0; c < headers.length; c++) {
+      var colName = headers[c];
+      var val = "";
+      if (colName === "ID") {
+        val = String(nextId);
+      } else if (data[colName] !== undefined && data[colName] !== null) {
+        val = String(data[colName]).trim();
+      } else if (colName === "Nội dụng WO" && data["Nội dung WO"] !== undefined) {
+        val = String(data["Nội dung WO"]).trim();
+      }
+      newRowArray.push(val);
+      newRowObj[colName] = val;
+    }
+
+    sheet.appendRow(newRowArray);
+    SpreadsheetApp.flush();
+
+    // Xóa cache của tab creat task ngay để 8-10 người dùng khác thấy bản ghi mới lập tức
+    var cache = CacheService.getScriptCache();
+    cache.remove(getCachePrefix_(sheetId) + "_meta");
+
+    return {
+      ok: true,
+      mode: "createTask",
+      tabName: sheet.getName(),
+      gid: sheetId,
+      row: newRowObj
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function openTargetSpreadsheet_() {
