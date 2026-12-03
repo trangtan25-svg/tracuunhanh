@@ -753,9 +753,10 @@
       th.textContent = h;
       if (h === "CONTENT") th.className = "col-content";
       else if (h === "TASK") th.className = "col-task";
-      else if (h === "TYPE2") th.className = "col-type2";
-      else if (h === "CAT") th.className = "col-cat";
-      else if (h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
+      else if (h === "TYPE2") th.className = "col-type2 hide-on-mobile";
+      else if (h === "CAT") th.className = "col-cat hide-on-mobile";
+      else if (h === "Funtion" || h === "Function") th.className = "cell-compact hide-on-mobile";
+      else if (h === "A/C") th.className = "cell-compact";
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -789,14 +790,16 @@
           appendHighlightedText(clampDiv, cellText, state.query);
           td.appendChild(clampDiv);
         } else {
-          if (h === "A/C" || h === "Funtion" || h === "Function") {
-            td.className = "cell-compact" + (h === "A/C" ? " cell-primary" : "");
+          if (h === "A/C") {
+            td.className = "cell-compact cell-primary";
+          } else if (h === "Funtion" || h === "Function") {
+            td.className = "cell-compact hide-on-mobile";
           } else if (h === "TASK") {
             td.className = "col-task cell-mono";
           } else if (h === "TYPE2") {
-            td.className = "col-type2";
+            td.className = "col-type2 hide-on-mobile";
           } else if (h === "CAT") {
-            td.className = "col-cat";
+            td.className = "col-cat hide-on-mobile";
           }
           appendHighlightedText(td, cellText, state.query);
         }
@@ -992,7 +995,7 @@
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") return parsed;
       }
-    } catch (_e) {}
+    } catch (_e) { }
     return { workTypes: [], locations: [], items: [], conditions: [], replyDetails: [], revs: [] };
   }
 
@@ -1011,7 +1014,7 @@
     });
     try {
       localStorage.setItem(CT_HISTORY_KEY, JSON.stringify(hist));
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function renderDynamicChipBar(container, values, currentValue, onSelect, hideWhenEmpty) {

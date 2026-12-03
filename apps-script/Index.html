@@ -1581,16 +1581,25 @@ mark.search-mark {
 
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
+  .hide-on-mobile {
+    display: none;
+  }
+
   .data-table thead th,
   .data-table tbody td {
-    padding: 10px 10px;
+    padding: 10px 8px;
     font-size: 0.875rem;
   }
 
   .col-content {
-    width: 210px;
-    min-width: 170px;
-    max-width: 220px;
+    width: auto;
+    min-width: 140px;
+    max-width: 210px;
+  }
+
+  .col-task {
+    min-width: 120px;
+    max-width: 180px;
   }
 }
 
@@ -1860,25 +1869,6 @@ mark.search-mark {
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
-              <input type="text" id="ctDocInput" class="form-input"
-                placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
-              <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
-                <button type="button" class="chip is-group" data-doctype="CMM">CMM</button>
-                <button type="button" class="chip is-group" data-doctype="AMM">AMM</button>
-                <button type="button" class="chip is-group" data-doctype="DMC">DMC</button>
-                <button type="button" class="chip is-group" data-doctype="SD">SD</button>
-                <button type="button" class="chip is-group" data-doctype="MNT-SOP">MNT-SOP</button>
-              </div>
-
-              <!-- Gợi ý Tài liệu & CMM đặt trực tiếp tại ô Tài liệu -->
-              <div class="suggest-box" id="ctSuggestBox" hidden>
-                <div class="suggest-title">Gợi ý Tài liệu &amp; CMM phù hợp (bấm để điền):</div>
-                <div class="suggest-list" id="ctSuggestList"></div>
-              </div>
-            </div>
-
-            <div class="form-group">
               <div class="label-with-action">
                 <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
                 <button type="button" class="copy-mini-btn" id="ctAutoWoBtn">Gợi ý Nội dụng WO</button>
@@ -1917,6 +1907,25 @@ mark.search-mark {
 
               <textarea id="ctWoInput" class="form-textarea" rows="2"
                 placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)" required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
+              <input type="text" id="ctDocInput" class="form-input"
+                placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
+              <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
+                <button type="button" class="chip is-group" data-doctype="CMM">CMM</button>
+                <button type="button" class="chip is-group" data-doctype="AMM">AMM</button>
+                <button type="button" class="chip is-group" data-doctype="DMC">DMC</button>
+                <button type="button" class="chip is-group" data-doctype="SD">SD</button>
+                <button type="button" class="chip is-group" data-doctype="MNT-SOP">MNT-SOP</button>
+              </div>
+
+              <!-- Gợi ý Tài liệu & CMM đặt trực tiếp tại ô Tài liệu -->
+              <div class="suggest-box" id="ctSuggestBox" hidden>
+                <div class="suggest-title">Gợi ý Tài liệu &amp; CMM phù hợp (bấm để điền):</div>
+                <div class="suggest-list" id="ctSuggestList"></div>
+              </div>
             </div>
 
             <div class="form-group">
@@ -3482,9 +3491,10 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       th.textContent = h;
       if (h === "CONTENT") th.className = "col-content";
       else if (h === "TASK") th.className = "col-task";
-      else if (h === "TYPE2") th.className = "col-type2";
-      else if (h === "CAT") th.className = "col-cat";
-      else if (h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
+      else if (h === "TYPE2") th.className = "col-type2 hide-on-mobile";
+      else if (h === "CAT") th.className = "col-cat hide-on-mobile";
+      else if (h === "Funtion" || h === "Function") th.className = "cell-compact hide-on-mobile";
+      else if (h === "A/C") th.className = "cell-compact";
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -3518,14 +3528,16 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
           appendHighlightedText(clampDiv, cellText, state.query);
           td.appendChild(clampDiv);
         } else {
-          if (h === "A/C" || h === "Funtion" || h === "Function") {
-            td.className = "cell-compact" + (h === "A/C" ? " cell-primary" : "");
+          if (h === "A/C") {
+            td.className = "cell-compact cell-primary";
+          } else if (h === "Funtion" || h === "Function") {
+            td.className = "cell-compact hide-on-mobile";
           } else if (h === "TASK") {
             td.className = "col-task cell-mono";
           } else if (h === "TYPE2") {
-            td.className = "col-type2";
+            td.className = "col-type2 hide-on-mobile";
           } else if (h === "CAT") {
-            td.className = "col-cat";
+            td.className = "col-cat hide-on-mobile";
           }
           appendHighlightedText(td, cellText, state.query);
         }
@@ -3721,7 +3733,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") return parsed;
       }
-    } catch (_e) {}
+    } catch (_e) { }
     return { workTypes: [], locations: [], items: [], conditions: [], replyDetails: [], revs: [] };
   }
 
@@ -3740,7 +3752,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
     try {
       localStorage.setItem(CT_HISTORY_KEY, JSON.stringify(hist));
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function renderDynamicChipBar(container, values, currentValue, onSelect, hideWhenEmpty) {

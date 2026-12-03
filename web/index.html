@@ -193,25 +193,6 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
-              <input type="text" id="ctDocInput" class="form-input"
-                placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
-              <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
-                <button type="button" class="chip is-group" data-doctype="CMM">CMM</button>
-                <button type="button" class="chip is-group" data-doctype="AMM">AMM</button>
-                <button type="button" class="chip is-group" data-doctype="DMC">DMC</button>
-                <button type="button" class="chip is-group" data-doctype="SD">SD</button>
-                <button type="button" class="chip is-group" data-doctype="MNT-SOP">MNT-SOP</button>
-              </div>
-
-              <!-- Gợi ý Tài liệu & CMM đặt trực tiếp tại ô Tài liệu -->
-              <div class="suggest-box" id="ctSuggestBox" hidden>
-                <div class="suggest-title">Gợi ý Tài liệu &amp; CMM phù hợp (bấm để điền):</div>
-                <div class="suggest-list" id="ctSuggestList"></div>
-              </div>
-            </div>
-
-            <div class="form-group">
               <div class="label-with-action">
                 <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
                 <button type="button" class="copy-mini-btn" id="ctAutoWoBtn">Gợi ý Nội dụng WO</button>
@@ -250,6 +231,25 @@
 
               <textarea id="ctWoInput" class="form-textarea" rows="2"
                 placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)" required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
+              <input type="text" id="ctDocInput" class="form-input"
+                placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
+              <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
+                <button type="button" class="chip is-group" data-doctype="CMM">CMM</button>
+                <button type="button" class="chip is-group" data-doctype="AMM">AMM</button>
+                <button type="button" class="chip is-group" data-doctype="DMC">DMC</button>
+                <button type="button" class="chip is-group" data-doctype="SD">SD</button>
+                <button type="button" class="chip is-group" data-doctype="MNT-SOP">MNT-SOP</button>
+              </div>
+
+              <!-- Gợi ý Tài liệu & CMM đặt trực tiếp tại ô Tài liệu -->
+              <div class="suggest-box" id="ctSuggestBox" hidden>
+                <div class="suggest-title">Gợi ý Tài liệu &amp; CMM phù hợp (bấm để điền):</div>
+                <div class="suggest-list" id="ctSuggestList"></div>
+              </div>
             </div>
 
             <div class="form-group">
