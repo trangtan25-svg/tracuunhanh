@@ -271,3 +271,21 @@ test("extractCreatedTaskHistory and mergeSuggestionChips include previous values
   );
   assert.deepEqual(mergedWt, ["replaced", "checked", "Adjusted", "lubricated"]);
 });
+
+test("filterAircraftOptions ranks prefix AC matches first and matches TYPE/MSN", () => {
+  const conf = [
+    { "A/C": "B218", "TYPE A/C": "ATR72", MSN: "877" },
+    { "A/C": "A323", "TYPE A/C": "A321-R", MSN: "4669" },
+    { "A/C": "A874", "TYPE A/C": "B787-10", MSN: "60290" },
+    { "A/C": "A897", "TYPE A/C": "A350-B", MSN: "197" }
+  ];
+
+  const byPrefix = Engine.filterAircraftOptions(conf, "a8", 10);
+  assert.deepEqual(byPrefix.map((r) => r["A/C"]), ["A874", "A897"]);
+
+  const byType = Engine.filterAircraftOptions(conf, "787", 10);
+  assert.deepEqual(byType.map((r) => r["A/C"]), ["A874"]);
+
+  const allTop = Engine.filterAircraftOptions(conf, "", 2);
+  assert.equal(allTop.length, 2);
+});

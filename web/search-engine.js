@@ -519,6 +519,44 @@
   }
 
   /**
+   * Lọc nhanh danh sách tàu bay (A/C) từ DATA CONF theo mã AC, TYPE A/C hoặc MSN.
+   * Ưu tiên các tàu bắt đầu bằng chuỗi đang gõ.
+   */
+  function filterAircraftOptions(confRows, queryText, limit) {
+    if (!Array.isArray(confRows) || confRows.length === 0) return [];
+    var normQ = normalizeVietnamese(queryText);
+    var maxItems = Math.max(1, Number(limit) || 15);
+    var seen = {};
+    var prefixMatches = [];
+    var otherMatches = [];
+
+    for (var i = 0; i < confRows.length; i++) {
+      var r = confRows[i];
+      if (!r) continue;
+      var ac = String(r["A/C"] || "").trim();
+      if (!ac) continue;
+      var key = ac.toUpperCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+
+      var normAc = normalizeVietnamese(ac);
+      var typeStr = String(r["TYPE A/C"] || r["TYPE AC"] || "").trim();
+      var msnStr = String(r["MSN"] || "").trim();
+      var hay = normalizeVietnamese(ac + " " + typeStr + " " + msnStr);
+
+      if (!normQ) {
+        prefixMatches.push(r);
+      } else if (normAc.indexOf(normQ) === 0) {
+        prefixMatches.push(r);
+      } else if (hay.indexOf(normQ) !== -1) {
+        otherMatches.push(r);
+      }
+    }
+
+    return prefixMatches.concat(otherMatches).slice(0, maxItems);
+  }
+
+  /**
    * Trích xuất lịch sử các trường đã nhập từ danh sách "creat task" trên Google Sheet
    * (mới nhất đứng trước) để gợi ý lại cho cả nhóm.
    */
@@ -586,6 +624,7 @@
     composeDraftReply: composeDraftReply,
     findDuplicateTasks: findDuplicateTasks,
     mergeSuggestionChips: mergeSuggestionChips,
-    extractCreatedTaskHistory: extractCreatedTaskHistory
+    extractCreatedTaskHistory: extractCreatedTaskHistory,
+    filterAircraftOptions: filterAircraftOptions
   };
 });

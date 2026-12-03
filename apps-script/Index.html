@@ -1372,6 +1372,71 @@ mark.search-mark {
   display: none;
 }
 
+.ac-combobox {
+  position: relative;
+}
+
+.ac-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 35;
+  max-height: 260px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+.ac-dropdown[hidden] {
+  display: none;
+}
+
+.ac-option {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  transition: background-color var(--transition-fast);
+}
+
+.ac-option:last-child {
+  border-bottom: none;
+}
+
+.ac-option:hover,
+.ac-option.is-highlighted {
+  background-color: #f0fdf4;
+}
+
+.ac-option-code {
+  font-weight: 700;
+  color: var(--color-foreground);
+  font-size: 0.9375rem;
+}
+
+.ac-option-meta {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
+.ac-dropdown-status {
+  padding: 12px;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+  text-align: center;
+}
+
 .suggest-box {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
@@ -1839,9 +1904,12 @@ mark.search-mark {
             <div class="form-grid-2">
               <div class="form-group">
                 <label class="form-label" for="ctAcInput">Mã tàu bay (AC) <span class="req-mark">*</span></label>
-                <input type="text" id="ctAcInput" class="form-input" list="acDatalist"
-                  placeholder="Ví dụ: A874, B218, A323..." autocomplete="off" required />
-                <datalist id="acDatalist"></datalist>
+                <div class="ac-combobox">
+                  <input type="text" id="ctAcInput" class="form-input"
+                    placeholder="Ví dụ: A874, B218, A323..." autocomplete="off"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ctAcDropdown" required />
+                  <div class="ac-dropdown" id="ctAcDropdown" role="listbox" aria-label="Danh sách tàu bay" hidden></div>
+                </div>
               </div>
 
               <div class="form-group">
@@ -2665,6 +2733,44 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   /**
+   * Lọc nhanh danh sách tàu bay (A/C) từ DATA CONF theo mã AC, TYPE A/C hoặc MSN.
+   * Ưu tiên các tàu bắt đầu bằng chuỗi đang gõ.
+   */
+  function filterAircraftOptions(confRows, queryText, limit) {
+    if (!Array.isArray(confRows) || confRows.length === 0) return [];
+    var normQ = normalizeVietnamese(queryText);
+    var maxItems = Math.max(1, Number(limit) || 15);
+    var seen = {};
+    var prefixMatches = [];
+    var otherMatches = [];
+
+    for (var i = 0; i < confRows.length; i++) {
+      var r = confRows[i];
+      if (!r) continue;
+      var ac = String(r["A/C"] || "").trim();
+      if (!ac) continue;
+      var key = ac.toUpperCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+
+      var normAc = normalizeVietnamese(ac);
+      var typeStr = String(r["TYPE A/C"] || r["TYPE AC"] || "").trim();
+      var msnStr = String(r["MSN"] || "").trim();
+      var hay = normalizeVietnamese(ac + " " + typeStr + " " + msnStr);
+
+      if (!normQ) {
+        prefixMatches.push(r);
+      } else if (normAc.indexOf(normQ) === 0) {
+        prefixMatches.push(r);
+      } else if (hay.indexOf(normQ) !== -1) {
+        otherMatches.push(r);
+      }
+    }
+
+    return prefixMatches.concat(otherMatches).slice(0, maxItems);
+  }
+
+  /**
    * Trích xuất lịch sử các trường đã nhập từ danh sách "creat task" trên Google Sheet
    * (mới nhất đứng trước) để gợi ý lại cho cả nhóm.
    */
@@ -2732,7 +2838,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     composeDraftReply: composeDraftReply,
     findDuplicateTasks: findDuplicateTasks,
     mergeSuggestionChips: mergeSuggestionChips,
-    extractCreatedTaskHistory: extractCreatedTaskHistory
+    extractCreatedTaskHistory: extractCreatedTaskHistory,
+    filterAircraftOptions: filterAircraftOptions
   };
 });
 
@@ -2770,6 +2877,9 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA TASK SEARCH
     confRows: [],
     confLoaded: false,
+    confLoading: false,
+    acDropdownOpen: false,
+    acHighlightIndex: -1,
     ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
     ctRows: [],
     ctLoaded: false,
@@ -2794,7 +2904,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     ctNoticeText: document.getElementById("ctNoticeText"),
     createTaskForm: document.getElementById("createTaskForm"),
     ctAcInput: document.getElementById("ctAcInput"),
-    acDatalist: document.getElementById("acDatalist"),
+    ctAcDropdown: document.getElementById("ctAcDropdown"),
     ctAcContext: document.getElementById("ctAcContext"),
     ctWorkTypeInput: document.getElementById("ctWorkTypeInput"),
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
@@ -3246,6 +3356,14 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     buildFunctionChips();
     renderNotice();
     applyFilterAndRender();
+
+    // Tải ngầm DATA CONF & creat task ngay khi web vừa mở để phần Tạo Task mở ra là có gợi ý tức thì
+    if (mode === "live") {
+      setTimeout(function () {
+        if (!state.confLoaded && !state.confLoading) loadConfData();
+        if (!state.ctLoaded && !state.ctLoading) loadCreatTaskData(false);
+      }, 60);
+    }
   }
 
   function populateColumnOptions() {
@@ -3862,7 +3980,55 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       refreshPart2Helpers();
     });
 
-    dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
+    dom.ctAcInput.addEventListener("focus", function () {
+      if (!state.confLoaded && !state.confLoading) loadConfData();
+      openAcDropdown();
+    });
+
+    dom.ctAcInput.addEventListener("click", function () {
+      if (!state.acDropdownOpen) openAcDropdown();
+    });
+
+    dom.ctAcInput.addEventListener("input", function () {
+      state.acHighlightIndex = -1;
+      openAcDropdown();
+      refreshPart2Helpers();
+    });
+
+    dom.ctAcInput.addEventListener("keydown", function (e) {
+      if (!state.acDropdownOpen) {
+        if (e.key === "ArrowDown") {
+          openAcDropdown();
+        }
+        return;
+      }
+      var opts = dom.ctAcDropdown.querySelectorAll(".ac-option");
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (opts.length > 0) {
+          state.acHighlightIndex = (state.acHighlightIndex + 1) % opts.length;
+          updateAcHighlight(opts);
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (opts.length > 0) {
+          state.acHighlightIndex = state.acHighlightIndex <= 0 ? opts.length - 1 : state.acHighlightIndex - 1;
+          updateAcHighlight(opts);
+        }
+      } else if (e.key === "Enter" && state.acHighlightIndex >= 0 && opts[state.acHighlightIndex]) {
+        e.preventDefault();
+        opts[state.acHighlightIndex].click();
+      } else if (e.key === "Escape") {
+        closeAcDropdown();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!state.acDropdownOpen) return;
+      if (e.target !== dom.ctAcInput && !dom.ctAcDropdown.contains(e.target)) {
+        closeAcDropdown();
+      }
+    });
 
     dom.ctLocationInput.addEventListener("input", function () {
       updateLocationChipState();
@@ -4067,32 +4233,131 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
+  var CACHE_KEY_CONF = "sheetsearch_conf_cache_v1";
+
   function loadConfData() {
+    if (state.confLoading) return;
     if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+
+    // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
+    try {
+      var rawCached = sessionStorage.getItem(CACHE_KEY_CONF);
+      if (rawCached) {
+        var parsed = JSON.parse(rawCached);
+        if (parsed && Date.now() - parsed.savedAt < 300000 && Array.isArray(parsed.rows)) {
+          state.confRows = parsed.rows;
+          state.confLoaded = true;
+          if (state.acDropdownOpen) renderAcDropdown();
+          refreshPart2Helpers();
+          return;
+        }
+      }
+    } catch (_e) {}
+
+    state.confLoading = true;
+    if (state.acDropdownOpen) renderAcDropdown();
+
     fetchTabByGid(state.confGid, false)
       .then(function (raw) {
+        state.confLoading = false;
         if (!raw || raw.ok === false) return;
         var norm = Engine.normalizeDataset(raw);
         state.confRows = norm.rows || [];
         state.confLoaded = true;
-        populateAcDatalist();
+        try {
+          sessionStorage.setItem(
+            CACHE_KEY_CONF,
+            JSON.stringify({ savedAt: Date.now(), rows: state.confRows })
+          );
+        } catch (_e) {}
+        if (state.acDropdownOpen) renderAcDropdown();
         refreshPart2Helpers();
       })
-      .catch(function () { });
+      .catch(function () {
+        state.confLoading = false;
+        if (state.acDropdownOpen) renderAcDropdown();
+      });
   }
 
-  function populateAcDatalist() {
-    if (!dom.acDatalist) return;
-    dom.acDatalist.innerHTML = "";
-    var seen = {};
-    state.confRows.forEach(function (r) {
-      var ac = String(r["A/C"] || "").trim();
-      if (!ac || seen[ac]) return;
-      seen[ac] = true;
-      var opt = document.createElement("option");
-      opt.value = ac;
-      opt.label = (r["TYPE A/C"] || r["TYPE AC"] || "") + (r["MSN"] ? " (MSN " + r["MSN"] + ")" : "");
-      dom.acDatalist.appendChild(opt);
+  function openAcDropdown() {
+    state.acDropdownOpen = true;
+    dom.ctAcInput.setAttribute("aria-expanded", "true");
+    renderAcDropdown();
+  }
+
+  function closeAcDropdown() {
+    state.acDropdownOpen = false;
+    state.acHighlightIndex = -1;
+    dom.ctAcInput.setAttribute("aria-expanded", "false");
+    dom.ctAcDropdown.hidden = true;
+  }
+
+  function updateAcHighlight(opts) {
+    for (var i = 0; i < opts.length; i++) {
+      var active = i === state.acHighlightIndex;
+      opts[i].classList.toggle("is-highlighted", active);
+      if (active && opts[i].scrollIntoView) {
+        opts[i].scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+
+  function renderAcDropdown() {
+    if (!dom.ctAcDropdown) return;
+    dom.ctAcDropdown.innerHTML = "";
+    dom.ctAcDropdown.hidden = false;
+
+    if (state.confLoading && state.confRows.length === 0) {
+      var loadingEl = document.createElement("div");
+      loadingEl.className = "ac-dropdown-status";
+      loadingEl.textContent = "Đang tải danh sách tàu bay...";
+      dom.ctAcDropdown.appendChild(loadingEl);
+      return;
+    }
+
+    var matches = Engine.filterAircraftOptions(state.confRows, dom.ctAcInput.value, 15);
+    if (matches.length === 0) {
+      if (dom.ctAcInput.value.trim()) {
+        var emptyEl = document.createElement("div");
+        emptyEl.className = "ac-dropdown-status";
+        emptyEl.textContent = "Không thấy trong DATA CONF — bạn vẫn có thể tự nhập tàu này.";
+        dom.ctAcDropdown.appendChild(emptyEl);
+      } else {
+        dom.ctAcDropdown.hidden = true;
+      }
+      return;
+    }
+
+    matches.forEach(function (r, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ac-option" + (idx === state.acHighlightIndex ? " is-highlighted" : "");
+      btn.setAttribute("role", "option");
+
+      var codeSpan = document.createElement("span");
+      codeSpan.className = "ac-option-code";
+      codeSpan.textContent = r["A/C"] || "";
+
+      var metaSpan = document.createElement("span");
+      metaSpan.className = "ac-option-meta";
+      var typeText = r["TYPE A/C"] || r["TYPE AC"] || "";
+      metaSpan.textContent = typeText + (r["MSN"] ? " • MSN " + r["MSN"] : "");
+
+      btn.appendChild(codeSpan);
+      btn.appendChild(metaSpan);
+
+      // Dùng mousedown preventDefault để chạm trên iPhone/iPad không bị blur trước khi chọn
+      btn.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+      });
+      btn.addEventListener("click", function () {
+        dom.ctAcInput.value = r["A/C"] || "";
+        closeAcDropdown();
+        refreshPart2Helpers();
+        dom.ctLocationInput.focus();
+      });
+
+      dom.ctAcDropdown.appendChild(btn);
     });
   }
 
