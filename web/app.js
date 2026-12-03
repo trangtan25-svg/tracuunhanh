@@ -13,8 +13,6 @@
     gasUrl: "",
     defaultGid: Config.DEFAULT_GID || "146305735",
     confGid: Config.DATA_CONF_GID || "2097957767",
-    pnGid: Config.DATA_PN_GID || "1203416369",
-    phdGid: Config.PN_HAY_DUNG_GID || "131689814",
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     mode: "demo",
     sheetTitle: "",
@@ -31,13 +29,9 @@
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
     error: "",
-    // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA PN / PN HAY DÙNG
+    // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA TASK SEARCH
     confRows: [],
     confLoaded: false,
-    pnRows: [],
-    pnLoaded: false,
-    phdRows: [],
-    phdLoaded: false,
     ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
     ctRows: [],
     ctLoaded: false,
@@ -1320,6 +1314,7 @@
 
     dom.ctRefreshBtn.addEventListener("click", function () {
       loadCreatTaskData(true);
+      loadData(true);
     });
   }
 
@@ -1379,12 +1374,6 @@
     if (!state.confLoaded) {
       loadConfData();
     }
-    if (!state.pnLoaded) {
-      loadPnReferenceData();
-    }
-    if (!state.phdLoaded) {
-      loadPhdReferenceData();
-    }
     if (!state.ctLoaded) {
       loadCreatTaskData(false);
     }
@@ -1431,32 +1420,6 @@
       .catch(function () { });
   }
 
-  function loadPnReferenceData() {
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
-    fetchTabByGid(state.pnGid, false)
-      .then(function (raw) {
-        if (!raw || raw.ok === false) return;
-        var norm = Engine.normalizeDataset(raw);
-        state.pnRows = norm.rows || [];
-        state.pnLoaded = true;
-        refreshPart2Helpers();
-      })
-      .catch(function () { });
-  }
-
-  function loadPhdReferenceData() {
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
-    fetchTabByGid(state.phdGid, false)
-      .then(function (raw) {
-        if (!raw || raw.ok === false) return;
-        var norm = Engine.normalizeDataset(raw);
-        state.phdRows = norm.rows || [];
-        state.phdLoaded = true;
-        refreshPart2Helpers();
-      })
-      .catch(function () { });
-  }
-
   function populateAcDatalist() {
     if (!dom.acDatalist) return;
     dom.acDatalist.innerHTML = "";
@@ -1486,7 +1449,9 @@
   function refreshPart2Helpers() {
     var acVal = dom.ctAcInput.value.trim();
     var confRow = findConfRowForAc(acVal);
-    var detectedType = confRow ? (confRow["TYPE AC"] || "") : "";
+    var detectedType = confRow
+      ? (confRow["TYPE AC"] || "")
+      : (/^(A350|A321|B787|ATR72)$/i.test(acVal) ? acVal.toUpperCase() : "");
 
     if (confRow) {
       dom.ctAcContext.hidden = false;
@@ -1506,16 +1471,13 @@
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
     var docFilter = dom.ctDocInput.value.trim();
-    var suggestions = (woQuery || docFilter || confRow)
+    var suggestions = (woQuery || docFilter || detectedType)
       ? Engine.suggestDocumentsForTask({
           taskRows: state.rows,
-          confRow: confRow,
-          pnRows: state.pnRows,
-          phdRows: state.phdRows,
           typeAc: detectedType,
           queryText: woQuery,
           docFilterText: docFilter,
-          limit: 8
+          limit: 10
         })
       : [];
 
@@ -1695,8 +1657,8 @@
     if (dupCheck.exact) {
       var okConfirm = window.confirm(
         "Cảnh báo trùng lặp: Đã có task giống hệt cho tàu " +
-          payload["AC"] +
-          " trong bảng 'creat task'.\nBạn vẫn muốn lưu thêm không?"
+        payload["AC"] +
+        " trong bảng 'creat task'.\nBạn vẫn muốn lưu thêm không?"
       );
       if (!okConfirm) return;
     }

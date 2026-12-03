@@ -279,36 +279,19 @@
     });
   }
 
-  function extractCmmStrings(text) {
-    var raw = String(text || "");
-    var found = [];
-    var regex = /CMM\s*[A-Z0-9\-\/]+(?:\s*\([^)]+\))?/gi;
-    var match;
-    while ((match = regex.exec(raw)) !== null) {
-      found.push(match[0].replace(/\s+/g, " ").trim());
-    }
-    return found;
-  }
-
   /**
-   * Gợi ý đầy đủ cả Tài liệu TASK (AMM/DMC/SD/SOP) lẫn CMM từ:
-   * - DATA CONF (C-LASS, YD-CLASS, Y-CLASS, FAK, MEDICAL KIT, EEL của đúng tàu AC)
-   * - DATA PN & PN HAY DÙNG (CMM & DOC REF theo dòng tàu & từ khóa)
-   * - DATA TASK SEARCH (TASK theo dòng tàu & từ khóa)
+   * Gợi ý đầy đủ các mã Tài liệu (AMM, CMM, DMC, SD, MNT-SOP...) từ cột TASK
+   * trong bảng DATA TASK SEARCH, lọc theo dòng tàu bay (TYPE AC) và từ khóa WO/Tài liệu.
    */
   function suggestDocumentsForTask(opts) {
     var taskRows = (opts && opts.taskRows) || [];
-    var confRow = (opts && opts.confRow) || null;
-    var pnRows = (opts && opts.pnRows) || [];
-    var phdRows = (opts && opts.phdRows) || [];
     var typeAc = String((opts && opts.typeAc) || "").trim();
     var queryText = String((opts && opts.queryText) || "").trim();
     var docFilterText = String((opts && opts.docFilterText) || "").trim();
-    var limit = Math.max(1, Number((opts && opts.limit) || 8));
+    var limit = Math.max(1, Number((opts && opts.limit) || 10));
 
     var combinedQuery = (queryText + " " + docFilterText).trim();
     var normDocFilter = normalizeVietnamese(docFilterText);
-    var normQuery = normalizeVietnamese(combinedQuery);
     var stopWords = {
       check: true, found: true, opened: true, closed: true, for: true,
       the: true, and: true, with: true, at: true, on: true, in: true,
@@ -317,117 +300,66 @@
     var tokens = tokenizeQuery(combinedQuery).filter(function (t) {
       return t.length >= 2 && !stopWords[t];
     });
+    if (tokens.length === 0) {
+      tokens = tokenizeQuery(combinedQuery);
+    }
 
+    var normType = normalizeVietnamese(typeAc);
     var candidates = [];
     var seen = {};
 
-    function addCandidate(source, code, label, score) {
-      var cleanCode = String(code || "").trim();
-      if (!cleanCode || cleanCode === "N/A") return;
-      var key = cleanCode.toLowerCase();
-      if (seen[key]) return;
-      seen[key] = true;
+    for (var i = 0; i < taskRows.length; i++) {
+      var tr = taskRows[i];
+      if (!tr || !tr["TASK"]) continue;
 
-      var boosted = score;
+      var rowAc = normalizeVietnamese(tr["A/C"]);
+      var taskCode = String(tr["TASK"] || "").trim();
+      var contentStr = String(tr["CONTENT"] || "").trim();
+      var type2Str = String(tr["TYPE2"] || "").trim();
+      var catStr = String(tr["CAT"] || "").trim();
+
+      // Khớp đúng dòng tàu bay hoặc các dòng có ghi chú áp dụng cho dòng tàu bay đó
+      var rowHay = normalizeVietnamese(taskCode + " " + contentStr + " " + type2Str + " " + catStr);
+      if (normType && rowAc && rowAc !== normType && rowHay.indexOf(normType) === -1) {
+        continue;
+      }
+
+      var normTask = normalizeVietnamese(taskCode);
+      var score = 0;
+
+      for (var t = 0; t < tokens.length; t++) {
+        var tok = tokens[t];
+        if (normTask.indexOf(tok) !== -1) {
+          score += 5;
+        } else if (normalizeVietnamese(type2Str).indexOf(tok) !== -1) {
+          score += 4;
+        } else if (rowHay.indexOf(tok) !== -1) {
+          score += 2;
+        }
+      }
+
       if (normDocFilter) {
-        var normCode = normalizeVietnamese(cleanCode);
-        var normLabel = normalizeVietnamese(label);
-        if (normCode.indexOf(normDocFilter) !== -1 || normLabel.indexOf(normDocFilter) !== -1) {
-          boosted += 10;
-        }
-      }
-      candidates.push({ source: source, code: cleanCode, label: label, score: boosted });
-    }
-
-    // 1. Gợi ý CMM trực tiếp từ DATA CONF của tàu AC đang chọn
-    if (confRow) {
-      var confSpecs = [
-        { col: "C-LASS", prefix: "CMM ", hint: "C-CLASS Seat (DATA CONF)", kw: ["seat", "c-class", "class", "cmm", "cushion", "cover", "armrest", "recline"] },
-        { col: "YD-CLASS", prefix: "CMM ", hint: "YD-CLASS Seat (DATA CONF)", kw: ["seat", "yd", "deluxe", "class", "cmm"] },
-        { col: "Y-CLASS", prefix: "CMM ", hint: "Y-CLASS Seat (DATA CONF)", kw: ["seat", "y-class", "pax", "class", "cmm", "cushion", "cover"] },
-        { col: "FAK", prefix: "CMM ", hint: "First Aid Kit - FAK (DATA CONF)", kw: ["fak", "first aid", "cmm"] },
-        { col: "MEDICAL KIT", prefix: "CMM ", hint: "Medical Kit (DATA CONF)", kw: ["medical", "kit", "cmm"] },
-        { col: "EEL", prefix: "", hint: "EEL Equipment (DATA CONF)", kw: ["eel", "emergency", "vest", "flashlight", "oxygen", "cmm"] }
-      ];
-
-      for (var c = 0; c < confSpecs.length; c++) {
-        var spec = confSpecs[c];
-        var rawVal = String(confRow[spec.col] || "").trim();
-        if (!rawVal || rawVal === "N/A") continue;
-
-        var parts = rawVal.split(/\s*\/\s*/).filter(Boolean);
-        var baseScore = 2;
-        for (var k = 0; k < spec.kw.length; k++) {
-          if (normQuery.indexOf(spec.kw[k]) !== -1) {
-            baseScore += 5;
-          }
-        }
-        if (normDocFilter === "cmm" && spec.prefix === "CMM ") {
-          baseScore += 8;
-        }
-
-        for (var p = 0; p < parts.length; p++) {
-          var partCode = parts[p].trim();
-          var fullCode = (spec.prefix && !/^cmm/i.test(partCode)) ? (spec.prefix + partCode) : partCode;
-          addCandidate("CMM", fullCode, spec.hint + " • " + (confRow["A/C"] || ""), baseScore);
-        }
-      }
-    }
-
-    // 2. Gợi ý CMM / DOC REF từ DATA PN & PN HAY DÙNG
-    var normType = normalizeVietnamese(typeAc);
-    var refSources = [
-      { list: pnRows, acKey: "A/C TYPE", tag: "DATA PN" },
-      { list: phdRows, acKey: "túi", tag: "PN HAY DÙNG" }
-    ];
-
-    for (var rs = 0; rs < refSources.length; rs++) {
-      var src = refSources[rs];
-      for (var i = 0; i < src.list.length; i++) {
-        var pr = src.list[i];
-        if (!pr) continue;
-        var prAc = normalizeVietnamese(pr[src.acKey]);
-        if (normType && prAc && prAc !== normType) continue;
-
-        var docRef = String(pr["DOC REF"] || "").trim();
-        var nameStr = String(pr["NAME"] || "").trim();
-        var typeStr = String(pr["TYPE"] || "").trim();
-        var extracted = extractCmmStrings(docRef + " " + nameStr);
-        var hay = normalizeVietnamese(docRef + " " + nameStr + " " + typeStr);
-
-        var score = 0;
-        for (var t = 0; t < tokens.length; t++) {
-          if (hay.indexOf(tokens[t]) !== -1) score += 3;
-        }
-        if (normDocFilter === "cmm" && (extracted.length > 0 || /^\d{2}-\d{2}-\d{2}/.test(docRef))) {
+        if (normTask.indexOf(normDocFilter) !== -1) {
+          score += 12;
+        } else if (rowHay.indexOf(normDocFilter) !== -1) {
           score += 6;
         }
-        if (score === 0 && tokens.length > 0) continue;
-
-        if (extracted.length > 0) {
-          for (var e = 0; e < extracted.length; e++) {
-            addCandidate("CMM", extracted[e], (typeStr ? "[" + typeStr + "] " : "") + nameStr + " (" + src.tag + ")", score + 2);
-          }
-        } else if (docRef && docRef !== "N/A") {
-          var formattedDoc = /^\d{2}-\d{2}-\d{2}/.test(docRef) ? ("CMM " + docRef) : docRef;
-          var srcLabel = /^cmm/i.test(formattedDoc) ? "CMM" : "DOC";
-          addCandidate(srcLabel, formattedDoc, (typeStr ? "[" + typeStr + "] " : "") + nameStr + " (" + src.tag + ")", score + 1);
-        }
       }
-    }
 
-    // 3. Gợi ý từ DATA TASK SEARCH
-    var taskMatches = suggestTasksForWo(taskRows, typeAc, combinedQuery, limit);
-    for (var tm = 0; tm < taskMatches.length; tm++) {
-      var tr = taskMatches[tm];
-      var tCode = String(tr["TASK"] || "").trim();
-      var tSrc = /cmm/i.test(tCode + " " + (tr["CONTENT"] || "")) ? "CMM" : "TASK";
-      addCandidate(
-        tSrc,
-        tCode,
-        (tr["A/C"] ? tr["A/C"] + " • " : "") + (tr["TYPE2"] ? "[" + tr["TYPE2"] + "] " : "") + (tr["CONTENT"] || ""),
-        6 - tm
-      );
+      // Nếu người dùng đã gõ từ khóa mà dòng không khớp từ nào thì bỏ qua
+      if (tokens.length > 0 && score === 0) continue;
+
+      var dedupeKey = taskCode.toLowerCase();
+      if (seen[dedupeKey]) continue;
+      seen[dedupeKey] = true;
+
+      var isCmm = /\bcmm\b/i.test(taskCode) || /\bcmm\b/i.test(contentStr);
+      candidates.push({
+        source: isCmm ? "CMM" : "TASK",
+        code: taskCode,
+        label: (tr["A/C"] ? tr["A/C"] + " • " : "") + (type2Str ? "[" + type2Str + "] " : "") + contentStr,
+        score: score
+      });
     }
 
     candidates.sort(function (a, b) {

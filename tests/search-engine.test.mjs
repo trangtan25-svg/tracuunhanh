@@ -225,33 +225,21 @@ test("findDuplicateTasks detects exact and similar existing tasks for the same A
   assert.equal(otherAc.matches.length, 0);
 });
 
-test("suggestDocumentsForTask combines TASK and CMM from DATA CONF, DATA PN, and PN HAY DÙNG", () => {
+test("suggestDocumentsForTask suggests TASK and CMM entries strictly from DATA TASK SEARCH", () => {
   const res = Engine.suggestDocumentsForTask({
     taskRows: [
-      { "A/C": "A321", TYPE2: "ATT SEAT", CONTENT: "Cabin Attendant Seat", TASK: "AMM A321 25-22-00-00" }
+      { "A/C": "A350", TYPE2: "PAX SEAT", CONTENT: "ADjust cable ghế Y and YD", TASK: "CMM 25-20-27 SUBTASK 2A page 8001" },
+      { "A/C": "A350", TYPE2: "ATT SEAT", CONTENT: "Cabin Attendant Seat", TASK: "SD A350-A-25-22-XX-01001-04CA-A" },
+      { "A/C": "A321", TYPE2: "EEL", CONTENT: "REPLACE BATTERY OF FLASH LIGHT", TASK: "CMM 25-60-02 TASK REPAIR B PAGE 35" }
     ],
-    confRow: {
-      "A/C": "A323",
-      "TYPE AC": "A321",
-      "C-LASS": "25-25-85",
-      "Y-CLASS": "25-29-57",
-      "FAK": "6240-45"
-    },
-    pnRows: [
-      { "A/C TYPE": "A321", NAME: "lò xo lá ghế TV tàu A321 CMM 25-29-38 ghế đơn", TYPE: "ATT SEAT", "DOC REF": "" }
-    ],
-    phdRows: [
-      { "túi": "A321", NAME: "CABLE RECLINE GHẾ Y CMM 25-29-57", TYPE: "PAX SEAT", "DOC REF": "CMM 25-29-57" }
-    ],
-    typeAc: "A321",
-    queryText: "Check found seat door 1l",
+    typeAc: "A350",
+    queryText: "adjust cable",
     docFilterText: "cmm",
-    limit: 8
+    limit: 10
   });
 
   const codes = res.map((r) => r.code);
-  assert.ok(codes.includes("CMM 25-29-38"));
-  assert.ok(codes.includes("CMM 25-29-57"));
-  assert.ok(codes.includes("CMM 25-25-85"));
-  assert.ok(codes.includes("AMM A321 25-22-00-00"));
+  assert.ok(codes.includes("CMM 25-20-27 SUBTASK 2A page 8001"));
+  assert.ok(!codes.includes("CMM 25-60-02 TASK REPAIR B PAGE 35"));
+  assert.equal(res[0].source, "CMM");
 });
