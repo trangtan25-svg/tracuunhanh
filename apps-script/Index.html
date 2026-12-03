@@ -1783,7 +1783,9 @@ mark.search-mark {
   }
 
   .pn-equip-select {
-    max-width: 280px;
+    flex: 0 0 auto;
+    width: 280px;
+    max-width: 100%;
   }
 }
 
@@ -1791,14 +1793,36 @@ mark.search-mark {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .pn-filter-field[hidden] {
   display: none;
 }
 
+.pn-ac-input,
+.pn-filter-select {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-sizing: border-box;
+}
+
 .pn-ac-input {
   padding-right: 40px;
+}
+
+.pn-filter-select {
+  padding: 0 12px;
+}
+
+.pn-equip-select {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
 }
 
 .pn-ac-clear-btn {
@@ -2242,14 +2266,14 @@ mark.search-mark {
 
               <div class="pn-filter-field" id="pnFleetFilterWrap" hidden>
                 <label for="pnFleetSelect" class="form-label-sm" id="pnFleetLabel">Lọc theo A/C type</label>
-                <select id="pnFleetSelect" class="column-select" aria-label="Lọc theo dòng máy bay DATA PN">
+                <select id="pnFleetSelect" class="form-input pn-filter-select" aria-label="Lọc theo dòng máy bay DATA PN">
                   <option value="all">Tất cả dòng máy bay</option>
                 </select>
               </div>
 
               <div class="pn-filter-field" id="pnCategoryFilterWrap" hidden>
                 <label for="pnCategorySelect" class="form-label-sm" id="pnCategoryLabel">Lọc theo nhóm / loại</label>
-                <select id="pnCategorySelect" class="column-select" aria-label="Lọc theo nhóm hoặc loại DATA PN">
+                <select id="pnCategorySelect" class="form-input pn-filter-select" aria-label="Lọc theo nhóm hoặc loại DATA PN">
                   <option value="all">Tất cả</option>
                 </select>
               </div>
