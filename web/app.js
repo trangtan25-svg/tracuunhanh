@@ -230,7 +230,7 @@
       if (state.activePart === "part3") {
         loadPnData(true);
       } else if (state.activePart === "part2") {
-        loadConfData();
+        loadConfData(true);
         loadCreatTaskData(true);
       } else {
         loadData(true);
@@ -354,6 +354,7 @@
         localStorage.removeItem(STORAGE_KEY_URL);
       }
       sessionStorage.removeItem(CACHE_KEY_DATA);
+      sessionStorage.removeItem(CACHE_KEY_CONF);
       sessionStorage.removeItem(CACHE_KEY_PN);
     } catch (_e) { }
   }
@@ -491,7 +492,7 @@
       "&_t=" +
       Date.now();
 
-    fetch(endpoint, { method: "GET" })
+    fetchWithTimeout(endpoint, { method: "GET" }, 15000)
       .then(function (res) {
         if (res.status === 404) return { __fallbackDemo: true };
         return res.json().then(function (data) {
@@ -528,8 +529,33 @@
       });
   }
 
+  function fetchWithTimeout(url, options, timeoutMs) {
+    var ms = Number(timeoutMs) || 15000;
+    if (typeof AbortController === "undefined") {
+      return fetch(url, options);
+    }
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, ms);
+    var opts = Object.assign({}, options || {}, { signal: controller.signal });
+    return fetch(url, opts).then(
+      function (res) {
+        clearTimeout(timer);
+        return res;
+      },
+      function (err) {
+        clearTimeout(timer);
+        if (err && err.name === "AbortError") {
+          throw new Error("Hết thời gian kết nối (quá " + Math.round(ms / 1000) + " giây). Hãy kiểm tra mạng và thử lại.");
+        }
+        throw err;
+      }
+    );
+  }
+
   function fetchDataset(url) {
-    return fetch(url, { method: "GET", redirect: "follow" })
+    return fetchWithTimeout(url, { method: "GET", redirect: "follow" }, 15000)
       .then(function (res) {
         if (!res.ok) throw new Error("Máy chủ Google phản hồi mã " + res.status);
         return res.json();
@@ -597,13 +623,17 @@
       detectPnTabFromAvailableTabs(rawDataset.availableTabs);
     }
 
-    // Tải ngầm DATA CONF, creat task & DATA PN ngay khi web vừa mở để chuyển tab là dùng ngay
+    // Tải ngầm tuần tự nhẹ (staggered) để tránh tranh chấp LockService khi Apps Script cold-start
     if (mode === "live") {
       setTimeout(function () {
-        if (!state.confLoaded && !state.confLoading) loadConfData();
-        if (!state.ctLoaded && !state.ctLoading) loadCreatTaskData(false);
-        if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
+        if (!state.confLoaded && !state.confLoading) loadConfData(false);
       }, 60);
+      setTimeout(function () {
+        if (!state.ctLoaded && !state.ctLoading) loadCreatTaskData(false);
+      }, 220);
+      setTimeout(function () {
+        if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
+      }, 380);
     }
   }
 
@@ -1478,7 +1508,7 @@
     if (forceRefresh) url += "&refresh=1";
     url += "&_t=" + Date.now();
 
-    return fetch(url, { method: "GET", redirect: "follow" }).then(function (res) {
+    return fetchWithTimeout(url, { method: "GET", redirect: "follow" }, 15000).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     });
@@ -1486,30 +1516,32 @@
 
   var CACHE_KEY_CONF = "sheetsearch_conf_cache_v1";
 
-  function loadConfData() {
+  function loadConfData(forceRefresh) {
     if (state.confLoading) return;
     if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
 
-    // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
-    try {
-      var rawCached = sessionStorage.getItem(CACHE_KEY_CONF);
-      if (rawCached) {
-        var parsed = JSON.parse(rawCached);
-        if (parsed && Date.now() - parsed.savedAt < 300000 && Array.isArray(parsed.rows)) {
-          state.confRows = parsed.rows;
-          state.confLoaded = true;
-          if (state.acDropdownOpen) renderAcDropdown();
-          refreshPart2Helpers();
-          refreshPart3ConfHelpers();
-          return;
+    if (!forceRefresh) {
+      // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
+      try {
+        var rawCached = sessionStorage.getItem(CACHE_KEY_CONF);
+        if (rawCached) {
+          var parsed = JSON.parse(rawCached);
+          if (parsed && Date.now() - parsed.savedAt < 300000 && Array.isArray(parsed.rows)) {
+            state.confRows = parsed.rows;
+            state.confLoaded = true;
+            if (state.acDropdownOpen) renderAcDropdown();
+            refreshPart2Helpers();
+            refreshPart3ConfHelpers();
+            return;
+          }
         }
-      }
-    } catch (_e) {}
+      } catch (_e) {}
+    }
 
     state.confLoading = true;
     if (state.acDropdownOpen) renderAcDropdown();
 
-    fetchTabByGid(state.confGid, false)
+    fetchTabByGid(state.confGid, Boolean(forceRefresh))
       .then(function (raw) {
         state.confLoading = false;
         if (!raw || raw.ok === false) return;
@@ -1935,16 +1967,21 @@
     }
 
     var endpoint = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
-    return fetch(endpoint, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "createTask",
-        gid: state.creatTaskGid,
-        data: payload
-      })
-    }).then(function (res) {
+    var contentType = state.gasUrl ? "text/plain;charset=utf-8" : "application/json";
+    return fetchWithTimeout(
+      endpoint,
+      {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": contentType },
+        body: JSON.stringify({
+          action: "createTask",
+          gid: state.creatTaskGid,
+          data: payload
+        })
+      },
+      18000
+    ).then(function (res) {
       return res.json().then(function (data) {
         if (!res.ok && (!data || data.ok === false)) {
           throw new Error((data && data.error) || "Máy chủ trả về mã " + res.status);

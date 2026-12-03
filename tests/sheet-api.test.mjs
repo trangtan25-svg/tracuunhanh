@@ -189,3 +189,46 @@ test("api/sheet disables cache when refresh=1", async () => {
     }
   }
 });
+
+test("api/sheet disables CDN cache for writable creat task tab and returns 504 on timeout", async () => {
+  const prevUrl = process.env.APPS_SCRIPT_URL;
+  const prevFetch = globalThis.fetch;
+  process.env.APPS_SCRIPT_URL = "https://script.google.com/macros/s/DEMO_ID/exec";
+
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    async text() {
+      return JSON.stringify({ ok: true, tabName: "creat task", headers: ["ID", "AC"], rows: [] });
+    }
+  });
+
+  try {
+    const res1 = createMockRes();
+    await handler({ method: "GET", query: { action: "all", gid: "1750926827" } }, res1);
+    assert.equal(res1.result.statusCode, 200);
+    assert.equal(res1.result.headers["cache-control"], "no-store");
+
+    const res2 = createMockRes();
+    await handler({ method: "GET", query: { action: "all", tab: "creat task" } }, res2);
+    assert.equal(res2.result.statusCode, 200);
+    assert.equal(res2.result.headers["cache-control"], "no-store");
+
+    globalThis.fetch = async () => {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    };
+    const resTimeout = createMockRes();
+    await handler({ method: "GET", query: { action: "all", gid: "146305735" } }, resTimeout);
+    assert.equal(resTimeout.result.statusCode, 504);
+    assert.equal(resTimeout.result.body.ok, false);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevUrl !== undefined) {
+      process.env.APPS_SCRIPT_URL = prevUrl;
+    } else {
+      delete process.env.APPS_SCRIPT_URL;
+    }
+  }
+});

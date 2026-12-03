@@ -5,6 +5,28 @@
  */
 
 const ALLOWED_ACTIONS = new Set(["all", "search", "meta", "tabs", "health"]);
+const WRITABLE_TASK_GID = "1750926827";
+const WRITABLE_TASK_TAB = "creat task";
+const UPSTREAM_GET_TIMEOUT_MS = 12000;
+const UPSTREAM_POST_TIMEOUT_MS = 15000;
+
+function isWritableTaskQuery(query) {
+  if (!query || typeof query !== "object") return false;
+  if (String(query.gid || "").trim() === WRITABLE_TASK_GID) return true;
+  const normTab = String(query.tab || "").trim().replace(/\s+/g, " ").toLowerCase();
+  return normTab === WRITABLE_TASK_TAB;
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const fetchOpts = controller ? Object.assign({}, options, { signal: controller.signal }) : options;
+    return await fetch(url, fetchOpts);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 function buildTargetUrl(baseUrl, query) {
   const url = new URL(baseUrl);
@@ -64,15 +86,19 @@ async function handler(req, res) {
     }
 
     try {
-      const upstream = await fetch(appsScriptUrl, {
-        method: "POST",
-        redirect: "follow",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8",
-          Accept: "application/json"
+      const upstream = await fetchWithTimeout(
+        appsScriptUrl,
+        {
+          method: "POST",
+          redirect: "follow",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8",
+            Accept: "application/json"
+          },
+          body: JSON.stringify(body)
         },
-        body: JSON.stringify(body)
-      });
+        UPSTREAM_POST_TIMEOUT_MS
+      );
 
       if (!upstream.ok) {
         return res.status(502).json({
@@ -94,7 +120,13 @@ async function handler(req, res) {
       }
 
       return res.status(payload && payload.ok === false ? 400 : 200).json(payload);
-    } catch (_err) {
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return res.status(504).json({
+          ok: false,
+          error: "Hết thời gian chờ Google Apps Script khi lưu task (quá 15 giây). Vui lòng thử lại."
+        });
+      }
       return res.status(502).json({
         ok: false,
         error: "Không thể gửi dữ liệu tạo task tới Google Apps Script."
@@ -115,11 +147,15 @@ async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch(targetUrl, {
-      method: "GET",
-      redirect: "follow",
-      headers: { Accept: "application/json" }
-    });
+    const upstream = await fetchWithTimeout(
+      targetUrl,
+      {
+        method: "GET",
+        redirect: "follow",
+        headers: { Accept: "application/json" }
+      },
+      UPSTREAM_GET_TIMEOUT_MS
+    );
 
     if (!upstream.ok) {
       res.setHeader("Cache-Control", "no-store");
@@ -142,13 +178,20 @@ async function handler(req, res) {
     }
 
     const isRefresh = req.query && (req.query.refresh === "1" || req.query.refresh === "true");
+    const disableCdnCache = isRefresh || isWritableTaskQuery(req.query);
     res.setHeader(
       "Cache-Control",
-      isRefresh ? "no-store" : "public, s-maxage=30, stale-while-revalidate=60"
+      disableCdnCache ? "no-store" : "public, s-maxage=30, stale-while-revalidate=60"
     );
     return res.status(200).json(payload);
-  } catch (_fetchErr) {
+  } catch (fetchErr) {
     res.setHeader("Cache-Control", "no-store");
+    if (fetchErr && fetchErr.name === "AbortError") {
+      return res.status(504).json({
+        ok: false,
+        error: "Hết thời gian chờ Google Apps Script (quá 12 giây). Vui lòng thử lại."
+      });
+    }
     return res.status(502).json({
       ok: false,
       error: "Không thể kết nối tới Google Apps Script từ máy chủ Vercel."
