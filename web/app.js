@@ -511,6 +511,7 @@
     buildFunctionChips();
     renderNotice();
     applyFilterAndRender();
+    refreshPart2Helpers();
 
     // Tải ngầm DATA CONF & creat task ngay khi web vừa mở để phần Tạo Task mở ra là có gợi ý tức thì
     if (mode === "live") {
@@ -1489,13 +1490,14 @@
       btn.className = "ac-option" + (idx === state.acHighlightIndex ? " is-highlighted" : "");
       btn.setAttribute("role", "option");
 
+      var acCode = Engine.getConfAcCode ? Engine.getConfAcCode(r) : String(r["A/C"] || r["AC"] || "").trim();
       var codeSpan = document.createElement("span");
       codeSpan.className = "ac-option-code";
-      codeSpan.textContent = r["A/C"] || "";
+      codeSpan.textContent = acCode;
 
       var metaSpan = document.createElement("span");
       metaSpan.className = "ac-option-meta";
-      var typeText = r["TYPE A/C"] || r["TYPE AC"] || "";
+      var typeText = Engine.getConfAcType ? Engine.getConfAcType(r) : (r["TYPE A/C"] || r["TYPE AC"] || r["TYP AC"] || "");
       metaSpan.textContent = typeText + (r["MSN"] ? " • MSN " + r["MSN"] : "");
 
       btn.appendChild(codeSpan);
@@ -1506,7 +1508,7 @@
         e.preventDefault();
       });
       btn.addEventListener("click", function () {
-        dom.ctAcInput.value = r["A/C"] || "";
+        dom.ctAcInput.value = acCode;
         closeAcDropdown();
         refreshPart2Helpers();
         dom.ctLocationInput.focus();
@@ -1517,10 +1519,13 @@
   }
 
   function findConfRowForAc(acInput) {
+    if (Engine.findAircraftInConf) {
+      return Engine.findAircraftInConf(state.confRows, acInput);
+    }
     var norm = Engine.normalizeVietnamese(acInput);
     if (!norm || state.confRows.length === 0) return null;
     for (var i = 0; i < state.confRows.length; i++) {
-      if (Engine.normalizeVietnamese(state.confRows[i]["A/C"]) === norm) {
+      if (Engine.normalizeVietnamese(state.confRows[i]["A/C"] || state.confRows[i]["AC"]) === norm) {
         return state.confRows[i];
       }
     }
@@ -1529,22 +1534,27 @@
 
   function refreshPart2Helpers() {
     var acVal = dom.ctAcInput.value.trim();
-    var confRow = findConfRowForAc(acVal);
-    var detectedType = confRow
-      ? (confRow["TYPE AC"] || "")
-      : (/^(A350|A321|B787|ATR72)$/i.test(acVal) ? acVal.toUpperCase() : "");
+    var resolved = Engine.detectAircraftTypeForInput
+      ? Engine.detectAircraftTypeForInput(state.confRows, acVal)
+      : { confRow: findConfRowForAc(acVal), acCode: acVal, typeAc: "" };
+    var confRow = resolved.confRow;
+    var detectedType = resolved.typeAc || "";
+    var resolvedAc = resolved.acCode || acVal;
 
     if (confRow) {
       dom.ctAcContext.hidden = false;
       var specs = [
-        confRow["TYPE A/C"] || confRow["TYPE AC"],
+        detectedType,
         confRow["MSN"] ? "MSN " + confRow["MSN"] : "",
         confRow["IFE"] && confRow["IFE"] !== "N/A" ? "IFE: " + confRow["IFE"] : "",
         confRow["FAK"] && confRow["FAK"] !== "N/A" ? "FAK: " + confRow["FAK"] : "",
         confRow["EEL"] && confRow["EEL"] !== "N/A" ? "EEL: " + confRow["EEL"] : "",
         confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A" ? "Seat: " + confRow["SEAT COVER"] : ""
       ].filter(Boolean);
-      dom.ctAcContext.textContent = "Cấu hình " + confRow["A/C"] + ": " + specs.join(" • ");
+      dom.ctAcContext.textContent = "Cấu hình " + resolvedAc + ": " + specs.join(" • ");
+    } else if (detectedType) {
+      dom.ctAcContext.hidden = false;
+      dom.ctAcContext.textContent = "Loại tàu bay: " + detectedType + " • Gợi ý tài liệu đúng dòng tàu này";
     } else {
       dom.ctAcContext.hidden = true;
       dom.ctAcContext.textContent = "";
@@ -1552,15 +1562,24 @@
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
     var docFilter = dom.ctDocInput.value.trim();
-    var suggestions = (woQuery || docFilter || detectedType)
+    var suggestions = (woQuery || docFilter || detectedType || resolvedAc)
       ? Engine.suggestDocumentsForTask({
         taskRows: state.rows,
         typeAc: detectedType,
+        acCode: resolvedAc,
         queryText: woQuery,
         docFilterText: docFilter,
         limit: 10
       })
       : [];
+
+    var suggestTitleEl = dom.ctSuggestBox.querySelector(".suggest-title");
+    if (suggestTitleEl) {
+      var scopeLabel = detectedType || resolvedAc;
+      suggestTitleEl.textContent = scopeLabel
+        ? "Gợi ý Tài liệu & CMM cho " + scopeLabel + " (bấm để điền):"
+        : "Gợi ý Tài liệu & CMM phù hợp (bấm để điền):";
+    }
 
     dom.ctSuggestList.innerHTML = "";
     if (suggestions.length > 0) {

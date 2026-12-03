@@ -289,3 +289,65 @@ test("filterAircraftOptions ranks prefix AC matches first and matches TYPE/MSN",
   const allTop = Engine.filterAircraftOptions(conf, "", 2);
   assert.equal(allTop.length, 2);
 });
+
+test("detectAircraftTypeForInput & suggestDocumentsForTask match DATA CONF (AC/TYP AC) with DATA TASK SEARCH (AC)", () => {
+  const confRows = [
+    { AC: "VN-A874", "TYP AC": "B787-10", MSN: "60290" },
+    { AC: "A323", "TYP AC": "A321-R", MSN: "4669" },
+    { "A/C": "A897", "TYPE A/C": "A350-B", MSN: "197" },
+    { AC: "A601", "TYP AC": "A321 NEO", MSN: "9001" }
+  ];
+
+  // Tìm được cả khi thiếu tiền tố VN- hoặc khác tên cột (AC / TYP AC)
+  const resolved787 = Engine.detectAircraftTypeForInput(confRows, "A874");
+  assert.equal(resolved787.acCode, "VN-A874");
+  assert.equal(resolved787.typeAc, "B787-10");
+
+  const resolved321R = Engine.detectAircraftTypeForInput(confRows, "A323");
+  assert.equal(resolved321R.typeAc, "A321-R");
+
+  const taskRows = [
+    { AC: "B787", TYPE2: "PAX SEAT", CONTENT: "Seat cushion B787 common", TASK: "DMC-B787-A-25-20-00" },
+    { "A/C": "B787-9", TYPE2: "PAX SEAT", CONTENT: "Only B787-9 task", TASK: "DMC-B787-9-ONLY" },
+    { "A/C": "A321", TYPE2: "PAX SEAT", CONTENT: "Seat belt check A321", TASK: "AMM 25-21-00-200-001" },
+    { "A/C": "A321 CEO", TYPE2: "PAX SEAT", CONTENT: "Only CEO seat", TASK: "AMM 25-21-CEO-ONLY" },
+    { AC: "A350", TYPE2: "ATT SEAT", CONTENT: "Attendant seat A350", TASK: "SD A350-A-25-22" },
+    { AC: "VN-A874", TYPE2: "GALLEY", CONTENT: "Tail-specific latch", TASK: "AMM 25-30-A874" }
+  ];
+
+  // Với A874 (TYP AC = B787-10): gợi ý B787 chung và VN-A874, loại B787-9, A321, A350
+  const docs787 = Engine.suggestDocumentsForTask({
+    taskRows,
+    typeAc: resolved787.typeAc,
+    acCode: resolved787.acCode,
+    limit: 10
+  });
+  const codes787 = docs787.map((d) => d.code);
+  assert.ok(codes787.includes("AMM 25-30-A874"));
+  assert.ok(codes787.includes("DMC-B787-A-25-20-00"));
+  assert.ok(!codes787.includes("DMC-B787-9-ONLY"));
+  assert.ok(!codes787.includes("AMM 25-21-00-200-001"));
+  assert.ok(!codes787.includes("SD A350-A-25-22"));
+
+  // Với A323 (TYP AC = A321-R): gợi ý A321, loại A350 và B787
+  const docs321R = Engine.suggestDocumentsForTask({
+    taskRows,
+    typeAc: resolved321R.typeAc,
+    acCode: resolved321R.acCode,
+    limit: 10
+  });
+  assert.deepEqual(
+    docs321R.map((d) => d.code),
+    ["AMM 25-21-00-200-001", "AMM 25-21-CEO-ONLY"]
+  );
+
+  // Với A601 (TYP AC = A321 NEO): gợi ý A321 chung, loại A321 CEO
+  const resolvedNeo = Engine.detectAircraftTypeForInput(confRows, "A601");
+  const docsNeo = Engine.suggestDocumentsForTask({
+    taskRows,
+    typeAc: resolvedNeo.typeAc,
+    acCode: resolvedNeo.acCode,
+    limit: 10
+  });
+  assert.deepEqual(docsNeo.map((d) => d.code), ["AMM 25-21-00-200-001"]);
+});

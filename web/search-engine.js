@@ -230,10 +230,191 @@
   }
 
   /**
-   * Gợi ý các mã TASK phù hợp nhất từ DATA TASK SEARCH dựa trên dòng tàu (TYPE AC)
-   * và từ khóa trong Nội dụng WO / Vị trí.
+   * Lấy giá trị cột trong row một cách linh hoạt (hỗ trợ cả A/C vs AC, TYPE A/C vs TYP AC...).
    */
-  function suggestTasksForWo(taskRows, typeAc, queryText, limit) {
+  function getRowField(row, exactNames, normalizedAliases) {
+    if (!row || typeof row !== "object") return "";
+    if (Array.isArray(exactNames)) {
+      for (var i = 0; i < exactNames.length; i++) {
+        var val = row[exactNames[i]];
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          return String(val).trim();
+        }
+      }
+    }
+    if (Array.isArray(normalizedAliases) && normalizedAliases.length > 0) {
+      var keys = Object.keys(row);
+      for (var k = 0; k < keys.length; k++) {
+        var key = keys[k];
+        var compact = normalizeVietnamese(key).replace(/[^a-z0-9]/g, "");
+        if (normalizedAliases.indexOf(compact) !== -1) {
+          var v = row[key];
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            return String(v).trim();
+          }
+        }
+      }
+    }
+    return "";
+  }
+
+  function getConfAcCode(row) {
+    return getRowField(
+      row,
+      ["A/C", "AC", "A.C", "Tàu bay", "Aircraft"],
+      ["ac", "taubay", "aircraft"]
+    );
+  }
+
+  function getConfAcType(row) {
+    return getRowField(
+      row,
+      ["TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "TYPE", "Loại tàu bay"],
+      ["typeac", "typac", "type", "loaitaubay"]
+    );
+  }
+
+  function getTaskRowAc(row) {
+    return getRowField(
+      row,
+      ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC"],
+      ["ac", "typeac", "typac"]
+    );
+  }
+
+  function stripAcPrefix(str) {
+    return normalizeVietnamese(str)
+      .replace(/^vn[-\s]?/, "")
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  function isSameAcTail(acA, acB) {
+    var normA = normalizeVietnamese(acA);
+    var normB = normalizeVietnamese(acB);
+    if (!normA || !normB) return false;
+    if (normA === normB) return true;
+    var bareA = stripAcPrefix(acA);
+    var bareB = stripAcPrefix(acB);
+    return bareA.length >= 3 && bareA === bareB;
+  }
+
+  function extractAircraftProfile(str) {
+    var norm = normalizeVietnamese(str);
+    var families = [];
+    var re = /(a3\d{2}|a2\d{2}|b7\d{2}|atr\s?\d{2}|e1\d{2})/g;
+    var m;
+    while ((m = re.exec(norm)) !== null) {
+      var fam = m[1].replace(/\s+/g, "");
+      if (families.indexOf(fam) === -1) families.push(fam);
+    }
+
+    var engineVariant = "";
+    if (/\bneo\b|251n|271n/.test(norm)) engineVariant = "neo";
+    else if (/\bceo\b/.test(norm)) engineVariant = "ceo";
+
+    var seriesVariant = "";
+    var bMatch = norm.match(/b787[-\s]?(8|9|10)\b/);
+    if (bMatch) {
+      seriesVariant = bMatch[1];
+    } else {
+      var aMatch = norm.match(/a350[-\s]?(900|941|1000)\b/);
+      if (aMatch) {
+        seriesVariant = aMatch[1] === "1000" ? "1000" : "900";
+      }
+    }
+
+    return {
+      norm: norm,
+      families: families,
+      engineVariant: engineVariant,
+      seriesVariant: seriesVariant
+    };
+  }
+
+  function profilesCompatible(pA, pB) {
+    if (!pA.families.length || !pB.families.length) return false;
+    var shared = false;
+    for (var i = 0; i < pA.families.length; i++) {
+      if (pB.families.indexOf(pA.families[i]) !== -1) {
+        shared = true;
+        break;
+      }
+    }
+    if (!shared) return false;
+    if (pA.engineVariant && pB.engineVariant && pA.engineVariant !== pB.engineVariant) {
+      return false;
+    }
+    if (pA.seriesVariant && pB.seriesVariant && pA.seriesVariant !== pB.seriesVariant) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Đánh giá độ khớp dòng tàu bay giữa DATA TASK SEARCH (cột A/C / AC)
+   * với thông tin từ DATA CONF (AC + TYP AC / TYPE A/C).
+   * Trả về 0 nếu không cùng loại tàu bay (loại bỏ), > 0 nếu phù hợp.
+   */
+  function scoreAircraftMatch(rowAcRaw, targetTypeRaw, acCodeRaw, rowHayNorm) {
+    var normRowAc = normalizeVietnamese(rowAcRaw);
+    var normTarget = normalizeVietnamese(targetTypeRaw);
+    var normAcCode = normalizeVietnamese(acCodeRaw);
+    if (!normTarget && !normAcCode) return 1;
+
+    var targetProfile = extractAircraftProfile(normTarget || normAcCode);
+
+    if (normRowAc) {
+      if (normRowAc === "all" || normRowAc === "common" || normRowAc === "chung") {
+        return 1;
+      }
+      if (normAcCode && isSameAcTail(normRowAc, normAcCode)) {
+        return 14;
+      }
+
+      var parts = normRowAc.split(/[,;/&]+/).map(function (s) {
+        return s.trim();
+      }).filter(Boolean);
+      if (parts.length === 0) parts = [normRowAc];
+
+      var best = 0;
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        if (normAcCode && isSameAcTail(part, normAcCode)) {
+          best = Math.max(best, 14);
+          continue;
+        }
+        if (normTarget && part === normTarget) {
+          best = Math.max(best, 12);
+          continue;
+        }
+        var partProfile = extractAircraftProfile(part);
+        if (targetProfile.families.length > 0 && partProfile.families.length > 0) {
+          if (profilesCompatible(partProfile, targetProfile)) {
+            var closeText = normTarget && (part.indexOf(normTarget) !== -1 || normTarget.indexOf(part) !== -1);
+            best = Math.max(best, closeText ? 9 : 7);
+          }
+        } else if (normTarget && (part.indexOf(normTarget) !== -1 || normTarget.indexOf(part) !== -1)) {
+          best = Math.max(best, 8);
+        }
+      }
+      return best;
+    }
+
+    // Dòng DATA TASK SEARCH để trống cột AC: kiểm tra xem nội dung/TASK có gắn dòng tàu khác không
+    var hay = rowHayNorm || "";
+    if (normTarget && hay.indexOf(normTarget) !== -1) return 5;
+    var hayProfile = extractAircraftProfile(hay);
+    if (hayProfile.families.length > 0) {
+      return profilesCompatible(hayProfile, targetProfile) ? 4 : 0;
+    }
+    return 1;
+  }
+
+  /**
+   * Gợi ý các mã TASK phù hợp nhất từ DATA TASK SEARCH dựa trên dòng tàu (TYP AC / TYPE A/C)
+   * hoặc mã tàu bay (AC) và từ khóa trong Nội dụng WO / Vị trí.
+   */
+  function suggestTasksForWo(taskRows, typeAc, queryText, limit, acCode) {
     if (!Array.isArray(taskRows) || taskRows.length === 0) return [];
     var stopWords = {
       check: true, found: true, opened: true, closed: true, for: true,
@@ -246,26 +427,26 @@
     });
     if (tokens.length === 0) tokens = rawTokens;
 
-    var normType = normalizeVietnamese(typeAc);
     var scored = [];
 
     for (var i = 0; i < taskRows.length; i++) {
       var row = taskRows[i];
       if (!row || !row["TASK"]) continue;
-      var rowAc = normalizeVietnamese(row["A/C"]);
-      if (normType && rowAc && rowAc !== normType) continue;
-
+      var rowAcRaw = getTaskRowAc(row);
       var haystack = normalizeVietnamese(
         (row["TYPE2"] || "") + " " + (row["CONTENT"] || "") + " " + (row["TASK"] || "") + " " + (row["CAT"] || "")
       );
-      var score = 0;
+      var acBoost = scoreAircraftMatch(rowAcRaw, typeAc, acCode, haystack);
+      if ((typeAc || acCode) && acBoost === 0) continue;
+
+      var kwScore = 0;
       for (var t = 0; t < tokens.length; t++) {
         if (haystack.indexOf(tokens[t]) !== -1) {
-          score += (normalizeVietnamese(row["TYPE2"]).indexOf(tokens[t]) !== -1 ? 3 : 1);
+          kwScore += (normalizeVietnamese(row["TYPE2"]).indexOf(tokens[t]) !== -1 ? 3 : 1);
         }
       }
-      if (score > 0 || tokens.length === 0) {
-        scored.push({ row: row, score: score });
+      if (kwScore > 0 || tokens.length === 0) {
+        scored.push({ row: row, score: kwScore + acBoost });
       }
     }
 
@@ -281,11 +462,12 @@
 
   /**
    * Gợi ý đầy đủ các mã Tài liệu (AMM, CMM, DMC, SD, MNT-SOP...) từ cột TASK
-   * trong bảng DATA TASK SEARCH, lọc theo dòng tàu bay (TYPE AC) và từ khóa WO/Tài liệu.
+   * trong bảng DATA TASK SEARCH, lọc theo mã AC / loại tàu bay (TYP AC / TYPE A/C) và từ khóa WO/Tài liệu.
    */
   function suggestDocumentsForTask(opts) {
     var taskRows = (opts && opts.taskRows) || [];
     var typeAc = String((opts && opts.typeAc) || "").trim();
+    var acCode = String((opts && opts.acCode) || "").trim();
     var queryText = String((opts && opts.queryText) || "").trim();
     var docFilterText = String((opts && opts.docFilterText) || "").trim();
     var limit = Math.max(1, Number((opts && opts.limit) || 10));
@@ -304,7 +486,6 @@
       tokens = tokenizeQuery(combinedQuery);
     }
 
-    var normType = normalizeVietnamese(typeAc);
     var candidates = [];
     var seen = {};
 
@@ -312,42 +493,42 @@
       var tr = taskRows[i];
       if (!tr || !tr["TASK"]) continue;
 
-      var rowAc = normalizeVietnamese(tr["A/C"]);
+      var rowAcRaw = getTaskRowAc(tr);
       var taskCode = String(tr["TASK"] || "").trim();
       var contentStr = String(tr["CONTENT"] || "").trim();
       var type2Str = String(tr["TYPE2"] || "").trim();
       var catStr = String(tr["CAT"] || "").trim();
 
-      // Khớp đúng dòng tàu bay hoặc các dòng có ghi chú áp dụng cho dòng tàu bay đó
       var rowHay = normalizeVietnamese(taskCode + " " + contentStr + " " + type2Str + " " + catStr);
-      if (normType && rowAc && rowAc !== normType && rowHay.indexOf(normType) === -1) {
+      var acBoost = scoreAircraftMatch(rowAcRaw, typeAc, acCode, rowHay);
+      if ((typeAc || acCode) && acBoost === 0) {
         continue;
       }
 
       var normTask = normalizeVietnamese(taskCode);
-      var score = 0;
+      var kwScore = 0;
 
       for (var t = 0; t < tokens.length; t++) {
         var tok = tokens[t];
         if (normTask.indexOf(tok) !== -1) {
-          score += 5;
+          kwScore += 5;
         } else if (normalizeVietnamese(type2Str).indexOf(tok) !== -1) {
-          score += 4;
+          kwScore += 4;
         } else if (rowHay.indexOf(tok) !== -1) {
-          score += 2;
+          kwScore += 2;
         }
       }
 
       if (normDocFilter) {
         if (normTask.indexOf(normDocFilter) !== -1) {
-          score += 12;
+          kwScore += 12;
         } else if (rowHay.indexOf(normDocFilter) !== -1) {
-          score += 6;
+          kwScore += 6;
         }
       }
 
       // Nếu người dùng đã gõ từ khóa mà dòng không khớp từ nào thì bỏ qua
-      if (tokens.length > 0 && score === 0) continue;
+      if (tokens.length > 0 && kwScore === 0) continue;
 
       var dedupeKey = taskCode.toLowerCase();
       if (seen[dedupeKey]) continue;
@@ -357,8 +538,9 @@
       candidates.push({
         source: isCmm ? "CMM" : "TASK",
         code: taskCode,
-        label: (tr["A/C"] ? tr["A/C"] + " • " : "") + (type2Str ? "[" + type2Str + "] " : "") + contentStr,
-        score: score
+        ac: rowAcRaw,
+        label: (rowAcRaw ? rowAcRaw + " • " : "") + (type2Str ? "[" + type2Str + "] " : "") + contentStr,
+        score: kwScore + acBoost
       });
     }
 
@@ -519,7 +701,63 @@
   }
 
   /**
-   * Lọc nhanh danh sách tàu bay (A/C) từ DATA CONF theo mã AC, TYPE A/C hoặc MSN.
+   * Tìm dòng cấu hình trong DATA CONF dựa trên mã AC (hỗ trợ cả cột A/C hoặc AC, có hoặc không tiền tố VN-).
+   */
+  function findAircraftInConf(confRows, acInput) {
+    var norm = normalizeVietnamese(acInput);
+    if (!norm || !Array.isArray(confRows) || confRows.length === 0) return null;
+    for (var i = 0; i < confRows.length; i++) {
+      var code = getConfAcCode(confRows[i]);
+      if (code && normalizeVietnamese(code) === norm) {
+        return confRows[i];
+      }
+    }
+    var strippedInput = stripAcPrefix(acInput);
+    if (strippedInput.length >= 3) {
+      for (var j = 0; j < confRows.length; j++) {
+        var code2 = getConfAcCode(confRows[j]);
+        if (code2 && stripAcPrefix(code2) === strippedInput) {
+          return confRows[j];
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Suy ra dòng tàu bay (TYP AC / TYPE A/C) từ DATA CONF hoặc từ chuỗi nhập trực tiếp (vd: A350, A321 NEO).
+   */
+  function detectAircraftTypeForInput(confRows, acInput) {
+    var rawInput = String(acInput || "").trim();
+    var confRow = findAircraftInConf(confRows, rawInput);
+    if (confRow) {
+      return {
+        confRow: confRow,
+        acCode: getConfAcCode(confRow) || rawInput,
+        typeAc: getConfAcType(confRow)
+      };
+    }
+
+    var normInput = normalizeVietnamese(rawInput);
+    if (normInput && Array.isArray(confRows)) {
+      for (var i = 0; i < confRows.length; i++) {
+        var t = getConfAcType(confRows[i]);
+        if (t && normalizeVietnamese(t) === normInput) {
+          return { confRow: null, acCode: rawInput, typeAc: t };
+        }
+      }
+    }
+
+    var knownMatch = rawInput.match(/^(A3[0-9]{2}|A2[0-9]{2}|B7[0-9]{2}|ATR\s?72)(?:[\s-]*[A-Z0-9]+)?$/i);
+    return {
+      confRow: null,
+      acCode: rawInput,
+      typeAc: knownMatch ? rawInput.toUpperCase() : ""
+    };
+  }
+
+  /**
+   * Lọc nhanh danh sách tàu bay (AC / A/C) từ DATA CONF theo mã AC, TYP AC / TYPE A/C hoặc MSN.
    * Ưu tiên các tàu bắt đầu bằng chuỗi đang gõ.
    */
   function filterAircraftOptions(confRows, queryText, limit) {
@@ -533,20 +771,20 @@
     for (var i = 0; i < confRows.length; i++) {
       var r = confRows[i];
       if (!r) continue;
-      var ac = String(r["A/C"] || "").trim();
+      var ac = getConfAcCode(r);
       if (!ac) continue;
       var key = ac.toUpperCase();
       if (seen[key]) continue;
       seen[key] = true;
 
       var normAc = normalizeVietnamese(ac);
-      var typeStr = String(r["TYPE A/C"] || r["TYPE AC"] || "").trim();
-      var msnStr = String(r["MSN"] || "").trim();
+      var typeStr = getConfAcType(r);
+      var msnStr = getRowField(r, ["MSN"], ["msn"]);
       var hay = normalizeVietnamese(ac + " " + typeStr + " " + msnStr);
 
       if (!normQ) {
         prefixMatches.push(r);
-      } else if (normAc.indexOf(normQ) === 0) {
+      } else if (normAc.indexOf(normQ) === 0 || stripAcPrefix(ac).indexOf(stripAcPrefix(queryText)) === 0) {
         prefixMatches.push(r);
       } else if (hay.indexOf(normQ) !== -1) {
         otherMatches.push(r);
@@ -625,6 +863,11 @@
     findDuplicateTasks: findDuplicateTasks,
     mergeSuggestionChips: mergeSuggestionChips,
     extractCreatedTaskHistory: extractCreatedTaskHistory,
+    getConfAcCode: getConfAcCode,
+    getConfAcType: getConfAcType,
+    getTaskRowAc: getTaskRowAc,
+    findAircraftInConf: findAircraftInConf,
+    detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
   };
 });
