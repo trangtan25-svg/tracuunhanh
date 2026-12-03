@@ -1859,6 +1859,7 @@ mark.search-mark {
               <label class="form-label" for="ctLocationInput">Vị trí</label>
               <input type="text" id="ctLocationInput" class="form-input"
                 placeholder="Ví dụ: door 1L, seat 12A, cabin..." autocomplete="off" />
+              <div class="chips-row" id="ctLocationChips" aria-label="Vị trí đã dùng trước đó" hidden></div>
             </div>
 
             <div class="form-group">
@@ -1939,11 +1940,13 @@ mark.search-mark {
                     <input type="text" id="ctReplyDetailInput" class="form-input"
                       placeholder="vd: fak, medical kit, seat cover..."
                       autocomplete="off" />
+                    <div class="chips-row" id="ctReplyDetailChips" aria-label="Chi tiết đã dùng trước đó" hidden></div>
                   </div>
                   <div class="form-group">
                     <label class="form-label-sm" for="ctRevInput">REV (tự điền)</label>
                     <input type="text" id="ctRevInput" class="form-input" placeholder="vd: 48, 00..."
                       autocomplete="off" />
+                    <div class="chips-row" id="ctRevChips" aria-label="Số REV đã dùng trước đó" hidden></div>
                   </div>
                 </div>
               </div>
@@ -2628,6 +2631,89 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     return { exact: hasExact, matches: top };
   }
 
+  /**
+   * Gộp danh sách chip gợi ý mặc định với các giá trị đã từng nhập (từ Google Sheet & trình duyệt),
+   * loại bỏ trùng lặp không phân biệt hoa thường.
+   */
+  function mergeSuggestionChips(defaults, sheetValues, localValues, maxCount) {
+    var result = [];
+    var seen = {};
+    var limit = Math.max(1, Number(maxCount) || 12);
+
+    function addList(arr) {
+      if (!Array.isArray(arr)) return;
+      for (var i = 0; i < arr.length; i++) {
+        var raw = String(arr[i] || "").trim();
+        if (!raw || raw === "___" || raw.length > 40) continue;
+        var key = normalizeVietnamese(raw);
+        if (!key || seen[key]) continue;
+        seen[key] = true;
+        result.push(raw);
+        if (result.length >= limit) return;
+      }
+    }
+
+    addList(defaults);
+    if (result.length < limit) addList(localValues);
+    if (result.length < limit) addList(sheetValues);
+    return result;
+  }
+
+  /**
+   * Trích xuất lịch sử các trường đã nhập từ danh sách "creat task" trên Google Sheet
+   * (mới nhất đứng trước) để gợi ý lại cho cả nhóm.
+   */
+  function extractCreatedTaskHistory(ctRows) {
+    var workTypes = [];
+    var locations = [];
+    var revs = [];
+    var items = [];
+    var conditions = [];
+
+    if (!Array.isArray(ctRows)) {
+      return { workTypes: workTypes, locations: locations, revs: revs, items: items, conditions: conditions };
+    }
+
+    for (var i = ctRows.length - 1; i >= 0; i--) {
+      var r = ctRows[i];
+      if (!r) continue;
+
+      var wt = String(r["Loại công việc"] || "").trim();
+      if (wt) workTypes.push(wt);
+
+      var loc = String(r["Vị trí"] || "").trim();
+      if (loc) locations.push(loc);
+
+      var reply = String(r["Nội dung trả lời"] || "").trim();
+      var revMatch = reply.match(/\bREV\s+([A-Za-z0-9.\-_]+)/i);
+      if (revMatch && revMatch[1] && revMatch[1] !== "___") {
+        revs.push(revMatch[1]);
+      }
+
+      var wo = String(r["Nội dụng WO"] || r["Nội dung WO"] || "").trim();
+      if (wo && loc && /^check\s+found\s+/i.test(wo)) {
+        var rest = wo.replace(/^check\s+found\s+/i, "").trim();
+        var normRest = normalizeVietnamese(rest);
+        var normLoc = normalizeVietnamese(loc);
+        var locPos = normRest.indexOf(normLoc);
+        if (locPos !== -1) {
+          var before = rest.slice(0, locPos).trim();
+          var after = rest.slice(locPos + loc.length).trim();
+          if (before) items.push(before);
+          if (after) conditions.push(after);
+        }
+      }
+    }
+
+    return {
+      workTypes: workTypes,
+      locations: locations,
+      revs: revs,
+      items: items,
+      conditions: conditions
+    };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -2639,7 +2725,9 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     suggestDocumentsForTask: suggestDocumentsForTask,
     composeWoDraft: composeWoDraft,
     composeDraftReply: composeDraftReply,
-    findDuplicateTasks: findDuplicateTasks
+    findDuplicateTasks: findDuplicateTasks,
+    mergeSuggestionChips: mergeSuggestionChips,
+    extractCreatedTaskHistory: extractCreatedTaskHistory
   };
 });
 
@@ -2706,6 +2794,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     ctWorkTypeInput: document.getElementById("ctWorkTypeInput"),
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
     ctLocationInput: document.getElementById("ctLocationInput"),
+    ctLocationChips: document.getElementById("ctLocationChips"),
     ctDocInput: document.getElementById("ctDocInput"),
     ctDocTypeChips: document.getElementById("ctDocTypeChips"),
     ctAutoWoBtn: document.getElementById("ctAutoWoBtn"),
@@ -2717,7 +2806,9 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     ctSuggestBox: document.getElementById("ctSuggestBox"),
     ctSuggestList: document.getElementById("ctSuggestList"),
     ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
+    ctReplyDetailChips: document.getElementById("ctReplyDetailChips"),
     ctRevInput: document.getElementById("ctRevInput"),
+    ctRevChips: document.getElementById("ctRevChips"),
     ctReplyInput: document.getElementById("ctReplyInput"),
     ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
@@ -3800,40 +3891,124 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
      PHẦN 2: TẠO TASK (creat task) + GỢI Ý DATA CONF / TASK
      ========================================================= */
 
+  var CT_HISTORY_KEY = "sheetsearch_ct_history_v1";
+  var DEFAULT_WORK_TYPES = ["replaced", "checked", "repaired", "reset", "cleaned"];
+  var DEFAULT_WO_ITEMS = ["fak", "medical kit", "eel", "seat cover", "att seat"];
+  var DEFAULT_WO_CONDS = ["opened", "missing", "damaged", "expired", "torn"];
+
+  function readLocalCtHistory() {
+    try {
+      var raw = localStorage.getItem(CT_HISTORY_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (_e) {}
+    return { workTypes: [], locations: [], items: [], conditions: [], replyDetails: [], revs: [] };
+  }
+
+  function recordLocalCtHistory(entries) {
+    var hist = readLocalCtHistory();
+    Object.keys(entries).forEach(function (k) {
+      var val = String(entries[k] || "").trim();
+      if (!val || val === "___" || val.length > 40) return;
+      var arr = Array.isArray(hist[k]) ? hist[k] : [];
+      var normVal = Engine.normalizeVietnamese(val);
+      arr = arr.filter(function (x) {
+        return Engine.normalizeVietnamese(x) !== normVal;
+      });
+      arr.unshift(val);
+      hist[k] = arr.slice(0, 12);
+    });
+    try {
+      localStorage.setItem(CT_HISTORY_KEY, JSON.stringify(hist));
+    } catch (_e) {}
+  }
+
+  function renderDynamicChipBar(container, values, currentValue, onSelect, hideWhenEmpty) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!values || values.length === 0) {
+      if (hideWhenEmpty) container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    var normCur = Engine.normalizeVietnamese(currentValue);
+
+    values.forEach(function (val) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      var isAct = normCur !== "" && normCur === Engine.normalizeVietnamese(val);
+      btn.className = "chip is-group" + (isAct ? " is-active" : "");
+      btn.textContent = val;
+      btn.addEventListener("click", function () {
+        onSelect(val);
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderAllCtSuggestionChips() {
+    var sheetHist = Engine.extractCreatedTaskHistory(state.ctRows);
+    var localHist = readLocalCtHistory();
+
+    var workTypes = Engine.mergeSuggestionChips(DEFAULT_WORK_TYPES, sheetHist.workTypes, localHist.workTypes, 12);
+    renderDynamicChipBar(dom.ctWorkTypeChips, workTypes, dom.ctWorkTypeInput.value, function (val) {
+      dom.ctWorkTypeInput.value = val;
+      updateWorkTypeChipState();
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, false);
+
+    var locations = Engine.mergeSuggestionChips([], sheetHist.locations, localHist.locations, 10);
+    renderDynamicChipBar(dom.ctLocationChips, locations, dom.ctLocationInput.value, function (val) {
+      dom.ctLocationInput.value = val;
+      updateLocationChipState();
+      applyAutoWoIfAllowed(false);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, true);
+
+    var woItems = Engine.mergeSuggestionChips(DEFAULT_WO_ITEMS, sheetHist.items, localHist.items, 12);
+    renderDynamicChipBar(dom.ctWoItemChips, woItems, dom.ctWoItemInput.value, function (val) {
+      dom.ctWoItemInput.value = val;
+      if (!state.replyDetailManualEdited) {
+        dom.ctReplyDetailInput.value = val;
+      }
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(true);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, false);
+
+    var woConds = Engine.mergeSuggestionChips(DEFAULT_WO_CONDS, sheetHist.conditions, localHist.conditions, 12);
+    renderDynamicChipBar(dom.ctWoCondChips, woConds, dom.ctWoCondInput.value, function (val) {
+      dom.ctWoCondInput.value = val;
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(true);
+      refreshPart2Helpers();
+    }, false);
+
+    var replyDetails = Engine.mergeSuggestionChips([], sheetHist.items, localHist.replyDetails, 10);
+    renderDynamicChipBar(dom.ctReplyDetailChips, replyDetails, dom.ctReplyDetailInput.value, function (val) {
+      dom.ctReplyDetailInput.value = val;
+      state.replyDetailManualEdited = true;
+      updateReplyDetailChipState();
+      applyAutoReplyIfAllowed(false);
+    }, true);
+
+    var revs = Engine.mergeSuggestionChips([], sheetHist.revs, localHist.revs, 10);
+    renderDynamicChipBar(dom.ctRevChips, revs, dom.ctRevInput.value, function (val) {
+      dom.ctRevInput.value = val;
+      updateRevChipState();
+      applyAutoReplyIfAllowed(false);
+    }, true);
+  }
+
   function bindCreateTaskEvents() {
     if (!dom.createTaskForm) return;
 
-    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        dom.ctWorkTypeInput.value = btn.getAttribute("data-worktype") || "";
-        updateWorkTypeChipState();
-        applyAutoReplyIfAllowed(false);
-        refreshPart2Helpers();
-      });
-    });
-
-    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var val = btn.getAttribute("data-woitem") || "";
-        dom.ctWoItemInput.value = val;
-        if (!state.replyDetailManualEdited) {
-          dom.ctReplyDetailInput.value = val;
-        }
-        updateWoBuilderChipStates();
-        applyAutoWoIfAllowed(true);
-        applyAutoReplyIfAllowed(false);
-        refreshPart2Helpers();
-      });
-    });
-
-    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        dom.ctWoCondInput.value = btn.getAttribute("data-wocond") || "";
-        updateWoBuilderChipStates();
-        applyAutoWoIfAllowed(true);
-        refreshPart2Helpers();
-      });
-    });
+    renderAllCtSuggestionChips();
 
     dom.ctWoItemInput.addEventListener("input", function () {
       if (!state.replyDetailManualEdited) {
@@ -3860,6 +4035,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
 
     dom.ctLocationInput.addEventListener("input", function () {
+      updateLocationChipState();
       applyAutoWoIfAllowed(false);
       applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
@@ -3884,10 +4060,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     dom.ctReplyDetailInput.addEventListener("input", function () {
       state.replyDetailManualEdited = dom.ctReplyDetailInput.value.trim() !== "";
+      updateReplyDetailChipState();
       applyAutoReplyIfAllowed(false);
     });
 
     dom.ctRevInput.addEventListener("input", function () {
+      updateRevChipState();
       applyAutoReplyIfAllowed(false);
     });
 
@@ -3993,26 +4171,34 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
-  function updateWoBuilderChipStates() {
-    var curItem = Engine.normalizeVietnamese(dom.ctWoItemInput.value);
-    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
-      var v = Engine.normalizeVietnamese(btn.getAttribute("data-woitem"));
-      btn.classList.toggle("is-active", curItem !== "" && curItem === v);
-    });
-
-    var curCond = Engine.normalizeVietnamese(dom.ctWoCondInput.value);
-    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
-      var v = Engine.normalizeVietnamese(btn.getAttribute("data-wocond"));
-      btn.classList.toggle("is-active", curCond !== "" && curCond === v);
+  function syncChipActiveClass(container, inputEl) {
+    if (!container || !inputEl) return;
+    var cur = Engine.normalizeVietnamese(inputEl.value);
+    container.querySelectorAll(".chip").forEach(function (btn) {
+      var v = Engine.normalizeVietnamese(btn.textContent);
+      btn.classList.toggle("is-active", cur !== "" && cur === v);
     });
   }
 
+  function updateWoBuilderChipStates() {
+    syncChipActiveClass(dom.ctWoItemChips, dom.ctWoItemInput);
+    syncChipActiveClass(dom.ctWoCondChips, dom.ctWoCondInput);
+  }
+
   function updateWorkTypeChipState() {
-    var cur = Engine.normalizeVietnamese(dom.ctWorkTypeInput.value);
-    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
-      var wt = Engine.normalizeVietnamese(btn.getAttribute("data-worktype"));
-      btn.classList.toggle("is-active", cur !== "" && cur === wt);
-    });
+    syncChipActiveClass(dom.ctWorkTypeChips, dom.ctWorkTypeInput);
+  }
+
+  function updateLocationChipState() {
+    syncChipActiveClass(dom.ctLocationChips, dom.ctLocationInput);
+  }
+
+  function updateReplyDetailChipState() {
+    syncChipActiveClass(dom.ctReplyDetailChips, dom.ctReplyDetailInput);
+  }
+
+  function updateRevChipState() {
+    syncChipActiveClass(dom.ctRevChips, dom.ctRevInput);
   }
 
   function ensurePart2DataLoaded() {
@@ -4264,6 +4450,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
         state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
         state.ctLoaded = true;
+        renderAllCtSuggestionChips();
         populateCreatedTaskFilters();
         renderCreatedTasksList();
         renderDuplicateWarning();
@@ -4324,6 +4511,14 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         if (resData.row) {
           state.ctRows.push(resData.row);
         }
+        recordLocalCtHistory({
+          workTypes: payload["Loại công việc"],
+          locations: payload["Vị trí"],
+          items: dom.ctWoItemInput.value,
+          conditions: dom.ctWoCondInput.value,
+          replyDetails: dom.ctReplyDetailInput.value,
+          revs: dom.ctRevInput.value
+        });
         try {
           sessionStorage.removeItem(CACHE_KEY_DATA);
         } catch (_e) { }
@@ -4334,8 +4529,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         state.woManualEdited = false;
         state.replyManualEdited = false;
         state.replyDetailManualEdited = false;
-        updateWorkTypeChipState();
-        updateWoBuilderChipStates();
+        renderAllCtSuggestionChips();
         refreshPart2Helpers();
         showToast("Đã lưu Task mới vào bảng 'creat task'");
       })

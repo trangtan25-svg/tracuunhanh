@@ -490,6 +490,89 @@
     return { exact: hasExact, matches: top };
   }
 
+  /**
+   * Gộp danh sách chip gợi ý mặc định với các giá trị đã từng nhập (từ Google Sheet & trình duyệt),
+   * loại bỏ trùng lặp không phân biệt hoa thường.
+   */
+  function mergeSuggestionChips(defaults, sheetValues, localValues, maxCount) {
+    var result = [];
+    var seen = {};
+    var limit = Math.max(1, Number(maxCount) || 12);
+
+    function addList(arr) {
+      if (!Array.isArray(arr)) return;
+      for (var i = 0; i < arr.length; i++) {
+        var raw = String(arr[i] || "").trim();
+        if (!raw || raw === "___" || raw.length > 40) continue;
+        var key = normalizeVietnamese(raw);
+        if (!key || seen[key]) continue;
+        seen[key] = true;
+        result.push(raw);
+        if (result.length >= limit) return;
+      }
+    }
+
+    addList(defaults);
+    if (result.length < limit) addList(localValues);
+    if (result.length < limit) addList(sheetValues);
+    return result;
+  }
+
+  /**
+   * Trích xuất lịch sử các trường đã nhập từ danh sách "creat task" trên Google Sheet
+   * (mới nhất đứng trước) để gợi ý lại cho cả nhóm.
+   */
+  function extractCreatedTaskHistory(ctRows) {
+    var workTypes = [];
+    var locations = [];
+    var revs = [];
+    var items = [];
+    var conditions = [];
+
+    if (!Array.isArray(ctRows)) {
+      return { workTypes: workTypes, locations: locations, revs: revs, items: items, conditions: conditions };
+    }
+
+    for (var i = ctRows.length - 1; i >= 0; i--) {
+      var r = ctRows[i];
+      if (!r) continue;
+
+      var wt = String(r["Loại công việc"] || "").trim();
+      if (wt) workTypes.push(wt);
+
+      var loc = String(r["Vị trí"] || "").trim();
+      if (loc) locations.push(loc);
+
+      var reply = String(r["Nội dung trả lời"] || "").trim();
+      var revMatch = reply.match(/\bREV\s+([A-Za-z0-9.\-_]+)/i);
+      if (revMatch && revMatch[1] && revMatch[1] !== "___") {
+        revs.push(revMatch[1]);
+      }
+
+      var wo = String(r["Nội dụng WO"] || r["Nội dung WO"] || "").trim();
+      if (wo && loc && /^check\s+found\s+/i.test(wo)) {
+        var rest = wo.replace(/^check\s+found\s+/i, "").trim();
+        var normRest = normalizeVietnamese(rest);
+        var normLoc = normalizeVietnamese(loc);
+        var locPos = normRest.indexOf(normLoc);
+        if (locPos !== -1) {
+          var before = rest.slice(0, locPos).trim();
+          var after = rest.slice(locPos + loc.length).trim();
+          if (before) items.push(before);
+          if (after) conditions.push(after);
+        }
+      }
+    }
+
+    return {
+      workTypes: workTypes,
+      locations: locations,
+      revs: revs,
+      items: items,
+      conditions: conditions
+    };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -501,6 +584,8 @@
     suggestDocumentsForTask: suggestDocumentsForTask,
     composeWoDraft: composeWoDraft,
     composeDraftReply: composeDraftReply,
-    findDuplicateTasks: findDuplicateTasks
+    findDuplicateTasks: findDuplicateTasks,
+    mergeSuggestionChips: mergeSuggestionChips,
+    extractCreatedTaskHistory: extractCreatedTaskHistory
   };
 });

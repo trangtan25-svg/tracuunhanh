@@ -61,6 +61,7 @@
     ctWorkTypeInput: document.getElementById("ctWorkTypeInput"),
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
     ctLocationInput: document.getElementById("ctLocationInput"),
+    ctLocationChips: document.getElementById("ctLocationChips"),
     ctDocInput: document.getElementById("ctDocInput"),
     ctDocTypeChips: document.getElementById("ctDocTypeChips"),
     ctAutoWoBtn: document.getElementById("ctAutoWoBtn"),
@@ -72,7 +73,9 @@
     ctSuggestBox: document.getElementById("ctSuggestBox"),
     ctSuggestList: document.getElementById("ctSuggestList"),
     ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
+    ctReplyDetailChips: document.getElementById("ctReplyDetailChips"),
     ctRevInput: document.getElementById("ctRevInput"),
+    ctRevChips: document.getElementById("ctRevChips"),
     ctReplyInput: document.getElementById("ctReplyInput"),
     ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
@@ -1155,40 +1158,124 @@
      PHẦN 2: TẠO TASK (creat task) + GỢI Ý DATA CONF / TASK
      ========================================================= */
 
+  var CT_HISTORY_KEY = "sheetsearch_ct_history_v1";
+  var DEFAULT_WORK_TYPES = ["replaced", "checked", "repaired", "reset", "cleaned"];
+  var DEFAULT_WO_ITEMS = ["fak", "medical kit", "eel", "seat cover", "att seat"];
+  var DEFAULT_WO_CONDS = ["opened", "missing", "damaged", "expired", "torn"];
+
+  function readLocalCtHistory() {
+    try {
+      var raw = localStorage.getItem(CT_HISTORY_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (_e) {}
+    return { workTypes: [], locations: [], items: [], conditions: [], replyDetails: [], revs: [] };
+  }
+
+  function recordLocalCtHistory(entries) {
+    var hist = readLocalCtHistory();
+    Object.keys(entries).forEach(function (k) {
+      var val = String(entries[k] || "").trim();
+      if (!val || val === "___" || val.length > 40) return;
+      var arr = Array.isArray(hist[k]) ? hist[k] : [];
+      var normVal = Engine.normalizeVietnamese(val);
+      arr = arr.filter(function (x) {
+        return Engine.normalizeVietnamese(x) !== normVal;
+      });
+      arr.unshift(val);
+      hist[k] = arr.slice(0, 12);
+    });
+    try {
+      localStorage.setItem(CT_HISTORY_KEY, JSON.stringify(hist));
+    } catch (_e) {}
+  }
+
+  function renderDynamicChipBar(container, values, currentValue, onSelect, hideWhenEmpty) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!values || values.length === 0) {
+      if (hideWhenEmpty) container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    var normCur = Engine.normalizeVietnamese(currentValue);
+
+    values.forEach(function (val) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      var isAct = normCur !== "" && normCur === Engine.normalizeVietnamese(val);
+      btn.className = "chip is-group" + (isAct ? " is-active" : "");
+      btn.textContent = val;
+      btn.addEventListener("click", function () {
+        onSelect(val);
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderAllCtSuggestionChips() {
+    var sheetHist = Engine.extractCreatedTaskHistory(state.ctRows);
+    var localHist = readLocalCtHistory();
+
+    var workTypes = Engine.mergeSuggestionChips(DEFAULT_WORK_TYPES, sheetHist.workTypes, localHist.workTypes, 12);
+    renderDynamicChipBar(dom.ctWorkTypeChips, workTypes, dom.ctWorkTypeInput.value, function (val) {
+      dom.ctWorkTypeInput.value = val;
+      updateWorkTypeChipState();
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, false);
+
+    var locations = Engine.mergeSuggestionChips([], sheetHist.locations, localHist.locations, 10);
+    renderDynamicChipBar(dom.ctLocationChips, locations, dom.ctLocationInput.value, function (val) {
+      dom.ctLocationInput.value = val;
+      updateLocationChipState();
+      applyAutoWoIfAllowed(false);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, true);
+
+    var woItems = Engine.mergeSuggestionChips(DEFAULT_WO_ITEMS, sheetHist.items, localHist.items, 12);
+    renderDynamicChipBar(dom.ctWoItemChips, woItems, dom.ctWoItemInput.value, function (val) {
+      dom.ctWoItemInput.value = val;
+      if (!state.replyDetailManualEdited) {
+        dom.ctReplyDetailInput.value = val;
+      }
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(true);
+      applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
+    }, false);
+
+    var woConds = Engine.mergeSuggestionChips(DEFAULT_WO_CONDS, sheetHist.conditions, localHist.conditions, 12);
+    renderDynamicChipBar(dom.ctWoCondChips, woConds, dom.ctWoCondInput.value, function (val) {
+      dom.ctWoCondInput.value = val;
+      updateWoBuilderChipStates();
+      applyAutoWoIfAllowed(true);
+      refreshPart2Helpers();
+    }, false);
+
+    var replyDetails = Engine.mergeSuggestionChips([], sheetHist.items, localHist.replyDetails, 10);
+    renderDynamicChipBar(dom.ctReplyDetailChips, replyDetails, dom.ctReplyDetailInput.value, function (val) {
+      dom.ctReplyDetailInput.value = val;
+      state.replyDetailManualEdited = true;
+      updateReplyDetailChipState();
+      applyAutoReplyIfAllowed(false);
+    }, true);
+
+    var revs = Engine.mergeSuggestionChips([], sheetHist.revs, localHist.revs, 10);
+    renderDynamicChipBar(dom.ctRevChips, revs, dom.ctRevInput.value, function (val) {
+      dom.ctRevInput.value = val;
+      updateRevChipState();
+      applyAutoReplyIfAllowed(false);
+    }, true);
+  }
+
   function bindCreateTaskEvents() {
     if (!dom.createTaskForm) return;
 
-    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        dom.ctWorkTypeInput.value = btn.getAttribute("data-worktype") || "";
-        updateWorkTypeChipState();
-        applyAutoReplyIfAllowed(false);
-        refreshPart2Helpers();
-      });
-    });
-
-    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var val = btn.getAttribute("data-woitem") || "";
-        dom.ctWoItemInput.value = val;
-        if (!state.replyDetailManualEdited) {
-          dom.ctReplyDetailInput.value = val;
-        }
-        updateWoBuilderChipStates();
-        applyAutoWoIfAllowed(true);
-        applyAutoReplyIfAllowed(false);
-        refreshPart2Helpers();
-      });
-    });
-
-    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        dom.ctWoCondInput.value = btn.getAttribute("data-wocond") || "";
-        updateWoBuilderChipStates();
-        applyAutoWoIfAllowed(true);
-        refreshPart2Helpers();
-      });
-    });
+    renderAllCtSuggestionChips();
 
     dom.ctWoItemInput.addEventListener("input", function () {
       if (!state.replyDetailManualEdited) {
@@ -1215,6 +1302,7 @@
     dom.ctAcInput.addEventListener("input", refreshPart2Helpers);
 
     dom.ctLocationInput.addEventListener("input", function () {
+      updateLocationChipState();
       applyAutoWoIfAllowed(false);
       applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
@@ -1239,10 +1327,12 @@
 
     dom.ctReplyDetailInput.addEventListener("input", function () {
       state.replyDetailManualEdited = dom.ctReplyDetailInput.value.trim() !== "";
+      updateReplyDetailChipState();
       applyAutoReplyIfAllowed(false);
     });
 
     dom.ctRevInput.addEventListener("input", function () {
+      updateRevChipState();
       applyAutoReplyIfAllowed(false);
     });
 
@@ -1348,26 +1438,34 @@
     });
   }
 
-  function updateWoBuilderChipStates() {
-    var curItem = Engine.normalizeVietnamese(dom.ctWoItemInput.value);
-    dom.ctWoItemChips.querySelectorAll("[data-woitem]").forEach(function (btn) {
-      var v = Engine.normalizeVietnamese(btn.getAttribute("data-woitem"));
-      btn.classList.toggle("is-active", curItem !== "" && curItem === v);
-    });
-
-    var curCond = Engine.normalizeVietnamese(dom.ctWoCondInput.value);
-    dom.ctWoCondChips.querySelectorAll("[data-wocond]").forEach(function (btn) {
-      var v = Engine.normalizeVietnamese(btn.getAttribute("data-wocond"));
-      btn.classList.toggle("is-active", curCond !== "" && curCond === v);
+  function syncChipActiveClass(container, inputEl) {
+    if (!container || !inputEl) return;
+    var cur = Engine.normalizeVietnamese(inputEl.value);
+    container.querySelectorAll(".chip").forEach(function (btn) {
+      var v = Engine.normalizeVietnamese(btn.textContent);
+      btn.classList.toggle("is-active", cur !== "" && cur === v);
     });
   }
 
+  function updateWoBuilderChipStates() {
+    syncChipActiveClass(dom.ctWoItemChips, dom.ctWoItemInput);
+    syncChipActiveClass(dom.ctWoCondChips, dom.ctWoCondInput);
+  }
+
   function updateWorkTypeChipState() {
-    var cur = Engine.normalizeVietnamese(dom.ctWorkTypeInput.value);
-    dom.ctWorkTypeChips.querySelectorAll("[data-worktype]").forEach(function (btn) {
-      var wt = Engine.normalizeVietnamese(btn.getAttribute("data-worktype"));
-      btn.classList.toggle("is-active", cur !== "" && cur === wt);
-    });
+    syncChipActiveClass(dom.ctWorkTypeChips, dom.ctWorkTypeInput);
+  }
+
+  function updateLocationChipState() {
+    syncChipActiveClass(dom.ctLocationChips, dom.ctLocationInput);
+  }
+
+  function updateReplyDetailChipState() {
+    syncChipActiveClass(dom.ctReplyDetailChips, dom.ctReplyDetailInput);
+  }
+
+  function updateRevChipState() {
+    syncChipActiveClass(dom.ctRevChips, dom.ctRevInput);
   }
 
   function ensurePart2DataLoaded() {
@@ -1619,6 +1717,7 @@
         }
         state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
         state.ctLoaded = true;
+        renderAllCtSuggestionChips();
         populateCreatedTaskFilters();
         renderCreatedTasksList();
         renderDuplicateWarning();
@@ -1679,6 +1778,14 @@
         if (resData.row) {
           state.ctRows.push(resData.row);
         }
+        recordLocalCtHistory({
+          workTypes: payload["Loại công việc"],
+          locations: payload["Vị trí"],
+          items: dom.ctWoItemInput.value,
+          conditions: dom.ctWoCondInput.value,
+          replyDetails: dom.ctReplyDetailInput.value,
+          revs: dom.ctRevInput.value
+        });
         try {
           sessionStorage.removeItem(CACHE_KEY_DATA);
         } catch (_e) { }
@@ -1689,8 +1796,7 @@
         state.woManualEdited = false;
         state.replyManualEdited = false;
         state.replyDetailManualEdited = false;
-        updateWorkTypeChipState();
-        updateWoBuilderChipStates();
+        renderAllCtSuggestionChips();
         refreshPart2Helpers();
         showToast("Đã lưu Task mới vào bảng 'creat task'");
       })

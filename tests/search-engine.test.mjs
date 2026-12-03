@@ -243,3 +243,31 @@ test("suggestDocumentsForTask suggests TASK and CMM entries strictly from DATA T
   assert.ok(!codes.includes("CMM 25-60-02 TASK REPAIR B PAGE 35"));
   assert.equal(res[0].source, "CMM");
 });
+
+test("extractCreatedTaskHistory and mergeSuggestionChips include previous values like adjusted", () => {
+  const ctRows = [
+    {
+      ID: "1",
+      AC: "A874",
+      "Loại công việc": "adjusted",
+      "Vị trí": "door 1l",
+      "Nội dụng WO": "Check found seat belt door 1l twisted",
+      "Nội dung trả lời": "adjusted seat belt door 1l IAW AMM REV 48 Check satis"
+    }
+  ];
+
+  const hist = Engine.extractCreatedTaskHistory(ctRows);
+  assert.deepEqual(hist.workTypes, ["adjusted"]);
+  assert.deepEqual(hist.locations, ["door 1l"]);
+  assert.deepEqual(hist.revs, ["48"]);
+  assert.deepEqual(hist.items, ["seat belt"]);
+  assert.deepEqual(hist.conditions, ["twisted"]);
+
+  const mergedWt = Engine.mergeSuggestionChips(
+    ["replaced", "checked"],
+    hist.workTypes,
+    ["Adjusted", "lubricated"],
+    10
+  );
+  assert.deepEqual(mergedWt, ["replaced", "checked", "Adjusted", "lubricated"]);
+});
