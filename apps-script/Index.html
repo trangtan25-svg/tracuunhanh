@@ -1925,6 +1925,14 @@ mark.search-mark {
             </svg>
             <span>Phần 3: Tra cứu PN</span>
           </button>
+          <button type="button" class="nav-tab" id="tabPart4" role="tab" aria-selected="false"
+            aria-controls="panelPart4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+            </svg>
+            <span>Phần 4: DATA CONF</span>
+          </button>
         </div>
       </div>
     </header>
@@ -2296,6 +2304,87 @@ mark.search-mark {
         </div>
       </main>
     </div>
+
+    <!-- PART 4: TRA CỨU CẤU HÌNH TÀU BAY (DATA CONF) -->
+    <div id="panelPart4" role="tabpanel" aria-labelledby="tabPart4" hidden>
+      <section class="search-section" aria-label="Thanh tìm kiếm cấu hình tàu bay DATA CONF">
+        <div class="container">
+          <div class="search-panel">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <label for="confSearchInput" class="sr-only">Nhập mã tàu bay, MSN, IFE, FAK, EEL hoặc cấu hình cần tra cứu</label>
+                <input type="search" id="confSearchInput" class="search-input"
+                  placeholder="Nhập mã AC (vd: A874), TYP AC, MSN, IFE, FAK, EEL, Seat..." autocomplete="off"
+                  enterkeyhint="search" />
+                <button type="button" class="clear-search-btn" id="confClearSearchBtn" aria-label="Xóa từ khóa DATA CONF" hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              </div>
+
+              <div class="search-controls">
+                <label for="confColumnSelect" class="sr-only">Chọn cột tìm kiếm DATA CONF</label>
+                <select id="confColumnSelect" class="column-select" aria-label="Tìm theo cột DATA CONF">
+                  <option value="all">Tất cả các cột</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pn-filters-grid">
+              <div class="pn-filter-field" id="confTypeFilterWrap" hidden>
+                <label for="confTypeSelect" class="form-label-sm" id="confTypeLabel">Lọc theo loại tàu bay</label>
+                <select id="confTypeSelect" class="form-input pn-filter-select" aria-label="Lọc theo loại tàu bay DATA CONF">
+                  <option value="all">Tất cả dòng tàu bay</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pn-filters-actions" id="confResetFiltersWrap" hidden>
+              <button type="button" class="copy-mini-btn" id="confResetFiltersBtn">Xóa tất cả bộ lọc</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main class="main-content">
+        <div class="container">
+          <div class="notice-banner" id="confNoticeBanner" hidden>
+            <div class="notice-banner-text" id="confNoticeText"></div>
+            <button type="button" class="btn btn-secondary" id="confNoticeActionBtn"></button>
+          </div>
+
+          <div class="results-toolbar">
+            <div class="results-meta" aria-live="polite">
+              <span class="results-count" id="confResultsCount">0 tàu bay</span>
+              <span id="confUpdatedAt"></span>
+            </div>
+            <div class="inline-actions">
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem toàn bộ cấu hình tàu</span>
+              <button type="button" class="btn btn-secondary" id="confRefreshBtn">Làm mới DATA CONF</button>
+            </div>
+          </div>
+
+          <div id="confResultsContainer" aria-busy="false"></div>
+
+          <nav class="pagination" id="confPaginationNav" aria-label="Phân trang DATA CONF" hidden>
+            <button type="button" class="btn btn-secondary" id="confPrevPageBtn">Trước</button>
+            <span class="page-info" id="confPageInfo">Trang 1 / 1</span>
+            <button type="button" class="btn btn-secondary" id="confNextPageBtn">Sau</button>
+          </nav>
+        </div>
+      </main>
+    </div>
   </div>
 
   <!-- Record Detail Modal / Drawer -->
@@ -2415,6 +2504,40 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       "CONTENT": "RPL  BUCKLE HALF ASY",
       "TASK": "DMC-B787-A-25-25-01-54D-520/720A-A",
       "CAT": "CAB-LV2"
+    }
+  ]
+};
+
+/**
+ * Dữ liệu mẫu dự phòng cho Phần 4 (DATA CONF) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_CONF_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "DATA CONF",
+  headers: ["ID", "A/C", "TYPE A/C", "MSN", "IFE", "FAK", "EEL", "SEAT COVER"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "A/C": "A874",
+      "TYPE A/C": "B787-10",
+      "MSN": "60290",
+      "IFE": "EX3",
+      "FAK": "TYPE A",
+      "EEL": "EMPOWER",
+      "SEAT COVER": "BLUE LEATHER"
+    },
+    {
+      _row: 3,
+      "ID": "2",
+      "A/C": "A897",
+      "TYPE A/C": "A350-B",
+      "MSN": "197",
+      "IFE": "RAVE",
+      "FAK": "TYPE B",
+      "EEL": "EMPOWER",
+      "SEAT COVER": "FABRIC VNA"
     }
   ]
 };
@@ -3426,6 +3549,7 @@ window.SHEET_PN_SAMPLE_DATA = {
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
   var PnSampleData = window.SHEET_PN_SAMPLE_DATA;
+  var ConfSampleData = window.SHEET_CONF_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
@@ -3487,7 +3611,17 @@ window.SHEET_PN_SAMPLE_DATA = {
     pnPage: 1,
     pnLoading: false,
     pnLoaded: false,
-    pnError: ""
+    pnError: "",
+    // Phần 4: Tra cứu DATA CONF (dùng chung dữ liệu đã tải sẵn ở confRows)
+    confHeaders: [],
+    confFilteredRows: [],
+    confUpdatedAt: "",
+    confQuery: "",
+    confColumn: "all",
+    confTypeCol: "",
+    confTypeValue: "all",
+    confPage: 1,
+    confError: ""
   };
 
   var dom = {
@@ -3496,9 +3630,30 @@ window.SHEET_PN_SAMPLE_DATA = {
     tabPart1: document.getElementById("tabPart1"),
     tabPart2: document.getElementById("tabPart2"),
     tabPart3: document.getElementById("tabPart3"),
+    tabPart4: document.getElementById("tabPart4"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
     panelPart3: document.getElementById("panelPart3"),
+    panelPart4: document.getElementById("panelPart4"),
+    confSearchInput: document.getElementById("confSearchInput"),
+    confClearSearchBtn: document.getElementById("confClearSearchBtn"),
+    confColumnSelect: document.getElementById("confColumnSelect"),
+    confTypeFilterWrap: document.getElementById("confTypeFilterWrap"),
+    confTypeLabel: document.getElementById("confTypeLabel"),
+    confTypeSelect: document.getElementById("confTypeSelect"),
+    confResetFiltersWrap: document.getElementById("confResetFiltersWrap"),
+    confResetFiltersBtn: document.getElementById("confResetFiltersBtn"),
+    confNoticeBanner: document.getElementById("confNoticeBanner"),
+    confNoticeText: document.getElementById("confNoticeText"),
+    confNoticeActionBtn: document.getElementById("confNoticeActionBtn"),
+    confResultsCount: document.getElementById("confResultsCount"),
+    confUpdatedAt: document.getElementById("confUpdatedAt"),
+    confRefreshBtn: document.getElementById("confRefreshBtn"),
+    confResultsContainer: document.getElementById("confResultsContainer"),
+    confPaginationNav: document.getElementById("confPaginationNav"),
+    confPrevPageBtn: document.getElementById("confPrevPageBtn"),
+    confNextPageBtn: document.getElementById("confNextPageBtn"),
+    confPageInfo: document.getElementById("confPageInfo"),
     pnSearchInput: document.getElementById("pnSearchInput"),
     pnClearSearchBtn: document.getElementById("pnClearSearchBtn"),
     pnColumnSelect: document.getElementById("pnColumnSelect"),
@@ -3623,8 +3778,15 @@ window.SHEET_PN_SAMPLE_DATA = {
       });
     }
 
+    if (dom.tabPart4) {
+      dom.tabPart4.addEventListener("click", function () {
+        switchPart("part4");
+      });
+    }
+
     bindCreateTaskEvents();
     bindPart3Events();
+    bindPart4Events();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -3649,7 +3811,9 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
 
     dom.refreshBtn.addEventListener("click", function () {
-      if (state.activePart === "part3") {
+      if (state.activePart === "part4") {
+        loadConfData(true);
+      } else if (state.activePart === "part3") {
         loadPnData(true);
       } else if (state.activePart === "part2") {
         loadConfData(true);
@@ -3719,18 +3883,23 @@ window.SHEET_PN_SAMPLE_DATA = {
           clearSearch();
         } else if (dom.pnSearchInput && document.activeElement === dom.pnSearchInput && dom.pnSearchInput.value) {
           clearPnSearch();
+        } else if (dom.confSearchInput && document.activeElement === dom.confSearchInput && dom.confSearchInput.value) {
+          clearConfSearch();
         }
       } else if (
         e.key === "/" &&
-        (state.activePart === "part1" || state.activePart === "part3") &&
+        (state.activePart === "part1" || state.activePart === "part3" || state.activePart === "part4") &&
         document.activeElement !== dom.searchInput &&
         document.activeElement !== dom.pnSearchInput &&
+        document.activeElement !== dom.confSearchInput &&
         dom.detailModal.hidden &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
       ) {
         e.preventDefault();
-        if (state.activePart === "part3" && dom.pnSearchInput) {
+        if (state.activePart === "part4" && dom.confSearchInput) {
+          dom.confSearchInput.focus();
+        } else if (state.activePart === "part3" && dom.pnSearchInput) {
           dom.pnSearchInput.focus();
         } else {
           dom.searchInput.focus();
@@ -3744,6 +3913,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     var isPart1 = part === "part1";
     var isPart2 = part === "part2";
     var isPart3 = part === "part3";
+    var isPart4 = part === "part4";
 
     dom.tabPart1.classList.toggle("is-active", isPart1);
     dom.tabPart1.setAttribute("aria-selected", String(isPart1));
@@ -3753,17 +3923,26 @@ window.SHEET_PN_SAMPLE_DATA = {
       dom.tabPart3.classList.toggle("is-active", isPart3);
       dom.tabPart3.setAttribute("aria-selected", String(isPart3));
     }
+    if (dom.tabPart4) {
+      dom.tabPart4.classList.toggle("is-active", isPart4);
+      dom.tabPart4.setAttribute("aria-selected", String(isPart4));
+    }
 
     dom.panelPart1.hidden = !isPart1;
     dom.panelPart2.hidden = !isPart2;
     if (dom.panelPart3) {
       dom.panelPart3.hidden = !isPart3;
     }
+    if (dom.panelPart4) {
+      dom.panelPart4.hidden = !isPart4;
+    }
 
     if (isPart2) {
       ensurePart2DataLoaded();
     } else if (isPart3) {
       ensurePart3DataLoaded();
+    } else if (isPart4) {
+      ensurePart4DataLoaded();
     }
   }
 
@@ -4999,11 +5178,37 @@ window.SHEET_PN_SAMPLE_DATA = {
     return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2);
   }
 
-  var CACHE_KEY_CONF = "sheetsearch_conf_cache_v1";
+  var CACHE_KEY_CONF = "sheetsearch_conf_cache_v2";
+
+  function applyConfDataset(rawDataset) {
+    state.confLoading = false;
+    var norm = Engine.normalizeDataset(rawDataset);
+    var rows = Array.isArray(norm.rows) ? norm.rows : [];
+    var headers = Array.isArray(norm.headers) && norm.headers.length > 0
+      ? norm.headers
+      : (rows.length > 0 ? Object.keys(rows[0]).filter(function (k) { return k !== "_row"; }) : []);
+    state.confHeaders = headers;
+    state.confRows = rows;
+    state.confUpdatedAt = norm.updatedAt || "";
+    state.confLoaded = true;
+    state.confError = "";
+
+    if (state.acDropdownOpen) renderAcDropdown();
+    refreshPart2Helpers();
+    refreshPart3ConfHelpers();
+    refreshPart4ConfView();
+  }
 
   function loadConfData(forceRefresh) {
     if (state.confLoading) return Promise.resolve();
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return Promise.resolve();
+    state.confError = "";
+
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
+      if (ConfSampleData) {
+        applyConfDataset(ConfSampleData);
+      }
+      return Promise.resolve();
+    }
 
     if (!forceRefresh) {
       // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
@@ -5012,11 +5217,17 @@ window.SHEET_PN_SAMPLE_DATA = {
         if (rawCached) {
           var parsed = JSON.parse(rawCached);
           if (parsed && Date.now() - parsed.savedAt < 300000 && Array.isArray(parsed.rows)) {
+            var cachedHeaders = Array.isArray(parsed.headers) && parsed.headers.length > 0
+              ? parsed.headers
+              : (parsed.rows.length > 0 ? Object.keys(parsed.rows[0]).filter(function (k) { return k !== "_row"; }) : []);
+            state.confHeaders = cachedHeaders;
             state.confRows = parsed.rows;
+            state.confUpdatedAt = parsed.updatedAt || "";
             state.confLoaded = true;
             if (state.acDropdownOpen) renderAcDropdown();
             refreshPart2Helpers();
             refreshPart3ConfHelpers();
+            refreshPart4ConfView();
             return Promise.resolve();
           }
         }
@@ -5024,28 +5235,35 @@ window.SHEET_PN_SAMPLE_DATA = {
     }
 
     state.confLoading = true;
+    renderConfNotice();
+    if (state.activePart === "part4") renderConfSkeleton();
     if (state.acDropdownOpen) renderAcDropdown();
 
     return fetchTabByGid(state.confGid, Boolean(forceRefresh))
       .then(function (raw) {
-        state.confLoading = false;
-        if (!raw || raw.ok === false) return;
+        if (!raw || raw.ok === false) {
+          throw new Error((raw && raw.error) || "Không thể đọc tab DATA CONF.");
+        }
         var norm = Engine.normalizeDataset(raw);
-        state.confRows = norm.rows || [];
-        state.confLoaded = true;
         try {
           sessionStorage.setItem(
             CACHE_KEY_CONF,
-            JSON.stringify({ savedAt: Date.now(), rows: state.confRows })
+            JSON.stringify({
+              savedAt: Date.now(),
+              headers: norm.headers || [],
+              updatedAt: norm.updatedAt || "",
+              rows: norm.rows || []
+            })
           );
         } catch (_e) { }
-        if (state.acDropdownOpen) renderAcDropdown();
-        refreshPart2Helpers();
-        refreshPart3ConfHelpers();
+        applyConfDataset(norm);
+        if (forceRefresh) showToast("Đã làm mới dữ liệu DATA CONF");
       })
-      .catch(function () {
+      .catch(function (err) {
         state.confLoading = false;
+        state.confError = err && err.message ? err.message : "Lỗi tải tab DATA CONF.";
         if (state.acDropdownOpen) renderAcDropdown();
+        refreshPart4ConfView();
       });
   }
 
@@ -6372,6 +6590,443 @@ window.SHEET_PN_SAMPLE_DATA = {
     dom.pnPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
     dom.pnPrevPageBtn.disabled = pageData.page <= 1;
     dom.pnNextPageBtn.disabled = pageData.page >= pageData.totalPages;
+  }
+
+  /* =========================================================
+     PHẦN 4: TRA CỨU CẤU HÌNH TÀU BAY (DATA CONF)
+     Dùng trực tiếp state.confRows đã tải sẵn — không tải trùng.
+     ========================================================= */
+
+  var confDebounceTimer = null;
+
+  function bindPart4Events() {
+    if (!dom.confSearchInput) return;
+
+    dom.confSearchInput.addEventListener("input", function () {
+      var val = dom.confSearchInput.value;
+      dom.confClearSearchBtn.hidden = val.length === 0;
+      clearTimeout(confDebounceTimer);
+      confDebounceTimer = setTimeout(function () {
+        state.confQuery = val;
+        state.confPage = 1;
+        applyConfFilterAndRender();
+      }, 150);
+    });
+
+    dom.confClearSearchBtn.addEventListener("click", function () {
+      clearConfSearch();
+      dom.confSearchInput.focus();
+    });
+
+    dom.confColumnSelect.addEventListener("change", function () {
+      state.confColumn = dom.confColumnSelect.value;
+      state.confPage = 1;
+      applyConfFilterAndRender();
+    });
+
+    if (dom.confTypeSelect) {
+      dom.confTypeSelect.addEventListener("change", function () {
+        state.confTypeValue = dom.confTypeSelect.value || "all";
+        state.confPage = 1;
+        applyConfFilterAndRender();
+      });
+    }
+
+    if (dom.confResetFiltersBtn) {
+      dom.confResetFiltersBtn.addEventListener("click", function () {
+        resetAllConfFilters();
+      });
+    }
+
+    dom.confRefreshBtn.addEventListener("click", function () {
+      loadConfData(true);
+    });
+
+    dom.confPrevPageBtn.addEventListener("click", function () {
+      if (state.confPage > 1) {
+        state.confPage -= 1;
+        renderConfResults();
+        scrollToTopSmooth();
+      }
+    });
+
+    dom.confNextPageBtn.addEventListener("click", function () {
+      state.confPage += 1;
+      renderConfResults();
+      scrollToTopSmooth();
+    });
+  }
+
+  function clearConfSearch() {
+    dom.confSearchInput.value = "";
+    dom.confClearSearchBtn.hidden = true;
+    state.confQuery = "";
+    state.confPage = 1;
+    applyConfFilterAndRender();
+  }
+
+  function resetAllConfFilters() {
+    state.confQuery = "";
+    state.confColumn = "all";
+    state.confTypeValue = "all";
+    state.confPage = 1;
+    if (dom.confSearchInput) dom.confSearchInput.value = "";
+    if (dom.confClearSearchBtn) dom.confClearSearchBtn.hidden = true;
+    if (dom.confColumnSelect) dom.confColumnSelect.value = "all";
+    if (dom.confTypeSelect) dom.confTypeSelect.value = "all";
+    applyConfFilterAndRender();
+  }
+
+  function ensurePart4DataLoaded() {
+    if (!state.confLoaded && !state.confLoading) {
+      loadConfData(false);
+    } else if (state.confLoaded) {
+      refreshPart4ConfView();
+    } else {
+      renderConfNotice();
+      renderConfSkeleton();
+    }
+  }
+
+  function refreshPart4ConfView() {
+    if (!dom.confResultsContainer) return;
+    populateConfColumnOptions();
+    populateConfTypeFilter();
+    renderConfNotice();
+    applyConfFilterAndRender();
+  }
+
+  function getConfDisplayHeaders() {
+    var src = state.confHeaders;
+    if ((!Array.isArray(src) || src.length === 0) && state.confRows.length > 0) {
+      src = Object.keys(state.confRows[0]).filter(function (k) {
+        return k !== "_row";
+      });
+    }
+    return (src || []).filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+  }
+
+  function populateConfColumnOptions() {
+    if (!dom.confColumnSelect) return;
+    var visibleHeaders = getConfDisplayHeaders();
+    var prevCol = state.confColumn;
+    dom.confColumnSelect.innerHTML = "";
+
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
+    dom.confColumnSelect.appendChild(allOpt);
+
+    visibleHeaders.forEach(function (header) {
+      var opt = document.createElement("option");
+      opt.value = header;
+      opt.textContent = header;
+      dom.confColumnSelect.appendChild(opt);
+    });
+
+    if (prevCol === "all" || visibleHeaders.indexOf(prevCol) !== -1) {
+      dom.confColumnSelect.value = prevCol;
+    } else {
+      state.confColumn = "all";
+      dom.confColumnSelect.value = "all";
+    }
+  }
+
+  function detectConfTypeColumn(visibleHeaders) {
+    var priority = ["TYP AC", "TYP A/C", "TYPE A/C", "TYPE AC", "TYPE", "Loại tàu bay"];
+    for (var p = 0; p < priority.length; p++) {
+      var targetCompact = Engine.normalizeVietnamese(priority[p]).replace(/[^a-z0-9]/g, "");
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        if (Engine.normalizeVietnamese(visibleHeaders[i]).replace(/[^a-z0-9]/g, "") === targetCompact) {
+          return visibleHeaders[i];
+        }
+      }
+    }
+    return "";
+  }
+
+  function populateConfTypeFilter() {
+    if (!dom.confTypeFilterWrap || !dom.confTypeSelect) return;
+    var visibleHeaders = getConfDisplayHeaders();
+    var typeCol = detectConfTypeColumn(visibleHeaders);
+    state.confTypeCol = typeCol;
+
+    var seen = {};
+    var values = [];
+    if (typeCol) {
+      state.confRows.forEach(function (row) {
+        var v = String(row[typeCol] || "").trim();
+        if (v && !seen[v.toUpperCase()]) {
+          seen[v.toUpperCase()] = true;
+          values.push(v);
+        }
+      });
+    }
+
+    if (!typeCol || values.length === 0) {
+      state.confTypeCol = "";
+      state.confTypeValue = "all";
+      dom.confTypeFilterWrap.hidden = true;
+      return;
+    }
+
+    dom.confTypeFilterWrap.hidden = false;
+    if (dom.confTypeLabel) {
+      dom.confTypeLabel.textContent = "Lọc theo " + typeCol;
+    }
+    dom.confTypeSelect.innerHTML = "";
+
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả (" + typeCol + ")";
+    dom.confTypeSelect.appendChild(allOpt);
+
+    values.forEach(function (val) {
+      var opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      dom.confTypeSelect.appendChild(opt);
+    });
+
+    if (values.indexOf(state.confTypeValue) === -1) {
+      state.confTypeValue = "all";
+    }
+    dom.confTypeSelect.value = state.confTypeValue;
+  }
+
+  function applyConfFilterAndRender() {
+    var visibleHeaders = getConfDisplayHeaders();
+    var baseRows = state.confRows;
+
+    if (state.confTypeCol && state.confTypeValue !== "all") {
+      var normSel = Engine.normalizeVietnamese(state.confTypeValue);
+      baseRows = baseRows.filter(function (row) {
+        return Engine.normalizeVietnamese(row[state.confTypeCol]) === normSel;
+      });
+    }
+
+    state.confFilteredRows = Engine.filterRows(baseRows, visibleHeaders, state.confQuery, state.confColumn);
+
+    if (dom.confResetFiltersWrap) {
+      var hasAny =
+        Boolean(state.confQuery.trim()) ||
+        state.confColumn !== "all" ||
+        state.confTypeValue !== "all";
+      dom.confResetFiltersWrap.hidden = !hasAny;
+    }
+
+    renderConfResults();
+  }
+
+  function renderConfNotice() {
+    if (!dom.confNoticeBanner) return;
+    if (state.confError) {
+      dom.confNoticeBanner.hidden = false;
+      dom.confNoticeBanner.classList.add("is-error");
+      dom.confNoticeText.innerHTML = "";
+      var strong = document.createElement("strong");
+      strong.textContent = "Lỗi tải DATA CONF: ";
+      dom.confNoticeText.appendChild(strong);
+      dom.confNoticeText.appendChild(document.createTextNode(state.confError));
+      dom.confNoticeActionBtn.textContent = "Thử lại";
+      dom.confNoticeActionBtn.onclick = function () {
+        loadConfData(true);
+      };
+      return;
+    }
+    dom.confNoticeBanner.hidden = true;
+    dom.confNoticeBanner.classList.remove("is-error");
+  }
+
+  function renderConfSkeleton() {
+    if (!dom.confResultsContainer) return;
+    dom.confResultsContainer.setAttribute("aria-busy", "true");
+    dom.confResultsContainer.innerHTML = "";
+    var grid = document.createElement("div");
+    grid.className = "skeleton-grid";
+    for (var i = 0; i < 6; i++) {
+      var sk = document.createElement("div");
+      sk.className = "skeleton-card";
+      grid.appendChild(sk);
+    }
+    dom.confResultsContainer.appendChild(grid);
+  }
+
+  function isConfPrimaryAcHeader(h) {
+    var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return c === "ac" || c === "taubay" || c === "aircraft";
+  }
+
+  function isConfCompactHeader(h) {
+    var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return c === "ac" || c === "typeac" || c === "typac" || c === "msn" || c === "type";
+  }
+
+  function getConfMobileVisibleSet(visibleHeaders) {
+    var keep = {};
+    if (visibleHeaders.length <= 4) {
+      visibleHeaders.forEach(function (h) { keep[h] = true; });
+      return keep;
+    }
+
+    var picked = [];
+    function pickCompact(targetSet) {
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        var h = visibleHeaders[i];
+        var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+        if (!keep[h] && targetSet[c]) {
+          keep[h] = true;
+          picked.push(h);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    pickCompact({ ac: true, taubay: true, aircraft: true });
+    pickCompact({ typac: true, typeac: true, type: true });
+    pickCompact({ msn: true });
+    for (var i = 0; i < visibleHeaders.length && picked.length < 4; i++) {
+      if (!keep[visibleHeaders[i]]) {
+        keep[visibleHeaders[i]] = true;
+        picked.push(visibleHeaders[i]);
+      }
+    }
+    return keep;
+  }
+
+  function renderConfResults() {
+    if (!dom.confResultsContainer) return;
+    dom.confResultsContainer.setAttribute("aria-busy", "false");
+
+    if (state.confLoading && state.confRows.length === 0) {
+      renderConfSkeleton();
+      return;
+    }
+
+    var pageData = Engine.paginateRows(state.confFilteredRows, state.confPage, state.pageSize);
+    state.confPage = pageData.page;
+
+    dom.confResultsCount.textContent =
+      pageData.total === state.confRows.length
+        ? pageData.total + " tàu bay"
+        : pageData.total + " / " + state.confRows.length + " tàu bay";
+
+    dom.confUpdatedAt.textContent = state.confUpdatedAt
+      ? "• Đồng bộ " + new Date(state.confUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
+    dom.confResultsContainer.innerHTML = "";
+
+    if (pageData.total === 0) {
+      var box = document.createElement("div");
+      box.className = "state-box";
+      box.innerHTML =
+        '<div class="state-icon" aria-hidden="true">' +
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>' +
+        "</svg></div>";
+
+      var title = document.createElement("h2");
+      title.className = "state-title";
+      title.textContent = state.confQuery
+        ? 'Không tìm thấy tàu bay cho "' + state.confQuery + '"'
+        : "Chưa có dữ liệu DATA CONF phù hợp";
+      box.appendChild(title);
+
+      var desc = document.createElement("p");
+      desc.className = "state-desc";
+      desc.textContent = state.confError
+        ? state.confError
+        : "Thử nhập mã AC, MSN, TYP AC khác hoặc bấm Làm mới DATA CONF.";
+      box.appendChild(desc);
+
+      if (state.confQuery || state.confColumn !== "all" || state.confTypeValue !== "all") {
+        var resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-primary";
+        resetBtn.textContent = "Đặt lại bộ lọc";
+        resetBtn.addEventListener("click", function () {
+          resetAllConfFilters();
+          dom.confSearchInput.focus();
+        });
+        box.appendChild(resetBtn);
+      }
+
+      dom.confResultsContainer.appendChild(box);
+      dom.confPaginationNav.hidden = true;
+      return;
+    }
+
+    var visibleHeaders = getConfDisplayHeaders();
+    var mobileKeep = getConfMobileVisibleSet(visibleHeaders);
+
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    visibleHeaders.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (isConfCompactHeader(h)) {
+        th.className = "cell-compact";
+      }
+      if (!mobileKeep[h]) {
+        th.classList.add("hide-on-mobile");
+      }
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    pageData.items.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, visibleHeaders);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, visibleHeaders);
+        }
+      });
+
+      visibleHeaders.forEach(function (h) {
+        var td = document.createElement("td");
+        var cellText = row[h] || "—";
+        if (isConfPrimaryAcHeader(h)) {
+          td.className = "cell-compact cell-primary";
+        } else if (isConfCompactHeader(h)) {
+          td.className = "cell-compact";
+        }
+        appendHighlightedText(td, cellText, state.confQuery);
+        if (!mobileKeep[h]) {
+          td.classList.add("hide-on-mobile");
+        }
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.confResultsContainer.appendChild(wrap);
+
+    dom.confPaginationNav.hidden = pageData.totalPages <= 1;
+    dom.confPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
+    dom.confPrevPageBtn.disabled = pageData.page <= 1;
+    dom.confNextPageBtn.disabled = pageData.page >= pageData.totalPages;
   }
 
   init();

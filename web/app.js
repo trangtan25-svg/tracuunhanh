@@ -5,6 +5,7 @@
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
   var PnSampleData = window.SHEET_PN_SAMPLE_DATA;
+  var ConfSampleData = window.SHEET_CONF_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
@@ -66,7 +67,17 @@
     pnPage: 1,
     pnLoading: false,
     pnLoaded: false,
-    pnError: ""
+    pnError: "",
+    // Phần 4: Tra cứu DATA CONF (dùng chung dữ liệu đã tải sẵn ở confRows)
+    confHeaders: [],
+    confFilteredRows: [],
+    confUpdatedAt: "",
+    confQuery: "",
+    confColumn: "all",
+    confTypeCol: "",
+    confTypeValue: "all",
+    confPage: 1,
+    confError: ""
   };
 
   var dom = {
@@ -75,9 +86,30 @@
     tabPart1: document.getElementById("tabPart1"),
     tabPart2: document.getElementById("tabPart2"),
     tabPart3: document.getElementById("tabPart3"),
+    tabPart4: document.getElementById("tabPart4"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
     panelPart3: document.getElementById("panelPart3"),
+    panelPart4: document.getElementById("panelPart4"),
+    confSearchInput: document.getElementById("confSearchInput"),
+    confClearSearchBtn: document.getElementById("confClearSearchBtn"),
+    confColumnSelect: document.getElementById("confColumnSelect"),
+    confTypeFilterWrap: document.getElementById("confTypeFilterWrap"),
+    confTypeLabel: document.getElementById("confTypeLabel"),
+    confTypeSelect: document.getElementById("confTypeSelect"),
+    confResetFiltersWrap: document.getElementById("confResetFiltersWrap"),
+    confResetFiltersBtn: document.getElementById("confResetFiltersBtn"),
+    confNoticeBanner: document.getElementById("confNoticeBanner"),
+    confNoticeText: document.getElementById("confNoticeText"),
+    confNoticeActionBtn: document.getElementById("confNoticeActionBtn"),
+    confResultsCount: document.getElementById("confResultsCount"),
+    confUpdatedAt: document.getElementById("confUpdatedAt"),
+    confRefreshBtn: document.getElementById("confRefreshBtn"),
+    confResultsContainer: document.getElementById("confResultsContainer"),
+    confPaginationNav: document.getElementById("confPaginationNav"),
+    confPrevPageBtn: document.getElementById("confPrevPageBtn"),
+    confNextPageBtn: document.getElementById("confNextPageBtn"),
+    confPageInfo: document.getElementById("confPageInfo"),
     pnSearchInput: document.getElementById("pnSearchInput"),
     pnClearSearchBtn: document.getElementById("pnClearSearchBtn"),
     pnColumnSelect: document.getElementById("pnColumnSelect"),
@@ -202,8 +234,15 @@
       });
     }
 
+    if (dom.tabPart4) {
+      dom.tabPart4.addEventListener("click", function () {
+        switchPart("part4");
+      });
+    }
+
     bindCreateTaskEvents();
     bindPart3Events();
+    bindPart4Events();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -228,7 +267,9 @@
     });
 
     dom.refreshBtn.addEventListener("click", function () {
-      if (state.activePart === "part3") {
+      if (state.activePart === "part4") {
+        loadConfData(true);
+      } else if (state.activePart === "part3") {
         loadPnData(true);
       } else if (state.activePart === "part2") {
         loadConfData(true);
@@ -298,18 +339,23 @@
           clearSearch();
         } else if (dom.pnSearchInput && document.activeElement === dom.pnSearchInput && dom.pnSearchInput.value) {
           clearPnSearch();
+        } else if (dom.confSearchInput && document.activeElement === dom.confSearchInput && dom.confSearchInput.value) {
+          clearConfSearch();
         }
       } else if (
         e.key === "/" &&
-        (state.activePart === "part1" || state.activePart === "part3") &&
+        (state.activePart === "part1" || state.activePart === "part3" || state.activePart === "part4") &&
         document.activeElement !== dom.searchInput &&
         document.activeElement !== dom.pnSearchInput &&
+        document.activeElement !== dom.confSearchInput &&
         dom.detailModal.hidden &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
       ) {
         e.preventDefault();
-        if (state.activePart === "part3" && dom.pnSearchInput) {
+        if (state.activePart === "part4" && dom.confSearchInput) {
+          dom.confSearchInput.focus();
+        } else if (state.activePart === "part3" && dom.pnSearchInput) {
           dom.pnSearchInput.focus();
         } else {
           dom.searchInput.focus();
@@ -323,6 +369,7 @@
     var isPart1 = part === "part1";
     var isPart2 = part === "part2";
     var isPart3 = part === "part3";
+    var isPart4 = part === "part4";
 
     dom.tabPart1.classList.toggle("is-active", isPart1);
     dom.tabPart1.setAttribute("aria-selected", String(isPart1));
@@ -332,17 +379,26 @@
       dom.tabPart3.classList.toggle("is-active", isPart3);
       dom.tabPart3.setAttribute("aria-selected", String(isPart3));
     }
+    if (dom.tabPart4) {
+      dom.tabPart4.classList.toggle("is-active", isPart4);
+      dom.tabPart4.setAttribute("aria-selected", String(isPart4));
+    }
 
     dom.panelPart1.hidden = !isPart1;
     dom.panelPart2.hidden = !isPart2;
     if (dom.panelPart3) {
       dom.panelPart3.hidden = !isPart3;
     }
+    if (dom.panelPart4) {
+      dom.panelPart4.hidden = !isPart4;
+    }
 
     if (isPart2) {
       ensurePart2DataLoaded();
     } else if (isPart3) {
       ensurePart3DataLoaded();
+    } else if (isPart4) {
+      ensurePart4DataLoaded();
     }
   }
 
@@ -1578,11 +1634,37 @@
     return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2);
   }
 
-  var CACHE_KEY_CONF = "sheetsearch_conf_cache_v1";
+  var CACHE_KEY_CONF = "sheetsearch_conf_cache_v2";
+
+  function applyConfDataset(rawDataset) {
+    state.confLoading = false;
+    var norm = Engine.normalizeDataset(rawDataset);
+    var rows = Array.isArray(norm.rows) ? norm.rows : [];
+    var headers = Array.isArray(norm.headers) && norm.headers.length > 0
+      ? norm.headers
+      : (rows.length > 0 ? Object.keys(rows[0]).filter(function (k) { return k !== "_row"; }) : []);
+    state.confHeaders = headers;
+    state.confRows = rows;
+    state.confUpdatedAt = norm.updatedAt || "";
+    state.confLoaded = true;
+    state.confError = "";
+
+    if (state.acDropdownOpen) renderAcDropdown();
+    refreshPart2Helpers();
+    refreshPart3ConfHelpers();
+    refreshPart4ConfView();
+  }
 
   function loadConfData(forceRefresh) {
     if (state.confLoading) return Promise.resolve();
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return Promise.resolve();
+    state.confError = "";
+
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
+      if (ConfSampleData) {
+        applyConfDataset(ConfSampleData);
+      }
+      return Promise.resolve();
+    }
 
     if (!forceRefresh) {
       // Kiểm tra cache ngắn hạn (5 phút) để mở lại trang là có ngay danh sách tàu bay
@@ -1591,11 +1673,17 @@
         if (rawCached) {
           var parsed = JSON.parse(rawCached);
           if (parsed && Date.now() - parsed.savedAt < 300000 && Array.isArray(parsed.rows)) {
+            var cachedHeaders = Array.isArray(parsed.headers) && parsed.headers.length > 0
+              ? parsed.headers
+              : (parsed.rows.length > 0 ? Object.keys(parsed.rows[0]).filter(function (k) { return k !== "_row"; }) : []);
+            state.confHeaders = cachedHeaders;
             state.confRows = parsed.rows;
+            state.confUpdatedAt = parsed.updatedAt || "";
             state.confLoaded = true;
             if (state.acDropdownOpen) renderAcDropdown();
             refreshPart2Helpers();
             refreshPart3ConfHelpers();
+            refreshPart4ConfView();
             return Promise.resolve();
           }
         }
@@ -1603,28 +1691,35 @@
     }
 
     state.confLoading = true;
+    renderConfNotice();
+    if (state.activePart === "part4") renderConfSkeleton();
     if (state.acDropdownOpen) renderAcDropdown();
 
     return fetchTabByGid(state.confGid, Boolean(forceRefresh))
       .then(function (raw) {
-        state.confLoading = false;
-        if (!raw || raw.ok === false) return;
+        if (!raw || raw.ok === false) {
+          throw new Error((raw && raw.error) || "Không thể đọc tab DATA CONF.");
+        }
         var norm = Engine.normalizeDataset(raw);
-        state.confRows = norm.rows || [];
-        state.confLoaded = true;
         try {
           sessionStorage.setItem(
             CACHE_KEY_CONF,
-            JSON.stringify({ savedAt: Date.now(), rows: state.confRows })
+            JSON.stringify({
+              savedAt: Date.now(),
+              headers: norm.headers || [],
+              updatedAt: norm.updatedAt || "",
+              rows: norm.rows || []
+            })
           );
         } catch (_e) { }
-        if (state.acDropdownOpen) renderAcDropdown();
-        refreshPart2Helpers();
-        refreshPart3ConfHelpers();
+        applyConfDataset(norm);
+        if (forceRefresh) showToast("Đã làm mới dữ liệu DATA CONF");
       })
-      .catch(function () {
+      .catch(function (err) {
         state.confLoading = false;
+        state.confError = err && err.message ? err.message : "Lỗi tải tab DATA CONF.";
         if (state.acDropdownOpen) renderAcDropdown();
+        refreshPart4ConfView();
       });
   }
 
@@ -2951,6 +3046,443 @@
     dom.pnPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
     dom.pnPrevPageBtn.disabled = pageData.page <= 1;
     dom.pnNextPageBtn.disabled = pageData.page >= pageData.totalPages;
+  }
+
+  /* =========================================================
+     PHẦN 4: TRA CỨU CẤU HÌNH TÀU BAY (DATA CONF)
+     Dùng trực tiếp state.confRows đã tải sẵn — không tải trùng.
+     ========================================================= */
+
+  var confDebounceTimer = null;
+
+  function bindPart4Events() {
+    if (!dom.confSearchInput) return;
+
+    dom.confSearchInput.addEventListener("input", function () {
+      var val = dom.confSearchInput.value;
+      dom.confClearSearchBtn.hidden = val.length === 0;
+      clearTimeout(confDebounceTimer);
+      confDebounceTimer = setTimeout(function () {
+        state.confQuery = val;
+        state.confPage = 1;
+        applyConfFilterAndRender();
+      }, 150);
+    });
+
+    dom.confClearSearchBtn.addEventListener("click", function () {
+      clearConfSearch();
+      dom.confSearchInput.focus();
+    });
+
+    dom.confColumnSelect.addEventListener("change", function () {
+      state.confColumn = dom.confColumnSelect.value;
+      state.confPage = 1;
+      applyConfFilterAndRender();
+    });
+
+    if (dom.confTypeSelect) {
+      dom.confTypeSelect.addEventListener("change", function () {
+        state.confTypeValue = dom.confTypeSelect.value || "all";
+        state.confPage = 1;
+        applyConfFilterAndRender();
+      });
+    }
+
+    if (dom.confResetFiltersBtn) {
+      dom.confResetFiltersBtn.addEventListener("click", function () {
+        resetAllConfFilters();
+      });
+    }
+
+    dom.confRefreshBtn.addEventListener("click", function () {
+      loadConfData(true);
+    });
+
+    dom.confPrevPageBtn.addEventListener("click", function () {
+      if (state.confPage > 1) {
+        state.confPage -= 1;
+        renderConfResults();
+        scrollToTopSmooth();
+      }
+    });
+
+    dom.confNextPageBtn.addEventListener("click", function () {
+      state.confPage += 1;
+      renderConfResults();
+      scrollToTopSmooth();
+    });
+  }
+
+  function clearConfSearch() {
+    dom.confSearchInput.value = "";
+    dom.confClearSearchBtn.hidden = true;
+    state.confQuery = "";
+    state.confPage = 1;
+    applyConfFilterAndRender();
+  }
+
+  function resetAllConfFilters() {
+    state.confQuery = "";
+    state.confColumn = "all";
+    state.confTypeValue = "all";
+    state.confPage = 1;
+    if (dom.confSearchInput) dom.confSearchInput.value = "";
+    if (dom.confClearSearchBtn) dom.confClearSearchBtn.hidden = true;
+    if (dom.confColumnSelect) dom.confColumnSelect.value = "all";
+    if (dom.confTypeSelect) dom.confTypeSelect.value = "all";
+    applyConfFilterAndRender();
+  }
+
+  function ensurePart4DataLoaded() {
+    if (!state.confLoaded && !state.confLoading) {
+      loadConfData(false);
+    } else if (state.confLoaded) {
+      refreshPart4ConfView();
+    } else {
+      renderConfNotice();
+      renderConfSkeleton();
+    }
+  }
+
+  function refreshPart4ConfView() {
+    if (!dom.confResultsContainer) return;
+    populateConfColumnOptions();
+    populateConfTypeFilter();
+    renderConfNotice();
+    applyConfFilterAndRender();
+  }
+
+  function getConfDisplayHeaders() {
+    var src = state.confHeaders;
+    if ((!Array.isArray(src) || src.length === 0) && state.confRows.length > 0) {
+      src = Object.keys(state.confRows[0]).filter(function (k) {
+        return k !== "_row";
+      });
+    }
+    return (src || []).filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+  }
+
+  function populateConfColumnOptions() {
+    if (!dom.confColumnSelect) return;
+    var visibleHeaders = getConfDisplayHeaders();
+    var prevCol = state.confColumn;
+    dom.confColumnSelect.innerHTML = "";
+
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
+    dom.confColumnSelect.appendChild(allOpt);
+
+    visibleHeaders.forEach(function (header) {
+      var opt = document.createElement("option");
+      opt.value = header;
+      opt.textContent = header;
+      dom.confColumnSelect.appendChild(opt);
+    });
+
+    if (prevCol === "all" || visibleHeaders.indexOf(prevCol) !== -1) {
+      dom.confColumnSelect.value = prevCol;
+    } else {
+      state.confColumn = "all";
+      dom.confColumnSelect.value = "all";
+    }
+  }
+
+  function detectConfTypeColumn(visibleHeaders) {
+    var priority = ["TYP AC", "TYP A/C", "TYPE A/C", "TYPE AC", "TYPE", "Loại tàu bay"];
+    for (var p = 0; p < priority.length; p++) {
+      var targetCompact = Engine.normalizeVietnamese(priority[p]).replace(/[^a-z0-9]/g, "");
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        if (Engine.normalizeVietnamese(visibleHeaders[i]).replace(/[^a-z0-9]/g, "") === targetCompact) {
+          return visibleHeaders[i];
+        }
+      }
+    }
+    return "";
+  }
+
+  function populateConfTypeFilter() {
+    if (!dom.confTypeFilterWrap || !dom.confTypeSelect) return;
+    var visibleHeaders = getConfDisplayHeaders();
+    var typeCol = detectConfTypeColumn(visibleHeaders);
+    state.confTypeCol = typeCol;
+
+    var seen = {};
+    var values = [];
+    if (typeCol) {
+      state.confRows.forEach(function (row) {
+        var v = String(row[typeCol] || "").trim();
+        if (v && !seen[v.toUpperCase()]) {
+          seen[v.toUpperCase()] = true;
+          values.push(v);
+        }
+      });
+    }
+
+    if (!typeCol || values.length === 0) {
+      state.confTypeCol = "";
+      state.confTypeValue = "all";
+      dom.confTypeFilterWrap.hidden = true;
+      return;
+    }
+
+    dom.confTypeFilterWrap.hidden = false;
+    if (dom.confTypeLabel) {
+      dom.confTypeLabel.textContent = "Lọc theo " + typeCol;
+    }
+    dom.confTypeSelect.innerHTML = "";
+
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả (" + typeCol + ")";
+    dom.confTypeSelect.appendChild(allOpt);
+
+    values.forEach(function (val) {
+      var opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      dom.confTypeSelect.appendChild(opt);
+    });
+
+    if (values.indexOf(state.confTypeValue) === -1) {
+      state.confTypeValue = "all";
+    }
+    dom.confTypeSelect.value = state.confTypeValue;
+  }
+
+  function applyConfFilterAndRender() {
+    var visibleHeaders = getConfDisplayHeaders();
+    var baseRows = state.confRows;
+
+    if (state.confTypeCol && state.confTypeValue !== "all") {
+      var normSel = Engine.normalizeVietnamese(state.confTypeValue);
+      baseRows = baseRows.filter(function (row) {
+        return Engine.normalizeVietnamese(row[state.confTypeCol]) === normSel;
+      });
+    }
+
+    state.confFilteredRows = Engine.filterRows(baseRows, visibleHeaders, state.confQuery, state.confColumn);
+
+    if (dom.confResetFiltersWrap) {
+      var hasAny =
+        Boolean(state.confQuery.trim()) ||
+        state.confColumn !== "all" ||
+        state.confTypeValue !== "all";
+      dom.confResetFiltersWrap.hidden = !hasAny;
+    }
+
+    renderConfResults();
+  }
+
+  function renderConfNotice() {
+    if (!dom.confNoticeBanner) return;
+    if (state.confError) {
+      dom.confNoticeBanner.hidden = false;
+      dom.confNoticeBanner.classList.add("is-error");
+      dom.confNoticeText.innerHTML = "";
+      var strong = document.createElement("strong");
+      strong.textContent = "Lỗi tải DATA CONF: ";
+      dom.confNoticeText.appendChild(strong);
+      dom.confNoticeText.appendChild(document.createTextNode(state.confError));
+      dom.confNoticeActionBtn.textContent = "Thử lại";
+      dom.confNoticeActionBtn.onclick = function () {
+        loadConfData(true);
+      };
+      return;
+    }
+    dom.confNoticeBanner.hidden = true;
+    dom.confNoticeBanner.classList.remove("is-error");
+  }
+
+  function renderConfSkeleton() {
+    if (!dom.confResultsContainer) return;
+    dom.confResultsContainer.setAttribute("aria-busy", "true");
+    dom.confResultsContainer.innerHTML = "";
+    var grid = document.createElement("div");
+    grid.className = "skeleton-grid";
+    for (var i = 0; i < 6; i++) {
+      var sk = document.createElement("div");
+      sk.className = "skeleton-card";
+      grid.appendChild(sk);
+    }
+    dom.confResultsContainer.appendChild(grid);
+  }
+
+  function isConfPrimaryAcHeader(h) {
+    var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return c === "ac" || c === "taubay" || c === "aircraft";
+  }
+
+  function isConfCompactHeader(h) {
+    var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return c === "ac" || c === "typeac" || c === "typac" || c === "msn" || c === "type";
+  }
+
+  function getConfMobileVisibleSet(visibleHeaders) {
+    var keep = {};
+    if (visibleHeaders.length <= 4) {
+      visibleHeaders.forEach(function (h) { keep[h] = true; });
+      return keep;
+    }
+
+    var picked = [];
+    function pickCompact(targetSet) {
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        var h = visibleHeaders[i];
+        var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+        if (!keep[h] && targetSet[c]) {
+          keep[h] = true;
+          picked.push(h);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    pickCompact({ ac: true, taubay: true, aircraft: true });
+    pickCompact({ typac: true, typeac: true, type: true });
+    pickCompact({ msn: true });
+    for (var i = 0; i < visibleHeaders.length && picked.length < 4; i++) {
+      if (!keep[visibleHeaders[i]]) {
+        keep[visibleHeaders[i]] = true;
+        picked.push(visibleHeaders[i]);
+      }
+    }
+    return keep;
+  }
+
+  function renderConfResults() {
+    if (!dom.confResultsContainer) return;
+    dom.confResultsContainer.setAttribute("aria-busy", "false");
+
+    if (state.confLoading && state.confRows.length === 0) {
+      renderConfSkeleton();
+      return;
+    }
+
+    var pageData = Engine.paginateRows(state.confFilteredRows, state.confPage, state.pageSize);
+    state.confPage = pageData.page;
+
+    dom.confResultsCount.textContent =
+      pageData.total === state.confRows.length
+        ? pageData.total + " tàu bay"
+        : pageData.total + " / " + state.confRows.length + " tàu bay";
+
+    dom.confUpdatedAt.textContent = state.confUpdatedAt
+      ? "• Đồng bộ " + new Date(state.confUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
+    dom.confResultsContainer.innerHTML = "";
+
+    if (pageData.total === 0) {
+      var box = document.createElement("div");
+      box.className = "state-box";
+      box.innerHTML =
+        '<div class="state-icon" aria-hidden="true">' +
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>' +
+        "</svg></div>";
+
+      var title = document.createElement("h2");
+      title.className = "state-title";
+      title.textContent = state.confQuery
+        ? 'Không tìm thấy tàu bay cho "' + state.confQuery + '"'
+        : "Chưa có dữ liệu DATA CONF phù hợp";
+      box.appendChild(title);
+
+      var desc = document.createElement("p");
+      desc.className = "state-desc";
+      desc.textContent = state.confError
+        ? state.confError
+        : "Thử nhập mã AC, MSN, TYP AC khác hoặc bấm Làm mới DATA CONF.";
+      box.appendChild(desc);
+
+      if (state.confQuery || state.confColumn !== "all" || state.confTypeValue !== "all") {
+        var resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-primary";
+        resetBtn.textContent = "Đặt lại bộ lọc";
+        resetBtn.addEventListener("click", function () {
+          resetAllConfFilters();
+          dom.confSearchInput.focus();
+        });
+        box.appendChild(resetBtn);
+      }
+
+      dom.confResultsContainer.appendChild(box);
+      dom.confPaginationNav.hidden = true;
+      return;
+    }
+
+    var visibleHeaders = getConfDisplayHeaders();
+    var mobileKeep = getConfMobileVisibleSet(visibleHeaders);
+
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    visibleHeaders.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (isConfCompactHeader(h)) {
+        th.className = "cell-compact";
+      }
+      if (!mobileKeep[h]) {
+        th.classList.add("hide-on-mobile");
+      }
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    pageData.items.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, visibleHeaders);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, visibleHeaders);
+        }
+      });
+
+      visibleHeaders.forEach(function (h) {
+        var td = document.createElement("td");
+        var cellText = row[h] || "—";
+        if (isConfPrimaryAcHeader(h)) {
+          td.className = "cell-compact cell-primary";
+        } else if (isConfCompactHeader(h)) {
+          td.className = "cell-compact";
+        }
+        appendHighlightedText(td, cellText, state.confQuery);
+        if (!mobileKeep[h]) {
+          td.classList.add("hide-on-mobile");
+        }
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.confResultsContainer.appendChild(wrap);
+
+    dom.confPaginationNav.hidden = pageData.totalPages <= 1;
+    dom.confPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
+    dom.confPrevPageBtn.disabled = pageData.page <= 1;
+    dom.confNextPageBtn.disabled = pageData.page >= pageData.totalPages;
   }
 
   init();

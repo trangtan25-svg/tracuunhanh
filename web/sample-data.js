@@ -45,6 +45,40 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 };
 
 /**
+ * Dữ liệu mẫu dự phòng cho Phần 4 (DATA CONF) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_CONF_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "DATA CONF",
+  headers: ["ID", "A/C", "TYPE A/C", "MSN", "IFE", "FAK", "EEL", "SEAT COVER"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "A/C": "A874",
+      "TYPE A/C": "B787-10",
+      "MSN": "60290",
+      "IFE": "EX3",
+      "FAK": "TYPE A",
+      "EEL": "EMPOWER",
+      "SEAT COVER": "BLUE LEATHER"
+    },
+    {
+      _row: 3,
+      "ID": "2",
+      "A/C": "A897",
+      "TYPE A/C": "A350-B",
+      "MSN": "197",
+      "IFE": "RAVE",
+      "FAK": "TYPE B",
+      "EEL": "EMPOWER",
+      "SEAT COVER": "FABRIC VNA"
+    }
+  ]
+};
+
+/**
  * Dữ liệu mẫu dự phòng cho Phần 3 (search pn) khi mở trực tiếp file HTML offline.
  */
 window.SHEET_PN_SAMPLE_DATA = {
