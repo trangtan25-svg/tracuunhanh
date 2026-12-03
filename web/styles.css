@@ -1635,6 +1635,16 @@ mark.search-mark {
 
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
+  .nav-tabs {
+    gap: 4px;
+  }
+
+  .nav-tab {
+    padding: 8px 10px;
+    font-size: 0.84375rem;
+    gap: 6px;
+  }
+
   .hide-on-mobile {
     display: none;
   }

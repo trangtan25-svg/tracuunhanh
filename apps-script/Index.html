@@ -1646,6 +1646,16 @@ mark.search-mark {
 
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
+  .nav-tabs {
+    gap: 4px;
+  }
+
+  .nav-tab {
+    padding: 8px 10px;
+    font-size: 0.84375rem;
+    gap: 6px;
+  }
+
   .hide-on-mobile {
     display: none;
   }
@@ -1809,6 +1819,16 @@ mark.search-mark {
               <path d="M5 12h14" />
             </svg>
             <span>Phần 2: Tạo Task</span>
+          </button>
+          <button type="button" class="nav-tab" id="tabPart3" role="tab" aria-selected="false"
+            aria-controls="panelPart3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+            <span>Phần 3: Tra cứu PN</span>
           </button>
         </div>
       </div>
@@ -2093,6 +2113,78 @@ mark.search-mark {
         <div id="ctListContainer" aria-busy="false"></div>
       </div>
     </section>
+
+    <!-- PART 3: TRA CỨU PN (DATA PN) -->
+    <div id="panelPart3" role="tabpanel" aria-labelledby="tabPart3" hidden>
+      <section class="search-section" aria-label="Thanh tìm kiếm tra cứu Part Number">
+        <div class="container">
+          <div class="search-panel">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <label for="pnSearchInput" class="sr-only">Nhập mã PN, tên vật tư, tàu bay hoặc ghi chú</label>
+                <input type="search" id="pnSearchInput" class="search-input"
+                  placeholder="Nhập mã P/N, ALT P/N, tên vật tư, dòng tàu bay, tài liệu..." autocomplete="off"
+                  enterkeyhint="search" />
+                <button type="button" class="clear-search-btn" id="pnClearSearchBtn" aria-label="Xóa từ khóa PN" hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              </div>
+
+              <div class="search-controls">
+                <label for="pnColumnSelect" class="sr-only">Chọn cột tìm kiếm PN</label>
+                <select id="pnColumnSelect" class="column-select" aria-label="Tìm theo cột DATA PN">
+                  <option value="all">Tất cả các cột</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filters-stack">
+              <div class="chips-row" id="pnFilterChipsRow" aria-label="Lọc nhanh DATA PN" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main class="main-content">
+        <div class="container">
+          <div class="notice-banner" id="pnNoticeBanner" hidden>
+            <div class="notice-banner-text" id="pnNoticeText"></div>
+            <button type="button" class="btn btn-secondary" id="pnNoticeActionBtn"></button>
+          </div>
+
+          <div class="results-toolbar">
+            <div class="results-meta" aria-live="polite">
+              <span class="results-count" id="pnResultsCount">0 kết quả</span>
+              <span id="pnUpdatedAt"></span>
+            </div>
+            <div class="inline-actions">
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem chi tiết &amp; sao chép P/N</span>
+              <button type="button" class="btn btn-secondary" id="pnRefreshBtn">Làm mới PN</button>
+            </div>
+          </div>
+
+          <div id="pnResultsContainer" aria-busy="false"></div>
+
+          <nav class="pagination" id="pnPaginationNav" aria-label="Phân trang DATA PN" hidden>
+            <button type="button" class="btn btn-secondary" id="pnPrevPageBtn">Trước</button>
+            <span class="page-info" id="pnPageInfo">Trang 1 / 1</span>
+            <button type="button" class="btn btn-secondary" id="pnNextPageBtn">Sau</button>
+          </nav>
+        </div>
+      </main>
+    </div>
   </div>
 
   <!-- Record Detail Modal / Drawer -->
@@ -2160,6 +2252,8 @@ window.SHEET_SEARCH_CONFIG = {
   DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
   DATA_CONF_GID: "2097957767",    // DATA CONF (tra dòng tàu bay cho AC)
   CREAT_TASK_GID: "1750926827",   // creat task
+  DATA_PN_TAB: "DATA PN",         // Tên tab tra cứu Part Number
+  DATA_PN_GID: "",                // Tự động nhận diện từ availableTabs (hoặc điền tay GID nếu muốn)
   APP_TITLE: "DATA TASK SEARCH",
   APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
@@ -2210,6 +2304,38 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       "CONTENT": "RPL  BUCKLE HALF ASY",
       "TASK": "DMC-B787-A-25-25-01-54D-520/720A-A",
       "CAT": "CAB-LV2"
+    }
+  ]
+};
+
+/**
+ * Dữ liệu mẫu dự phòng cho Phần 3 (DATA PN) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_PN_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "DATA PN",
+  headers: ["ID", "A/C", "DESCRIPTION", "P/N", "ALT P/N", "TÀI LIỆU", "GHI CHÚ"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "A/C": "A350",
+      "DESCRIPTION": "Cabin Attendant Seat Belt",
+      "P/N": "502985-401-2351",
+      "ALT P/N": "502985-403-2351",
+      "TÀI LIỆU": "CMM 25-22-01",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
+    },
+    {
+      _row: 3,
+      "ID": "2",
+      "A/C": "B787",
+      "DESCRIPTION": "Buckle Half Assembly Pax Seat",
+      "P/N": "801417-01-01",
+      "ALT P/N": "—",
+      "TÀI LIỆU": "DMC-B787-A-25-25-01",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
     }
   ]
 };
@@ -3098,9 +3224,11 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   var Engine = window.SheetSearchEngine;
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
+  var PnSampleData = window.SHEET_PN_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
+  var CACHE_KEY_PN = "sheetsearch_pn_cache_v1";
 
   var state = {
     activePart: "part1",
@@ -3108,6 +3236,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     defaultGid: Config.DEFAULT_GID || "146305735",
     confGid: Config.DATA_CONF_GID || "2097957767",
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
+    pnTabTarget: Config.DATA_PN_TAB || "DATA PN",
+    pnGid: Config.DATA_PN_GID || "",
     mode: "demo",
     sheetTitle: "",
     tabName: "",
@@ -3139,7 +3269,21 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     ctAcFilter: "all",
     woManualEdited: false,
     replyManualEdited: false,
-    replyDetailManualEdited: false
+    replyDetailManualEdited: false,
+    // Phần 3: Tra cứu PN (DATA PN)
+    pnTabName: "",
+    pnHeaders: [],
+    pnRows: [],
+    pnFilteredRows: [],
+    pnUpdatedAt: "",
+    pnQuery: "",
+    pnColumn: "all",
+    pnFilterCol: "",
+    pnFilterValue: "all",
+    pnPage: 1,
+    pnLoading: false,
+    pnLoaded: false,
+    pnError: ""
   };
 
   var dom = {
@@ -3147,8 +3291,25 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     appSubtitle: document.getElementById("appSubtitle"),
     tabPart1: document.getElementById("tabPart1"),
     tabPart2: document.getElementById("tabPart2"),
+    tabPart3: document.getElementById("tabPart3"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
+    panelPart3: document.getElementById("panelPart3"),
+    pnSearchInput: document.getElementById("pnSearchInput"),
+    pnClearSearchBtn: document.getElementById("pnClearSearchBtn"),
+    pnColumnSelect: document.getElementById("pnColumnSelect"),
+    pnFilterChipsRow: document.getElementById("pnFilterChipsRow"),
+    pnNoticeBanner: document.getElementById("pnNoticeBanner"),
+    pnNoticeText: document.getElementById("pnNoticeText"),
+    pnNoticeActionBtn: document.getElementById("pnNoticeActionBtn"),
+    pnResultsCount: document.getElementById("pnResultsCount"),
+    pnUpdatedAt: document.getElementById("pnUpdatedAt"),
+    pnRefreshBtn: document.getElementById("pnRefreshBtn"),
+    pnResultsContainer: document.getElementById("pnResultsContainer"),
+    pnPaginationNav: document.getElementById("pnPaginationNav"),
+    pnPrevPageBtn: document.getElementById("pnPrevPageBtn"),
+    pnNextPageBtn: document.getElementById("pnNextPageBtn"),
+    pnPageInfo: document.getElementById("pnPageInfo"),
     ctNoticeBanner: document.getElementById("ctNoticeBanner"),
     ctNoticeText: document.getElementById("ctNoticeText"),
     createTaskForm: document.getElementById("createTaskForm"),
@@ -3245,7 +3406,14 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       switchPart("part2");
     });
 
+    if (dom.tabPart3) {
+      dom.tabPart3.addEventListener("click", function () {
+        switchPart("part3");
+      });
+    }
+
     bindCreateTaskEvents();
+    bindPart3Events();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -3270,7 +3438,14 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
 
     dom.refreshBtn.addEventListener("click", function () {
-      loadData(true);
+      if (state.activePart === "part3") {
+        loadPnData(true);
+      } else if (state.activePart === "part2") {
+        loadConfData();
+        loadCreatTaskData(true);
+      } else {
+        loadData(true);
+      }
     });
 
     dom.prevPageBtn.addEventListener("click", function () {
@@ -3331,17 +3506,24 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
         if (document.activeElement === dom.searchInput && dom.searchInput.value) {
           clearSearch();
+        } else if (dom.pnSearchInput && document.activeElement === dom.pnSearchInput && dom.pnSearchInput.value) {
+          clearPnSearch();
         }
       } else if (
         e.key === "/" &&
-        state.activePart === "part1" &&
+        (state.activePart === "part1" || state.activePart === "part3") &&
         document.activeElement !== dom.searchInput &&
+        document.activeElement !== dom.pnSearchInput &&
         dom.detailModal.hidden &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
       ) {
         e.preventDefault();
-        dom.searchInput.focus();
+        if (state.activePart === "part3" && dom.pnSearchInput) {
+          dom.pnSearchInput.focus();
+        } else {
+          dom.searchInput.focus();
+        }
       }
     });
   }
@@ -3349,15 +3531,28 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   function switchPart(part) {
     state.activePart = part;
     var isPart1 = part === "part1";
+    var isPart2 = part === "part2";
+    var isPart3 = part === "part3";
+
     dom.tabPart1.classList.toggle("is-active", isPart1);
     dom.tabPart1.setAttribute("aria-selected", String(isPart1));
-    dom.tabPart2.classList.toggle("is-active", !isPart1);
-    dom.tabPart2.setAttribute("aria-selected", String(!isPart1));
-    dom.panelPart1.hidden = !isPart1;
-    dom.panelPart2.hidden = isPart1;
+    dom.tabPart2.classList.toggle("is-active", isPart2);
+    dom.tabPart2.setAttribute("aria-selected", String(isPart2));
+    if (dom.tabPart3) {
+      dom.tabPart3.classList.toggle("is-active", isPart3);
+      dom.tabPart3.setAttribute("aria-selected", String(isPart3));
+    }
 
-    if (!isPart1) {
+    dom.panelPart1.hidden = !isPart1;
+    dom.panelPart2.hidden = !isPart2;
+    if (dom.panelPart3) {
+      dom.panelPart3.hidden = !isPart3;
+    }
+
+    if (isPart2) {
       ensurePart2DataLoaded();
+    } else if (isPart3) {
+      ensurePart3DataLoaded();
     }
   }
 
@@ -3370,6 +3565,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         localStorage.removeItem(STORAGE_KEY_URL);
       }
       sessionStorage.removeItem(CACHE_KEY_DATA);
+      sessionStorage.removeItem(CACHE_KEY_PN);
     } catch (_e) { }
   }
 
@@ -3607,11 +3803,17 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     applyFilterAndRender();
     refreshPart2Helpers();
 
-    // Tải ngầm DATA CONF & creat task ngay khi web vừa mở để phần Tạo Task mở ra là có gợi ý tức thì
+    // Tự động nhận diện GID của tab DATA PN từ availableTabs nếu có
+    if (Array.isArray(rawDataset && rawDataset.availableTabs)) {
+      detectPnTabFromAvailableTabs(rawDataset.availableTabs);
+    }
+
+    // Tải ngầm DATA CONF, creat task & DATA PN ngay khi web vừa mở để chuyển tab là dùng ngay
     if (mode === "live") {
       setTimeout(function () {
         if (!state.confLoaded && !state.confLoading) loadConfData();
         if (!state.ctLoaded && !state.ctLoading) loadCreatTaskData(false);
+        if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
       }, 60);
     }
   }
@@ -3980,9 +4182,21 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
   function openDetailModal(row, headersOverride) {
     lastFocusedEl = document.activeElement;
-    dom.detailModalTitle.textContent =
-      (row["CONTENT"] || row["Nội dụng WO"] || row["TASK"] || "Chi tiết") +
-      ((row["A/C"] || row["AC"]) ? " — " + (row["A/C"] || row["AC"]) : "");
+    var titleMain =
+      row["CONTENT"] ||
+      row["Nội dụng WO"] ||
+      row["Nội dung WO"] ||
+      row["DESCRIPTION"] ||
+      row["DESC"] ||
+      row["TÊN"] ||
+      row["NAME"] ||
+      row["P/N"] ||
+      row["PN"] ||
+      row["PART NUMBER"] ||
+      row["TASK"] ||
+      "Chi tiết";
+    var titleAc = row["A/C"] || row["AC"] || "";
+    dom.detailModalTitle.textContent = titleMain + (titleAc && titleAc !== titleMain ? " — " + titleAc : "");
 
     dom.detailModalBody.innerHTML = "";
     var dl = document.createElement("dl");
@@ -4017,7 +4231,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       }
 
       var dd = document.createElement("dd");
-      dd.className = "detail-value" + (col === "TASK" ? " cell-mono" : "");
+      var isMonoField = col === "TASK" || /\b(p\/?n|part|ipc|cmm|amm|dmc)\b/i.test(col);
+      dd.className = "detail-value" + (isMonoField ? " cell-mono" : "");
 
       if (/^https?:\/\/\S+$/i.test(val)) {
         var a = document.createElement("a");
@@ -4456,26 +4671,23 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
   }
 
-  function fetchTabByGid(gid, forceRefresh) {
+  function fetchTabByGid(gid, forceRefresh, tabName) {
     if (window.google && window.google.script && window.google.script.run) {
       return new Promise(function (resolve, reject) {
         window.google.script.run
           .withSuccessHandler(resolve)
           .withFailureHandler(reject)
-          .getSheetDataForClient(Boolean(forceRefresh), "", gid);
+          .getSheetDataForClient(Boolean(forceRefresh), tabName || "", gid || "");
       });
     }
 
     var base = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
     var sep = base.indexOf("?") === -1 ? "?" : "&";
-    var url =
-      base +
-      sep +
-      "action=all&gid=" +
-      encodeURIComponent(gid) +
-      (forceRefresh ? "&refresh=1" : "") +
-      "&_t=" +
-      Date.now();
+    var url = base + sep + "action=all";
+    if (gid) url += "&gid=" + encodeURIComponent(gid);
+    if (tabName) url += "&tab=" + encodeURIComponent(tabName);
+    if (forceRefresh) url += "&refresh=1";
+    url += "&_t=" + Date.now();
 
     return fetch(url, { method: "GET", redirect: "follow" }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -5096,6 +5308,565 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
   function headRowAppend(tr, th) {
     tr.appendChild(th);
+  }
+
+  /* =========================================================
+     PHẦN 3: TRA CỨU P/N (DATA PN)
+     ========================================================= */
+
+  var pnDebounceTimer = null;
+
+  function bindPart3Events() {
+    if (!dom.pnSearchInput) return;
+
+    dom.pnSearchInput.addEventListener("input", function () {
+      var val = dom.pnSearchInput.value;
+      dom.pnClearSearchBtn.hidden = val.length === 0;
+      clearTimeout(pnDebounceTimer);
+      pnDebounceTimer = setTimeout(function () {
+        state.pnQuery = val;
+        state.pnPage = 1;
+        applyPnFilterAndRender();
+      }, 150);
+    });
+
+    dom.pnClearSearchBtn.addEventListener("click", function () {
+      clearPnSearch();
+      dom.pnSearchInput.focus();
+    });
+
+    dom.pnColumnSelect.addEventListener("change", function () {
+      state.pnColumn = dom.pnColumnSelect.value;
+      state.pnPage = 1;
+      applyPnFilterAndRender();
+    });
+
+    dom.pnRefreshBtn.addEventListener("click", function () {
+      loadPnData(true);
+    });
+
+    dom.pnPrevPageBtn.addEventListener("click", function () {
+      if (state.pnPage > 1) {
+        state.pnPage -= 1;
+        renderPnResults();
+        scrollToTopSmooth();
+      }
+    });
+
+    dom.pnNextPageBtn.addEventListener("click", function () {
+      state.pnPage += 1;
+      renderPnResults();
+      scrollToTopSmooth();
+    });
+  }
+
+  function clearPnSearch() {
+    dom.pnSearchInput.value = "";
+    dom.pnClearSearchBtn.hidden = true;
+    state.pnQuery = "";
+    state.pnPage = 1;
+    applyPnFilterAndRender();
+  }
+
+  function detectPnTabFromAvailableTabs(tabs) {
+    if (!Array.isArray(tabs) || tabs.length === 0) return null;
+    var exactTarget = Engine.normalizeVietnamese(Config.DATA_PN_TAB || "DATA PN").replace(/\s+/g, " ");
+    var found = null;
+    for (var i = 0; i < tabs.length; i++) {
+      var t = tabs[i];
+      if (!t || !t.name) continue;
+      var normName = Engine.normalizeVietnamese(t.name).replace(/\s+/g, " ");
+      if (normName === exactTarget || normName.replace(/\s+/g, "") === exactTarget.replace(/\s+/g, "")) {
+        found = t;
+        break;
+      }
+    }
+    if (!found) {
+      for (var j = 0; j < tabs.length; j++) {
+        var t2 = tabs[j];
+        if (!t2 || !t2.name) continue;
+        var norm2 = Engine.normalizeVietnamese(t2.name);
+        if (/\bpn\b/.test(norm2)) {
+          found = t2;
+          break;
+        }
+      }
+    }
+    if (found) {
+      if (!Config.DATA_PN_GID && found.gid) {
+        state.pnGid = String(found.gid);
+      }
+      state.pnTabTarget = found.name;
+    }
+    return found;
+  }
+
+  function ensurePart3DataLoaded() {
+    if (!state.pnLoaded && !state.pnLoading) {
+      loadPnData(false);
+    } else if (state.pnLoaded) {
+      renderPnNotice();
+      applyPnFilterAndRender();
+    }
+  }
+
+  function applyPnDataset(rawDataset) {
+    state.pnLoading = false;
+    var norm = Engine.normalizeDataset(rawDataset);
+    state.pnTabName = norm.tabName || state.pnTabTarget || "DATA PN";
+    if (norm.gid) state.pnGid = String(norm.gid);
+    state.pnHeaders = Array.isArray(norm.headers) ? norm.headers : [];
+    state.pnRows = Array.isArray(norm.rows) ? norm.rows : [];
+    state.pnUpdatedAt = norm.updatedAt || "";
+    state.pnLoaded = true;
+    state.pnError = "";
+
+    populatePnColumnOptions();
+    buildPnFilterChips();
+    renderPnNotice();
+    applyPnFilterAndRender();
+  }
+
+  function loadPnData(forceRefresh) {
+    if (state.pnLoading) return;
+    state.pnError = "";
+
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
+      if (PnSampleData) {
+        applyPnDataset(PnSampleData);
+      }
+      return;
+    }
+
+    if (!forceRefresh) {
+      try {
+        var rawCached = sessionStorage.getItem(CACHE_KEY_PN);
+        if (rawCached) {
+          var parsed = JSON.parse(rawCached);
+          if (parsed && Date.now() - parsed.savedAt < 300000 && parsed.data) {
+            applyPnDataset(parsed.data);
+            return;
+          }
+        }
+      } catch (_e) {}
+    }
+
+    state.pnLoading = true;
+    renderPnNotice();
+    if (state.activePart === "part3") {
+      renderPnSkeleton();
+    }
+
+    var targetGid = state.pnGid || "";
+    var targetTab = state.pnTabTarget || "DATA PN";
+
+    fetchTabByGid(targetGid, Boolean(forceRefresh), targetTab)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) {
+          throw new Error((raw && raw.error) || "Không thể đọc tab DATA PN.");
+        }
+        var discovered = Array.isArray(raw.availableTabs)
+          ? detectPnTabFromAvailableTabs(raw.availableTabs)
+          : null;
+        var normTab = Engine.normalizeVietnamese(raw.tabName || "");
+        var requestedNorm = Engine.normalizeVietnamese(targetTab);
+        if (!targetGid && normTab && normTab.indexOf("pn") === -1 && normTab !== requestedNorm) {
+          if (discovered && discovered.gid) {
+            return fetchTabByGid(discovered.gid, Boolean(forceRefresh), discovered.name).then(function (retryRaw) {
+              if (!retryRaw || retryRaw.ok === false) {
+                throw new Error((retryRaw && retryRaw.error) || "Không thể đọc tab DATA PN.");
+              }
+              try {
+                sessionStorage.setItem(
+                  CACHE_KEY_PN,
+                  JSON.stringify({ savedAt: Date.now(), data: retryRaw })
+                );
+              } catch (_e) {}
+              applyPnDataset(retryRaw);
+              if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
+            });
+          }
+          throw new Error("Không tìm thấy tab 'DATA PN' trong Google Sheet. Hãy kiểm tra đúng tên tab DATA PN.");
+        }
+        try {
+          sessionStorage.setItem(
+            CACHE_KEY_PN,
+            JSON.stringify({ savedAt: Date.now(), data: raw })
+          );
+        } catch (_e) {}
+        applyPnDataset(raw);
+        if (forceRefresh) showToast("Đã làm mới dữ liệu DATA PN");
+      })
+      .catch(function (err) {
+        state.pnLoading = false;
+        state.pnError = err && err.message ? err.message : "Lỗi tải tab DATA PN.";
+        renderPnNotice();
+        renderPnResults();
+      });
+  }
+
+  function getPnDisplayHeaders() {
+    return state.pnHeaders.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+  }
+
+  function populatePnColumnOptions() {
+    if (!dom.pnColumnSelect) return;
+    var visibleHeaders = getPnDisplayHeaders();
+    var prevCol = state.pnColumn;
+    dom.pnColumnSelect.innerHTML = "";
+
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
+    dom.pnColumnSelect.appendChild(allOpt);
+
+    visibleHeaders.forEach(function (header) {
+      var opt = document.createElement("option");
+      opt.value = header;
+      opt.textContent = header;
+      dom.pnColumnSelect.appendChild(opt);
+    });
+
+    if (prevCol === "all" || visibleHeaders.indexOf(prevCol) !== -1) {
+      dom.pnColumnSelect.value = prevCol;
+    } else {
+      state.pnColumn = "all";
+      dom.pnColumnSelect.value = "all";
+    }
+  }
+
+  function detectPnFilterColumn(visibleHeaders) {
+    var priority = ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP AC", "ATA", "SYSTEM", "TYPE2", "CAT", "NHÓM"];
+    for (var p = 0; p < priority.length; p++) {
+      var targetNorm = Engine.normalizeVietnamese(priority[p]);
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        if (Engine.normalizeVietnamese(visibleHeaders[i]) === targetNorm) {
+          return visibleHeaders[i];
+        }
+      }
+    }
+    return "";
+  }
+
+  function buildPnFilterChips() {
+    if (!dom.pnFilterChipsRow) return;
+    var visibleHeaders = getPnDisplayHeaders();
+    var filterCol = detectPnFilterColumn(visibleHeaders);
+    state.pnFilterCol = filterCol;
+
+    dom.pnFilterChipsRow.innerHTML = "";
+    if (!filterCol) {
+      state.pnFilterValue = "all";
+      dom.pnFilterChipsRow.hidden = true;
+      return;
+    }
+
+    var seen = {};
+    var values = [];
+    state.pnRows.forEach(function (row) {
+      var v = String(row[filterCol] || "").trim();
+      if (v && !seen[v]) {
+        seen[v] = true;
+        values.push(v);
+      }
+    });
+
+    if (values.length <= 1) {
+      state.pnFilterValue = "all";
+      dom.pnFilterChipsRow.hidden = true;
+      return;
+    }
+
+    if (values.indexOf(state.pnFilterValue) === -1) {
+      state.pnFilterValue = "all";
+    }
+
+    dom.pnFilterChipsRow.hidden = false;
+
+    var allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = "chip" + (state.pnFilterValue === "all" ? " is-active" : "");
+    allChip.textContent = "Tất cả (" + filterCol + ")";
+    allChip.addEventListener("click", function () {
+      state.pnFilterValue = "all";
+      state.pnPage = 1;
+      buildPnFilterChips();
+      applyPnFilterAndRender();
+    });
+    dom.pnFilterChipsRow.appendChild(allChip);
+
+    values.slice(0, 14).forEach(function (val) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (state.pnFilterValue === val ? " is-active" : "");
+      chip.textContent = val;
+      chip.addEventListener("click", function () {
+        state.pnFilterValue = state.pnFilterValue === val ? "all" : val;
+        state.pnPage = 1;
+        buildPnFilterChips();
+        applyPnFilterAndRender();
+      });
+      dom.pnFilterChipsRow.appendChild(chip);
+    });
+  }
+
+  function applyPnFilterAndRender() {
+    var baseRows = state.pnRows;
+    if (state.pnFilterCol && state.pnFilterValue !== "all") {
+      baseRows = baseRows.filter(function (row) {
+        return String(row[state.pnFilterCol] || "").trim() === state.pnFilterValue;
+      });
+    }
+
+    state.pnFilteredRows = Engine.filterRows(baseRows, getPnDisplayHeaders(), state.pnQuery, state.pnColumn);
+    renderPnResults();
+  }
+
+  function renderPnNotice() {
+    if (!dom.pnNoticeBanner) return;
+    if (state.pnError) {
+      dom.pnNoticeBanner.hidden = false;
+      dom.pnNoticeBanner.classList.add("is-error");
+      dom.pnNoticeText.innerHTML = "";
+      var strong = document.createElement("strong");
+      strong.textContent = "Lỗi tải DATA PN: ";
+      dom.pnNoticeText.appendChild(strong);
+      dom.pnNoticeText.appendChild(document.createTextNode(state.pnError));
+      dom.pnNoticeActionBtn.textContent = "Thử lại";
+      dom.pnNoticeActionBtn.onclick = function () {
+        loadPnData(true);
+      };
+      return;
+    }
+
+    dom.pnNoticeBanner.hidden = true;
+    dom.pnNoticeBanner.classList.remove("is-error");
+  }
+
+  function renderPnSkeleton() {
+    if (!dom.pnResultsContainer) return;
+    dom.pnResultsContainer.setAttribute("aria-busy", "true");
+    dom.pnResultsContainer.innerHTML = "";
+    var grid = document.createElement("div");
+    grid.className = "skeleton-grid";
+    for (var i = 0; i < 6; i++) {
+      var sk = document.createElement("div");
+      sk.className = "skeleton-card";
+      grid.appendChild(sk);
+    }
+    dom.pnResultsContainer.appendChild(grid);
+  }
+
+  function isPnCodeHeader(h) {
+    var compact = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return compact === "pn" || compact === "partno" || compact === "partnumber" || /^altpn/.test(compact) || /\b(p\/?n|part|ipc|cmm|amm|dmc|task|ref)\b/i.test(h);
+  }
+
+  function isPnPrimaryHeader(h) {
+    var compact = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return compact === "pn" || compact === "partno" || compact === "partnumber";
+  }
+
+  function isPnContentHeader(h) {
+    var norm = Engine.normalizeVietnamese(h);
+    return /(desc|content|ten|name|mo ta|noi dung|vat tu|item|note|ghi chu|remark)/i.test(norm);
+  }
+
+  function isPnCompactHeader(h) {
+    var compact = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+    return compact === "ac" || compact === "qty" || compact === "unit" || compact === "dvt" || compact === "ata" || compact === "cat" || compact === "rev";
+  }
+
+  function getPnMobileVisibleSet(visibleHeaders) {
+    var keep = {};
+    if (visibleHeaders.length <= 3) {
+      visibleHeaders.forEach(function (h) { keep[h] = true; });
+      return keep;
+    }
+
+    var picked = [];
+    function pickFirst(predicate) {
+      for (var i = 0; i < visibleHeaders.length; i++) {
+        var h = visibleHeaders[i];
+        if (!keep[h] && predicate(h)) {
+          keep[h] = true;
+          picked.push(h);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Ưu tiên hiển thị trên điện thoại: Mã P/N, Mô tả/Tên, và AC (hoặc Tài liệu/Ghi chú)
+    pickFirst(isPnPrimaryHeader) || pickFirst(isPnCodeHeader);
+    pickFirst(isPnContentHeader);
+    pickFirst(function (h) {
+      var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+      return c === "ac" || c === "typeac" || c === "typac";
+    }) || pickFirst(isPnCodeHeader) || pickFirst(isPnContentHeader);
+
+    for (var i = 0; i < visibleHeaders.length && picked.length < 3; i++) {
+      if (!keep[visibleHeaders[i]]) {
+        keep[visibleHeaders[i]] = true;
+        picked.push(visibleHeaders[i]);
+      }
+    }
+    return keep;
+  }
+
+  function renderPnResults() {
+    if (!dom.pnResultsContainer) return;
+    dom.pnResultsContainer.setAttribute("aria-busy", "false");
+
+    if (state.pnLoading && state.pnRows.length === 0) {
+      renderPnSkeleton();
+      return;
+    }
+
+    var pageData = Engine.paginateRows(state.pnFilteredRows, state.pnPage, state.pageSize);
+    state.pnPage = pageData.page;
+
+    dom.pnResultsCount.textContent =
+      pageData.total === state.pnRows.length
+        ? pageData.total + " dòng P/N"
+        : pageData.total + " / " + state.pnRows.length + " dòng P/N";
+
+    dom.pnUpdatedAt.textContent = state.pnUpdatedAt
+      ? "• Đồng bộ " + new Date(state.pnUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
+    dom.pnResultsContainer.innerHTML = "";
+
+    if (pageData.total === 0) {
+      var box = document.createElement("div");
+      box.className = "state-box";
+      box.innerHTML =
+        '<div class="state-icon" aria-hidden="true">' +
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>' +
+        "</svg></div>";
+
+      var title = document.createElement("h2");
+      title.className = "state-title";
+      title.textContent = state.pnQuery
+        ? 'Không tìm thấy P/N phù hợp cho "' + state.pnQuery + '"'
+        : "Chưa có dữ liệu DATA PN phù hợp";
+      box.appendChild(title);
+
+      var desc = document.createElement("p");
+      desc.className = "state-desc";
+      desc.textContent = state.pnError
+        ? state.pnError
+        : "Thử nhập từ khóa khác, chọn 'Tất cả các cột' hoặc bấm Làm mới PN.";
+      box.appendChild(desc);
+
+      if (state.pnQuery || state.pnColumn !== "all" || state.pnFilterValue !== "all") {
+        var resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-primary";
+        resetBtn.textContent = "Đặt lại bộ lọc PN";
+        resetBtn.addEventListener("click", function () {
+          state.pnColumn = "all";
+          state.pnFilterValue = "all";
+          dom.pnColumnSelect.value = "all";
+          buildPnFilterChips();
+          clearPnSearch();
+          dom.pnSearchInput.focus();
+        });
+        box.appendChild(resetBtn);
+      }
+
+      dom.pnResultsContainer.appendChild(box);
+      dom.pnPaginationNav.hidden = true;
+      return;
+    }
+
+    var visibleHeaders = getPnDisplayHeaders();
+    var mobileKeep = getPnMobileVisibleSet(visibleHeaders);
+
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    visibleHeaders.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (isPnContentHeader(h)) {
+        th.className = "col-content";
+      } else if (isPnCodeHeader(h)) {
+        th.className = "col-task";
+      } else if (isPnCompactHeader(h)) {
+        th.className = "cell-compact";
+      }
+      if (!mobileKeep[h]) {
+        th.classList.add("hide-on-mobile");
+      }
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    pageData.items.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, state.pnHeaders);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, state.pnHeaders);
+        }
+      });
+
+      visibleHeaders.forEach(function (h) {
+        var td = document.createElement("td");
+        var cellText = row[h] || "—";
+
+        if (isPnContentHeader(h)) {
+          td.className = "col-content";
+          td.title = cellText;
+          var clampDiv = document.createElement("div");
+          clampDiv.className = "cell-content-clamp";
+          appendHighlightedText(clampDiv, cellText, state.pnQuery);
+          td.appendChild(clampDiv);
+        } else {
+          if (isPnPrimaryHeader(h)) {
+            td.className = "col-task cell-mono cell-primary";
+          } else if (isPnCodeHeader(h)) {
+            td.className = "col-task cell-mono";
+          } else if (isPnCompactHeader(h)) {
+            td.className = "cell-compact";
+          }
+          appendHighlightedText(td, cellText, state.pnQuery);
+        }
+
+        if (!mobileKeep[h]) {
+          td.classList.add("hide-on-mobile");
+        }
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.pnResultsContainer.appendChild(wrap);
+
+    dom.pnPaginationNav.hidden = pageData.totalPages <= 1;
+    dom.pnPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
+    dom.pnPrevPageBtn.disabled = pageData.page <= 1;
+    dom.pnNextPageBtn.disabled = pageData.page >= pageData.totalPages;
   }
 
   init();

@@ -43,3 +43,35 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
   ]
 };
+
+/**
+ * Dữ liệu mẫu dự phòng cho Phần 3 (DATA PN) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_PN_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "DATA PN",
+  headers: ["ID", "A/C", "DESCRIPTION", "P/N", "ALT P/N", "TÀI LIỆU", "GHI CHÚ"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "A/C": "A350",
+      "DESCRIPTION": "Cabin Attendant Seat Belt",
+      "P/N": "502985-401-2351",
+      "ALT P/N": "502985-403-2351",
+      "TÀI LIỆU": "CMM 25-22-01",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
+    },
+    {
+      _row: 3,
+      "ID": "2",
+      "A/C": "B787",
+      "DESCRIPTION": "Buckle Half Assembly Pax Seat",
+      "P/N": "801417-01-01",
+      "ALT P/N": "—",
+      "TÀI LIỆU": "DMC-B787-A-25-25-01",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
+    }
+  ]
+};
