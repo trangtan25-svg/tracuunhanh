@@ -70,7 +70,6 @@
     ctSuggestList: document.getElementById("ctSuggestList"),
     ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
     ctRevInput: document.getElementById("ctRevInput"),
-    ctConfPartChips: document.getElementById("ctConfPartChips"),
     ctReplyInput: document.getElementById("ctReplyInput"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
@@ -1417,7 +1416,6 @@
     var confRow = findConfRowForAc(acVal);
     var detectedType = confRow ? (confRow["TYPE AC"] || "") : "";
 
-    dom.ctConfPartChips.innerHTML = "";
     if (confRow) {
       dom.ctAcContext.hidden = false;
       var specs = [
@@ -1429,44 +1427,9 @@
         confRow["SEAT COVER"] && confRow["SEAT COVER"] !== "N/A" ? "Seat: " + confRow["SEAT COVER"] : ""
       ].filter(Boolean);
       dom.ctAcContext.textContent = "Cấu hình " + confRow["A/C"] + ": " + specs.join(" • ");
-
-      var partOptions = [
-        { label: "FAK", val: confRow["FAK"] },
-        { label: "Medical", val: confRow["MEDICAL KIT"] },
-        { label: "EEL", val: confRow["EEL"] },
-        { label: "Seat Cover", val: confRow["SEAT COVER"] }
-      ].filter(function (p) { return p.val && p.val !== "N/A"; });
-
-      if (partOptions.length > 0) {
-        dom.ctConfPartChips.hidden = false;
-        var pLbl = document.createElement("span");
-        pLbl.className = "chips-label";
-        pLbl.textContent = "Chèn mã từ DATA CONF:";
-        dom.ctConfPartChips.appendChild(pLbl);
-
-        partOptions.forEach(function (p) {
-          var chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "chip is-group";
-          chip.textContent = p.label + ": " + p.val;
-          chip.addEventListener("click", function () {
-            var cur = dom.ctReplyDetailInput.value.trim();
-            var addition = p.label + " P/N " + p.val;
-            dom.ctReplyDetailInput.value = cur && cur.toLowerCase() !== p.label.toLowerCase()
-              ? cur + " (" + p.val + ")"
-              : addition;
-            state.replyDetailManualEdited = true;
-            applyAutoReplyIfAllowed(false);
-          });
-          dom.ctConfPartChips.appendChild(chip);
-        });
-      } else {
-        dom.ctConfPartChips.hidden = true;
-      }
     } else {
       dom.ctAcContext.hidden = true;
       dom.ctAcContext.textContent = "";
-      dom.ctConfPartChips.hidden = true;
     }
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();

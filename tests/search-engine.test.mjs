@@ -157,14 +157,14 @@ test("composeWoDraft builds Check found + item + location + condition syntax", (
 test("composeDraftReply builds exact workType + detail + location + IAW + doc + REV + Check satis", () => {
   const reply = Engine.composeDraftReply({
     "Loại công việc": "replaced",
-    detail: "fak P/N S6-01-0005",
+    detail: "fak",
     "Vị trí": "door 1l",
     "Tài liệu": "AMM 25-60-00",
     rev: "48"
   });
   assert.equal(
     reply,
-    "replaced fak P/N S6-01-0005 door 1l IAW AMM 25-60-00 REV 48 Check satis"
+    "replaced fak door 1l IAW AMM 25-60-00 REV 48 Check satis"
   );
 
   const partial = Engine.composeDraftReply({
