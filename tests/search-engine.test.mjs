@@ -176,3 +176,51 @@ test("composeDraftReply builds exact workType + detail + location + IAW + doc + 
   });
   assert.equal(partial, "checked door 1l IAW AMM REV ___ Check satis");
 });
+
+test("findDuplicateTasks detects exact and similar existing tasks for the same AC", () => {
+  const existing = [
+    {
+      ID: "1",
+      AC: "A874",
+      "Tài liệu": "AMM",
+      "Loại công việc": "replaced",
+      "Vị trí": "door 1l",
+      "Nội dụng WO": "Check found fak door 1L opened",
+      "Nội dung trả lời": "replaced fak door 1l IAW AMM REV 48 Check satis"
+    },
+    {
+      ID: "2",
+      AC: "B218",
+      "Tài liệu": "AMM",
+      "Loại công việc": "checked",
+      "Vị trí": "door 1l",
+      "Nội dụng WO": "Check found fak door 1L opened"
+    }
+  ];
+
+  const exactRes = Engine.findDuplicateTasks(existing, {
+    AC: "a874",
+    "Vị trí": "door 1L",
+    "Nội dụng WO": "Check found fak door 1l opened"
+  });
+  assert.equal(exactRes.exact, true);
+  assert.equal(exactRes.matches.length, 1);
+  assert.equal(exactRes.matches[0].row.ID, "1");
+
+  const similarRes = Engine.findDuplicateTasks(existing, {
+    AC: "A874",
+    "Vị trí": "door 1l",
+    "Nội dụng WO": "Check found fak missing"
+  });
+  assert.equal(similarRes.exact, false);
+  assert.equal(similarRes.matches.length, 1);
+  assert.equal(similarRes.matches[0].level, "similar");
+
+  const otherAc = Engine.findDuplicateTasks(existing, {
+    AC: "A897",
+    "Vị trí": "door 1l",
+    "Nội dụng WO": "Check found fak door 1L opened"
+  });
+  assert.equal(otherAc.exact, false);
+  assert.equal(otherAc.matches.length, 0);
+});

@@ -337,6 +337,9 @@
               ></textarea>
             </div>
 
+            <!-- Live Duplicate Warning Box -->
+            <div class="dup-warning-box" id="ctDupWarning" role="status" aria-live="polite" hidden></div>
+
             <div class="form-submit-row">
               <button type="button" class="btn btn-secondary" id="ctResetBtn">Xóa form</button>
               <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
@@ -351,23 +354,51 @@
           </form>
         </article>
 
-        <!-- Created Tasks Shared List -->
-        <div class="ct-list-header">
-          <div class="results-meta" aria-live="polite">
-            <h2 class="ct-list-title">Danh sách Task đã tạo (creat task)</h2>
-            <span class="results-count" id="ctListCount">0 bản ghi</span>
+        <!-- Created Tasks Search & Shared List -->
+        <section class="ct-search-panel" aria-label="Tìm kiếm task đã tạo tránh trùng lặp">
+          <div class="ct-list-header">
+            <div class="results-meta" aria-live="polite">
+              <h2 class="ct-list-title">Tìm kiếm &amp; Danh sách Task đã tạo (creat task)</h2>
+              <span class="results-count" id="ctListCount">0 bản ghi</span>
+            </div>
+            <button type="button" class="btn btn-secondary" id="ctRefreshBtn">Làm mới danh sách</button>
           </div>
-          <div class="ct-list-tools">
-            <label for="ctSearchInput" class="sr-only">Lọc task đã tạo</label>
-            <input
-              type="search"
-              id="ctSearchInput"
-              class="ct-search-input"
-              placeholder="Lọc nhanh theo AC, WO, vị trí..."
-            />
-            <button type="button" class="btn btn-secondary" id="ctRefreshBtn">Làm mới</button>
+
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <label for="ctSearchInput" class="sr-only">Tìm kiếm task đã tạo</label>
+              <input
+                type="search"
+                id="ctSearchInput"
+                class="search-input"
+                placeholder="Tìm task đã tạo theo AC, vị trí, WO, tài liệu (kiểm tra trùng)..."
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+              <button type="button" class="clear-search-btn" id="ctClearSearchBtn" aria-label="Xóa từ khóa tìm task đã tạo" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="search-controls">
+              <label for="ctColumnSelect" class="sr-only">Lọc theo cột task đã tạo</label>
+              <select id="ctColumnSelect" class="column-select" aria-label="Tìm theo cột task đã tạo">
+                <option value="all">Tất cả các cột</option>
+              </select>
+            </div>
           </div>
-        </div>
+
+          <div class="chips-row" id="ctAcChipsRow" aria-label="Lọc nhanh theo tàu bay đã tạo"></div>
+        </section>
 
         <div id="ctListContainer" aria-busy="false"></div>
       </div>

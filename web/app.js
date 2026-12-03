@@ -38,6 +38,8 @@
     ctLoading: false,
     ctSubmitting: false,
     ctQuery: "",
+    ctColumn: "all",
+    ctAcFilter: "all",
     woManualEdited: false,
     replyManualEdited: false,
     replyDetailManualEdited: false
@@ -71,12 +73,16 @@
     ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
     ctRevInput: document.getElementById("ctRevInput"),
     ctReplyInput: document.getElementById("ctReplyInput"),
+    ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
     ctResetBtn: document.getElementById("ctResetBtn"),
     ctSubmitBtn: document.getElementById("ctSubmitBtn"),
     ctListCount: document.getElementById("ctListCount"),
     ctSearchInput: document.getElementById("ctSearchInput"),
+    ctClearSearchBtn: document.getElementById("ctClearSearchBtn"),
+    ctColumnSelect: document.getElementById("ctColumnSelect"),
+    ctAcChipsRow: document.getElementById("ctAcChipsRow"),
     ctRefreshBtn: document.getElementById("ctRefreshBtn"),
     ctListContainer: document.getElementById("ctListContainer"),
     connectionBtn: document.getElementById("connectionBtn"),
@@ -1275,6 +1281,20 @@
 
     dom.ctSearchInput.addEventListener("input", function () {
       state.ctQuery = dom.ctSearchInput.value;
+      dom.ctClearSearchBtn.hidden = state.ctQuery.length === 0;
+      renderCreatedTasksList();
+    });
+
+    dom.ctClearSearchBtn.addEventListener("click", function () {
+      dom.ctSearchInput.value = "";
+      dom.ctClearSearchBtn.hidden = true;
+      state.ctQuery = "";
+      renderCreatedTasksList();
+      dom.ctSearchInput.focus();
+    });
+
+    dom.ctColumnSelect.addEventListener("change", function () {
+      state.ctColumn = dom.ctColumnSelect.value;
       renderCreatedTasksList();
     });
 
@@ -1465,6 +1485,84 @@
     } else {
       dom.ctSuggestBox.hidden = true;
     }
+
+    renderDuplicateWarning();
+  }
+
+  function renderDuplicateWarning() {
+    if (!dom.ctDupWarning) return;
+    var draft = {
+      "AC": dom.ctAcInput.value.trim(),
+      "Vị trí": dom.ctLocationInput.value.trim(),
+      "Nội dụng WO": dom.ctWoInput.value.trim()
+    };
+
+    var check = Engine.findDuplicateTasks(state.ctRows, draft);
+    dom.ctDupWarning.innerHTML = "";
+    if (!check || check.matches.length === 0) {
+      dom.ctDupWarning.hidden = true;
+      dom.ctDupWarning.classList.remove("is-exact");
+      return;
+    }
+
+    dom.ctDupWarning.hidden = false;
+    dom.ctDupWarning.classList.toggle("is-exact", check.exact);
+
+    var head = document.createElement("div");
+    head.className = "dup-warning-head";
+
+    var title = document.createElement("span");
+    title.textContent = check.exact
+      ? "Cảnh báo trùng lặp cao: Đã có task giống hệt trong 'creat task' (" + check.matches.length + ")"
+      : "Lưu ý: Phát hiện " + check.matches.length + " task tương tự đã tạo trên tàu " + (draft["AC"] || "").toUpperCase();
+
+    var filterBtn = document.createElement("button");
+    filterBtn.type = "button";
+    filterBtn.className = "copy-mini-btn";
+    filterBtn.textContent = "Lọc xem ở danh sách dưới";
+    filterBtn.addEventListener("click", function () {
+      var filterVal = draft["AC"] || draft["Vị trí"] || draft["Nội dụng WO"];
+      dom.ctSearchInput.value = filterVal;
+      dom.ctClearSearchBtn.hidden = filterVal.length === 0;
+      state.ctQuery = filterVal;
+      renderCreatedTasksList();
+      dom.ctSearchInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    head.appendChild(title);
+    head.appendChild(filterBtn);
+    dom.ctDupWarning.appendChild(head);
+
+    var list = document.createElement("div");
+    list.className = "dup-warning-list";
+    check.matches.slice(0, 3).forEach(function (m) {
+      var r = m.row;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dup-item-btn";
+      btn.addEventListener("click", function () {
+        openDetailModal(r, state.ctHeaders);
+      });
+
+      var meta = document.createElement("span");
+      meta.className = "dup-item-meta";
+      meta.textContent =
+        (m.level === "exact" ? "[Trùng khớp] " : "[Tương tự] ") +
+        (r["AC"] || "") +
+        (r["Vị trí"] ? " • " + r["Vị trí"] : "") +
+        (r["Tài liệu"] ? " • " + r["Tài liệu"] : "");
+
+      var wo = document.createElement("span");
+      wo.className = "dup-item-wo";
+      wo.textContent =
+        "WO: " + (r["Nội dụng WO"] || "—") +
+        (r["Nội dung trả lời"] ? " | Trả lời: " + r["Nội dung trả lời"] : "");
+
+      btn.appendChild(meta);
+      btn.appendChild(wo);
+      list.appendChild(btn);
+    });
+    dom.ctDupWarning.appendChild(list);
   }
 
   function loadCreatTaskData(forceRefresh) {
@@ -1487,7 +1585,9 @@
         }
         state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
         state.ctLoaded = true;
+        populateCreatedTaskFilters();
         renderCreatedTasksList();
+        renderDuplicateWarning();
         if (forceRefresh) showToast("Đã cập nhật danh sách creat task");
       })
       .catch(function (err) {
@@ -1519,6 +1619,16 @@
       return;
     }
 
+    var dupCheck = Engine.findDuplicateTasks(state.ctRows, payload);
+    if (dupCheck.exact) {
+      var okConfirm = window.confirm(
+        "Cảnh báo trùng lặp: Đã có task giống hệt cho tàu " +
+          payload["AC"] +
+          " trong bảng 'creat task'.\nBạn vẫn muốn lưu thêm không?"
+      );
+      if (!okConfirm) return;
+    }
+
     state.ctSubmitting = true;
     dom.ctSubmitBtn.disabled = true;
     dom.ctNoticeBanner.hidden = true;
@@ -1539,6 +1649,7 @@
           sessionStorage.removeItem(CACHE_KEY_DATA);
         } catch (_e) {}
 
+        populateCreatedTaskFilters();
         renderCreatedTasksList();
         dom.createTaskForm.reset();
         state.woManualEdited = false;
@@ -1589,13 +1700,85 @@
     });
   }
 
+  function populateCreatedTaskFilters() {
+    var visibleHeaders = state.ctHeaders.filter(function (h) {
+      return !isHiddenColumn(h);
+    });
+
+    if (dom.ctColumnSelect) {
+      var prev = state.ctColumn;
+      dom.ctColumnSelect.innerHTML = "";
+      var allOpt = document.createElement("option");
+      allOpt.value = "all";
+      allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
+      dom.ctColumnSelect.appendChild(allOpt);
+
+      visibleHeaders.forEach(function (h) {
+        var opt = document.createElement("option");
+        opt.value = h;
+        opt.textContent = h;
+        dom.ctColumnSelect.appendChild(opt);
+      });
+
+      if (prev === "all" || visibleHeaders.indexOf(prev) !== -1) {
+        dom.ctColumnSelect.value = prev;
+      } else {
+        state.ctColumn = "all";
+        dom.ctColumnSelect.value = "all";
+      }
+    }
+
+    if (dom.ctAcChipsRow) {
+      dom.ctAcChipsRow.innerHTML = "";
+      var seen = {};
+      var acList = [];
+      state.ctRows.forEach(function (r) {
+        var ac = String(r["AC"] || "").trim();
+        if (ac && !seen[ac]) {
+          seen[ac] = true;
+          acList.push(ac);
+        }
+      });
+
+      if (acList.length >= 2) {
+        var lbl = document.createElement("span");
+        lbl.className = "chips-label";
+        lbl.textContent = "Lọc tàu bay đã tạo:";
+        dom.ctAcChipsRow.appendChild(lbl);
+
+        var allBtn = createChipBtn("Tất cả", state.ctAcFilter === "all", false);
+        allBtn.addEventListener("click", function () {
+          state.ctAcFilter = "all";
+          populateCreatedTaskFilters();
+          renderCreatedTasksList();
+        });
+        dom.ctAcChipsRow.appendChild(allBtn);
+
+        acList.slice(0, 12).forEach(function (ac) {
+          var btn = createChipBtn(ac, state.ctAcFilter === ac, false);
+          btn.addEventListener("click", function () {
+            state.ctAcFilter = state.ctAcFilter === ac ? "all" : ac;
+            populateCreatedTaskFilters();
+            renderCreatedTasksList();
+          });
+          dom.ctAcChipsRow.appendChild(btn);
+        });
+      }
+    }
+  }
+
   function renderCreatedTasksList() {
     var visibleHeaders = state.ctHeaders.filter(function (h) {
       return !isHiddenColumn(h);
     });
     // Hiển thị mới nhất lên đầu
     var ordered = state.ctRows.slice().reverse();
-    var filtered = Engine.filterRows(ordered, visibleHeaders, state.ctQuery, "all");
+    if (state.ctAcFilter !== "all") {
+      ordered = ordered.filter(function (r) {
+        return String(r["AC"] || "").trim() === state.ctAcFilter;
+      });
+    }
+    var filtered = Engine.filterRows(ordered, visibleHeaders, state.ctQuery, state.ctColumn);
 
     dom.ctListCount.textContent = filtered.length + " / " + state.ctRows.length + " task";
     dom.ctListContainer.innerHTML = "";

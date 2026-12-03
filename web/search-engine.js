@@ -318,6 +318,88 @@
     return parts.join(" ");
   }
 
+  /**
+   * Kiểm tra trùng lặp hoặc tương tự với các task đã tạo trong tab "creat task".
+   * @param {Array<Object>} existingRows
+   * @param {Object} draft
+   * @returns {{ exact: boolean, matches: Array<{ level: string, row: Object }> }}
+   */
+  function findDuplicateTasks(existingRows, draft) {
+    if (!Array.isArray(existingRows) || existingRows.length === 0 || !draft) {
+      return { exact: false, matches: [] };
+    }
+
+    var draftAc = normalizeVietnamese(draft["AC"] || draft["A/C"]);
+    var draftLoc = normalizeVietnamese(draft["Vị trí"]);
+    var draftWo = normalizeVietnamese(draft["Nội dụng WO"] || draft["Nội dung WO"]);
+    var draftTokens = tokenizeQuery(draftWo).filter(function (t) {
+      return t !== "check" && t !== "found" && t.length >= 2;
+    });
+
+    if (!draftAc && !draftWo) {
+      return { exact: false, matches: [] };
+    }
+
+    var results = [];
+    for (var i = 0; i < existingRows.length; i++) {
+      var row = existingRows[i];
+      if (!row) continue;
+
+      var rowAc = normalizeVietnamese(row["AC"] || row["A/C"]);
+      if (draftAc && rowAc && rowAc !== draftAc) continue;
+      if (draftAc && !rowAc) continue;
+
+      var rowLoc = normalizeVietnamese(row["Vị trí"]);
+      var rowWo = normalizeVietnamese(row["Nội dụng WO"] || row["Nội dung WO"]);
+
+      var sameWo = Boolean(draftWo && rowWo && draftWo === rowWo);
+      var sameLoc = Boolean(draftLoc && rowLoc && draftLoc === rowLoc);
+
+      var shared = 0;
+      if (draftTokens.length > 0 && rowWo) {
+        for (var t = 0; t < draftTokens.length; t++) {
+          if (rowWo.indexOf(draftTokens[t]) !== -1) shared += 1;
+        }
+      }
+      var overlapRatio = draftTokens.length > 0 ? shared / draftTokens.length : 0;
+
+      var level = null;
+      var score = 0;
+
+      if (sameWo && (sameLoc || !draftLoc || !rowLoc)) {
+        level = "exact";
+        score = 100;
+      } else if (sameLoc && overlapRatio >= 0.5) {
+        level = overlapRatio >= 0.85 ? "exact" : "similar";
+        score = 80 + Math.round(overlapRatio * 10);
+      } else if (sameLoc && !draftWo) {
+        level = "similar";
+        score = 60;
+      } else if (shared >= 2 || (draftTokens.length === 1 && shared === 1)) {
+        level = "similar";
+        score = 40 + shared * 5;
+      }
+
+      if (level) {
+        results.push({ level: level, score: score, row: row });
+      }
+    }
+
+    results.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    var top = results.slice(0, 5).map(function (item) {
+      return { level: item.level, row: item.row };
+    });
+
+    var hasExact = top.some(function (m) {
+      return m.level === "exact";
+    });
+
+    return { exact: hasExact, matches: top };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -327,6 +409,7 @@
     getHighlightSegments: getHighlightSegments,
     suggestTasksForWo: suggestTasksForWo,
     composeWoDraft: composeWoDraft,
-    composeDraftReply: composeDraftReply
+    composeDraftReply: composeDraftReply,
+    findDuplicateTasks: findDuplicateTasks
   };
 });
