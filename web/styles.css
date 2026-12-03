@@ -574,9 +574,13 @@ a,
 
 .qa-title {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   font-weight: 700;
   color: var(--color-foreground);
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .qa-badges {
@@ -849,14 +853,49 @@ mark.search-mark {
   padding: 12px 14px;
   vertical-align: top;
   color: var(--color-text);
-  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .cell-primary {
   font-weight: 700;
   color: var(--color-foreground);
-  white-space: nowrap;
+}
+
+.cell-compact {
+  white-space: nowrap !important;
+  width: 1%;
+}
+
+.col-content {
+  width: 280px;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.cell-content-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.col-task {
+  min-width: 180px;
+  max-width: 250px;
+}
+
+.col-type2,
+.col-cat {
+  min-width: 110px;
+  max-width: 170px;
 }
 
 /* Card Grid */
@@ -893,10 +932,17 @@ mark.search-mark {
 
 .card-title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--color-foreground);
-  line-height: 1.3;
+  line-height: 1.35;
+  min-width: 0;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
   word-break: break-word;
 }
 

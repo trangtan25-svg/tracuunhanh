@@ -924,6 +924,11 @@
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
+      if (h === "CONTENT") th.className = "col-content";
+      else if (h === "TASK") th.className = "col-task";
+      else if (h === "TYPE2") th.className = "col-type2";
+      else if (h === "CAT") th.className = "col-cat";
+      else if (h === "ID" || h === "Funtion" || h === "Function" || h === "A/C") th.className = "cell-compact";
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -947,9 +952,28 @@
 
       state.headers.forEach(function (h) {
         var td = document.createElement("td");
-        if (h === "CONTENT" || h === "A/C") td.className = "cell-primary";
-        if (h === "TASK") td.className = "cell-mono";
-        appendHighlightedText(td, row[h] || "—", state.query);
+        var cellText = row[h] || "—";
+
+        if (h === "CONTENT") {
+          td.className = "col-content";
+          td.title = cellText;
+          var clampDiv = document.createElement("div");
+          clampDiv.className = "cell-content-clamp";
+          appendHighlightedText(clampDiv, cellText, state.query);
+          td.appendChild(clampDiv);
+        } else {
+          if (h === "A/C" || h === "ID" || h === "Funtion" || h === "Function") {
+            td.className = "cell-compact" + (h === "A/C" ? " cell-primary" : "");
+          } else if (h === "TASK") {
+            td.className = "col-task cell-mono";
+          } else if (h === "TYPE2") {
+            td.className = "col-type2";
+          } else if (h === "CAT") {
+            td.className = "col-cat";
+          }
+          appendHighlightedText(td, cellText, state.query);
+        }
+
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
