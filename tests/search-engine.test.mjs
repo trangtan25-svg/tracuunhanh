@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const Engine = require("../web/search-engine.js");
+
+const SAMPLE_HEADERS = ["Mã mục", "Tên", "Phân loại", "Ghi chú"];
+const SAMPLE_ROWS = [
+  {
+    _row: 2,
+    "Mã mục": "VT-101",
+    "Tên": "Cảm biến áp suất thủy lực",
+    "Phân loại": "Thiết bị đo",
+    "Ghi chú": "Nguyễn Văn An phụ trách"
+  },
+  {
+    _row: 3,
+    "Mã mục": "TL-204",
+    "Tên": "Quy trình kiểm tra định kỳ",
+    "Phân loại": "Tài liệu SOP",
+    "Ghi chú": "Đỗ Ngọc Linh duyệt"
+  },
+  {
+    _row: 4,
+    "Mã mục": "VT-125",
+    "Tên": "Đồng hồ vạn năng Fluke 87V",
+    "Phân loại": "Thiết bị đo",
+    "Ghi chú": "Kho B - Tủ D3"
+  }
+];
+
+test("normalizeVietnamese removes accents and maps đ -> d", () => {
+  assert.equal(Engine.normalizeVietnamese("Nguyễn Văn Đạt"), "nguyen van dat");
+  assert.equal(Engine.normalizeVietnamese("  Đồng Hồ Áp Suất  "), "dong ho ap suat");
+});
+
+test("filterRows supports Vietnamese diacritic-insensitive multi-token search", () => {
+  const res = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "cam bien thuy luc", "all");
+  assert.equal(res.length, 1);
+  assert.equal(res[0]["Mã mục"], "VT-101");
+
+  const resMulti = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "thiet bi do", "all");
+  assert.equal(resMulti.length, 2);
+
+  const resD = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "dong ho", "all");
+  assert.equal(resD.length, 1);
+  assert.equal(resD[0]["Mã mục"], "VT-125");
+});
+
+test("filterRows scopes properly when a specific column is selected", () => {
+  const inAll = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "Kho B", "all");
+  assert.equal(inAll.length, 1);
+
+  const inWrongCol = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "Kho B", "Tên");
+  assert.equal(inWrongCol.length, 0);
+
+  const inRightCol = Engine.filterRows(SAMPLE_ROWS, SAMPLE_HEADERS, "Kho B", "Ghi chú");
+  assert.equal(inRightCol.length, 1);
+});
+
+test("paginateRows calculates pages and bounds safely", () => {
+  const p1 = Engine.paginateRows(SAMPLE_ROWS, 1, 2);
+  assert.equal(p1.items.length, 2);
+  assert.equal(p1.totalPages, 2);
+  assert.equal(p1.startIndex, 1);
+  assert.equal(p1.endIndex, 2);
+
+  const p2 = Engine.paginateRows(SAMPLE_ROWS, 2, 2);
+  assert.equal(p2.items.length, 1);
+  assert.equal(p2.startIndex, 3);
+  assert.equal(p2.endIndex, 3);
+
+  const overflowPage = Engine.paginateRows(SAMPLE_ROWS, 99, 2);
+  assert.equal(overflowPage.page, 2);
+});
+
+test("getHighlightSegments preserves original Vietnamese diacritics per token", () => {
+  const segs = Engine.getHighlightSegments("Đồng hồ vạn năng Fluke", "dong ho");
+  assert.deepEqual(segs, [
+    { text: "Đồng", match: true },
+    { text: " ", match: false },
+    { text: "hồ", match: true },
+    { text: " vạn năng Fluke", match: false }
+  ]);
+
+  const noMatch = Engine.getHighlightSegments("Cảm biến", "xyz");
+  assert.deepEqual(noMatch, [{ text: "Cảm biến", match: false }]);
+});

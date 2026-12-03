@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tra Cứu Dữ Liệu Google Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+/* Design System Tokens — UI-UX Pro Max MASTER.md (Flat Design, Emerald & Slate) */
+:root {
+  --color-primary: #059669;
+  --color-primary-strong: #047857;
+  --color-primary-hover: #065f46;
+  --color-primary-tint: #d1fae5;
+  --color-secondary: #10b981;
+  --color-accent: #d97706;
+  --color-accent-bg: #fef3c7;
+  --color-accent-text: #92400e;
+
+  --color-background: #ecfdf5;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-foreground: #064e3b;
+  --color-text: #0f172a;
+  --color-muted: #e8f1f3;
+  --color-muted-foreground: #475569;
+  --color-border: #a7f3d0;
+  --color-border-subtle: #cbd5e1;
+  --color-destructive: #dc2626;
+  --color-destructive-bg: #fef2f2;
+  --color-ring: #059669;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  --transition-fast: 150ms ease;
+  --transition-base: 200ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-background);
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+button,
+a,
+[role="button"] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* App Shell */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.container {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: var(--space-md);
+}
+
+/* Top Header */
+.topbar {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding-block: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+  line-height: 1.25;
+}
+
+.brand-subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-background);
+  border-color: var(--color-primary);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--color-muted-foreground);
+}
+
+.btn-ghost:hover {
+  background-color: var(--color-muted);
+  color: var(--color-text);
+}
+
+.btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.status-pill:hover {
+  background-color: var(--color-primary-tint);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.status-pill.is-live .status-dot {
+  background-color: var(--color-primary);
+}
+
+/* Sticky Search Hero */
+.search-section {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+  padding-block: var(--space-md);
+}
+
+.search-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--color-muted-foreground);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.search-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 84px 10px 44px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+  font-size: 1rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background-color: var(--color-surface);
+}
+
+.search-input::placeholder {
+  color: var(--color-muted-foreground);
+}
+
+.search-kbd {
+  display: none;
+  position: absolute;
+  right: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface);
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.clear-search-btn:hover {
+  background-color: var(--color-muted);
+  color: var(--color-text);
+}
+
+.clear-search-btn[hidden] {
+  display: none;
+}
+
+.search-controls {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.column-select {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.column-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* Quick Chips Row */
+.chips-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.chips-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+}
+
+.chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.chip:hover {
+  background-color: var(--color-primary-tint);
+}
+
+.chip.is-active {
+  background-color: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+  color: #ffffff;
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  padding-block: var(--space-md) var(--space-xl);
+}
+
+/* Summary / Toolbar */
+.results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.results-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+  color: var(--color-muted-foreground);
+}
+
+.results-count {
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.view-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.view-btn.is-active {
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+}
+
+.view-btn:not(.is-active):hover {
+  background-color: var(--color-background);
+}
+
+/* Status Banner (Demo or Error) */
+.notice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  margin-bottom: var(--space-md);
+  font-size: 0.9375rem;
+}
+
+.notice-banner.is-error {
+  border-color: #fecaca;
+  background-color: var(--color-destructive-bg);
+  color: #991b1b;
+}
+
+.notice-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Highlight */
+mark.search-mark {
+  background-color: var(--color-accent-bg);
+  color: var(--color-accent-text);
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+/* Desktop Data Table */
+.table-wrap {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.data-table thead th {
+  background-color: #f0fdf4;
+  color: var(--color-foreground);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.data-table tbody tr {
+  border-bottom: 1px solid #e2e8f0;
+  transition: background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f0fdf4;
+}
+
+.data-table tbody td {
+  padding: 14px 16px;
+  vertical-align: top;
+  color: var(--color-text);
+  max-width: 280px;
+  word-break: break-word;
+}
+
+.cell-primary {
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+/* Card Grid (Mobile & iPad Default, Optional on Desktop) */
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.record-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.record-card:hover {
+  border-color: var(--color-primary);
+  background-color: #f7fefb;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-field dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.card-field dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.8125rem;
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+/* Empty & Loading States */
+.state-box {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 40px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.state-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: var(--color-background);
+  color: var(--color-primary-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.state-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.state-desc {
+  margin: 0;
+  max-width: 440px;
+  color: var(--color-muted-foreground);
+  font-size: 0.9375rem;
+}
+
+/* Skeleton Loader */
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.skeleton-card {
+  height: 140px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: linear-gradient(90deg, #ffffff 25%, #e2e8f0 50%, #ffffff 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.page-info {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+  padding-inline: 8px;
+}
+
+/* Modal / Detail Drawer */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-panel {
+  width: 100%;
+  max-height: 90dvh;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background-color: #f0fdf4;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.detail-item {
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background-color: var(--color-surface-subtle);
+}
+
+.detail-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.detail-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-muted-foreground);
+}
+
+.copy-mini-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.copy-mini-btn:hover {
+  background-color: var(--color-background);
+}
+
+.detail-value {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.detail-link {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Settings Form inside Modal */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.form-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  background-color: var(--color-foreground);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Responsive Breakpoints: iPad (768px+) & Desktop (1024px+) */
+@media (min-width: 768px) {
+  .search-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .column-select {
+    flex: 0 0 230px;
+  }
+
+  .cards-grid,
+  .skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .card-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .modal-panel {
+    max-width: 620px;
+    border-radius: var(--radius-lg);
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .search-kbd {
+    display: inline-flex;
+  }
+
+  .clear-search-btn {
+    right: 38px;
+  }
+
+  .cards-grid.is-desktop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Slide-over drawer feel on desktop for detail inspection */
+  .modal-backdrop.is-drawer {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .modal-backdrop.is-drawer .modal-panel {
+    max-width: 500px;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    border-right: none;
+    border-top: none;
+    border-bottom: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title" id="appTitle">Tra Cứu Dữ Liệu</h1>
+            <p class="brand-subtitle" id="appSubtitle">Tìm kiếm dữ liệu Google Sheet trên Máy tính, iPad và Điện thoại</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="status-pill" id="connectionBtn" aria-label="Cài đặt kết nối Google Sheet">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connectionLabel">Dữ liệu mẫu</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="refreshBtn" aria-label="Làm mới dữ liệu từ Google Sheet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span class="hide-on-xs">Làm mới</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Search Controls -->
+    <section class="search-section" aria-label="Thanh tìm kiếm dữ liệu">
+      <div class="container">
+        <div class="search-panel">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <label for="searchInput" class="sr-only">Nhập từ khóa tìm kiếm</label>
+              <input
+                type="search"
+                id="searchInput"
+                class="search-input"
+                placeholder="Nhập mã, tên, vị trí, ghi chú... (hỗ trợ không dấu)"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+              <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Xóa từ khóa" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </div>
+
+            <div class="search-controls">
+              <label for="columnSelect" class="sr-only">Chọn cột tìm kiếm</label>
+              <select id="columnSelect" class="column-select" aria-label="Tìm theo cột">
+                <option value="all">Tất cả các cột</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chips-row" id="quickChipsRow" aria-label="Gợi ý lọc nhanh"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Results Area -->
+    <main class="main-content">
+      <div class="container">
+        <div class="notice-banner" id="noticeBanner" hidden>
+          <div class="notice-banner-text" id="noticeText"></div>
+          <button type="button" class="btn btn-secondary" id="noticeActionBtn"></button>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="results-meta" aria-live="polite" id="resultsMeta">
+            <span class="results-count" id="resultsCount">0 kết quả</span>
+            <span id="datasetUpdatedAt"></span>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+              <button type="button" class="view-btn" id="viewTableBtn" aria-pressed="false" title="Hiển thị dạng bảng">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M3 9h18" />
+                  <path d="M3 15h18" />
+                  <path d="M9 3v18" />
+                </svg>
+                <span>Bảng</span>
+              </button>
+              <button type="button" class="view-btn" id="viewCardsBtn" aria-pressed="false" title="Hiển thị dạng thẻ">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="7" height="7" x="3" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="14" rx="1" />
+                  <rect width="7" height="7" x="3" y="14" rx="1" />
+                </svg>
+                <span>Thẻ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultsContainer" aria-busy="false"></div>
+
+        <nav class="pagination" id="paginationNav" aria-label="Phân trang kết quả" hidden>
+          <button type="button" class="btn btn-secondary" id="prevPageBtn">Trước</button>
+          <span class="page-info" id="pageInfo">Trang 1 / 1</span>
+          <button type="button" class="btn btn-secondary" id="nextPageBtn">Sau</button>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <!-- Record Detail Modal / Drawer -->
+  <div class="modal-backdrop is-drawer" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="detailModalTitle">Chi tiết bản ghi</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeDetailBtn" aria-label="Đóng chi tiết">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Google Apps Script Connection Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">Kết nối Google Sheet (Apps Script)</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeSettingsBtn" aria-label="Đóng cài đặt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form class="modal-body" id="settingsForm">
+        <div class="form-group">
+          <label class="form-label" for="gasUrlInput">URL Web App của Google Apps Script</label>
+          <input
+            type="url"
+            id="gasUrlInput"
+            class="form-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+          />
+          <p class="form-hint">
+            Dán đường dẫn <code>/exec</code> sau khi triển khai file <code>apps-script/Code.gs</code> trong Google Sheet của bạn.
+            Để trống nếu muốn quay lại chế độ Dữ liệu mẫu.
+          </p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="useDemoBtn">Dùng dữ liệu mẫu</button>
+          <button type="submit" class="btn btn-primary" id="saveGasBtn">Kiểm tra &amp; Lưu kết nối</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+/**
+ * Cấu hình kết nối Google Apps Script Web App.
+ * Sau khi triển khai apps-script/Code.gs, dán URL Web App (/exec) vào APPS_SCRIPT_URL bên dưới
+ * để cả 8-10 người dùng đều tự động kết nối Google Sheet khi mở trang.
+ */
+window.SHEET_SEARCH_CONFIG = {
+  // Ví dụ: "https://script.google.com/macros/s/AKfycbx.../exec"
+  APPS_SCRIPT_URL: "",
+  // Tiêu đề hiển thị trên giao diện
+  APP_TITLE: "Tra Cứu Dữ Liệu",
+  APP_SUBTITLE: "Tìm kiếm nhanh từ Google Sheet trên Máy tính, iPad và Điện thoại",
+  // Số kết quả mỗi trang
+  PAGE_SIZE: 24,
+  // Thời gian cache cục bộ phía trình duyệt (giây) để giảm tải khi người dùng thao tác liên tục
+  CLIENT_CACHE_TTL_SECONDS: 45
+};
+
+/**
+ * Dữ liệu mẫu dùng để xem trước và kiểm thử ngay khi chưa gắn link Google Apps Script.
+ * Khi kết nối Google Sheet thật, website tự động đọc các cột ở Dòng 1 của Sheet.
+ */
+window.SHEET_SEARCH_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  sheetTitle: "Dữ Liệu Mẫu — Kho & Tài Liệu Nội Bộ",
+  tabName: "DuLieuMau",
+  cached: false,
+  updatedAt: "2026-12-03T03:30:00.000Z",
+  headers: ["Mã mục", "Tên dữ liệu / Thiết bị", "Phân loại", "Vị trí / Khu vực", "Trạng thái", "Người phụ trách", "Ghi chú"],
+  rows: [
+    {
+      _row: 2,
+      "Mã mục": "VT-101",
+      "Tên dữ liệu / Thiết bị": "Cảm biến áp suất thủy lực Honeywell",
+      "Phân loại": "Thiết bị đo",
+      "Vị trí / Khu vực": "Kho A - Kệ 02",
+      "Trạng thái": "Sẵn sàng",
+      "Người phụ trách": "Nguyễn Văn An",
+      "Ghi chú": "Đã hiệu chuẩn tháng 11/2026, còn 4 bộ nguyên hộp."
+    },
+    {
+      _row: 3,
+      "Mã mục": "VT-102",
+      "Tên dữ liệu / Thiết bị": "Cờ lê lực điện tử Snap-on 10-100 Nm",
+      "Phân loại": "Dụng cụ chuyên dùng",
+      "Vị trí / Khu vực": "Kho B - Tủ D1",
+      "Trạng thái": "Đang mượn",
+      "Người phụ trách": "Trần Minh Tuấn",
+      "Ghi chú": "Tổ bảo trì ca sáng mượn đến 17:00."
+    },
+    {
+      _row: 4,
+      "Mã mục": "TL-204",
+      "Tên dữ liệu / Thiết bị": "Quy trình kiểm tra an toàn định kỳ Q4",
+      "Phân loại": "Tài liệu SOP",
+      "Vị trí / Khu vực": "Thư mục Nội bộ / Q4",
+      "Trạng thái": "Hiệu lực",
+      "Người phụ trách": "Lê Thị Hương",
+      "Ghi chú": "Phiên bản v2.4 áp dụng cho toàn bộ 8-10 nhân sự tra cứu."
+    },
+    {
+      _row: 5,
+      "Mã mục": "VT-109",
+      "Tên dữ liệu / Thiết bị": "Bộ lọc dầu áp suất cao Series-H",
+      "Phân loại": "Vật tư tiêu hao",
+      "Vị trí / Khu vực": "Kho A - Kệ 07",
+      "Trạng thái": "Sắp hết",
+      "Người phụ trách": "Phạm Quốc Bảo",
+      "Ghi chú": "Tồn kho còn 3 chiếc, cần đặt bổ sung trong tuần."
+    },
+    {
+      _row: 6,
+      "Mã mục": "TB-315",
+      "Tên dữ liệu / Thiết bị": "Máy tính bảng iPad kiểm tra hiện trường",
+      "Phân loại": "Thiết bị IT",
+      "Vị trí / Khu vực": "Phòng Điều hành",
+      "Trạng thái": "Sẵn sàng",
+      "Người phụ trách": "Đỗ Ngọc Linh",
+      "Ghi chú": "Đã cài sẵn bookmark trang tra cứu nhanh."
+    },
+    {
+      _row: 7,
+      "Mã mục": "TL-218",
+      "Tên dữ liệu / Thiết bị": "Danh bạ liên hệ khẩn cấp & nhà cung cấp",
+      "Phân loại": "Danh bạ",
+      "Vị trí / Khu vực": "Hành chính",
+      "Trạng thái": "Hiệu lực",
+      "Người phụ trách": "Hoàng Gia Huy",
+      "Ghi chú": "Cập nhật số hotline kỹ thuật 24/7."
+    },
+    {
+      _row: 8,
+      "Mã mục": "VT-125",
+      "Tên dữ liệu / Thiết bị": "Đồng hồ vạn năng Fluke 87V",
+      "Phân loại": "Thiết bị đo",
+      "Vị trí / Khu vực": "Kho B - Tủ D3",
+      "Trạng thái": "Sẵn sàng",
+      "Người phụ trách": "Nguyễn Văn An",
+      "Ghi chú": "Pin mới thay, kèm dây đo tiêu chuẩn."
+    },
+    {
+      _row: 9,
+      "Mã mục": "TB-320",
+      "Tên dữ liệu / Thiết bị": "Đèn pin kiểm tra chuyên dụng chống cháy nổ",
+      "Phân loại": "Dụng cụ chuyên dùng",
+      "Vị trí / Khu vực": "Kho A - Kệ 01",
+      "Trạng thái": "Sẵn sàng",
+      "Người phụ trách": "Vũ Thanh Sơn",
+      "Ghi chú": "Sạc đầy 100%, kiểm tra định kỳ mỗi thứ Hai."
+    }
+  ]
+};
+
+/**
+ * Pure Search Engine for SheetSearch Portal.
+ * Supports Vietnamese diacritic-insensitive matching, multi-token AND search,
+ * column scoping, pagination, and safe match-segment extraction (no innerHTML injection).
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SheetSearchEngine = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  function normalizeVietnamese(text) {
+    return String(text == null ? "" : text)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .trim();
+  }
+
+  function tokenizeQuery(query) {
+    var norm = normalizeVietnamese(query);
+    if (!norm) return [];
+    return norm.split(/\s+/).filter(Boolean);
+  }
+
+  /**
+   * Filter rows by query tokens and optional column restriction.
+   * @param {Array<Object>} rows
+   * @param {Array<string>} headers
+   * @param {string} query
+   * @param {string} column - "all" or an exact header name
+   * @returns {Array<Object>}
+   */
+  function filterRows(rows, headers, query, column) {
+    if (!Array.isArray(rows)) return [];
+    var tokens = tokenizeQuery(query);
+    if (tokens.length === 0) return rows.slice();
+
+    var safeHeaders = Array.isArray(headers) ? headers : [];
+    var targetCols =
+      column && column !== "all" && safeHeaders.indexOf(column) !== -1
+        ? [column]
+        : safeHeaders;
+
+    return rows.filter(function (row) {
+      if (!row || typeof row !== "object") return false;
+      var combined = "";
+      for (var i = 0; i < targetCols.length; i++) {
+        combined += " " + normalizeVietnamese(row[targetCols[i]]);
+      }
+      for (var t = 0; t < tokens.length; t++) {
+        if (combined.indexOf(tokens[t]) === -1) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Slice rows for pagination.
+   */
+  function paginateRows(rows, page, pageSize) {
+    var total = Array.isArray(rows) ? rows.length : 0;
+    var safeSize = Math.max(1, Number(pageSize) || 24);
+    var totalPages = Math.max(1, Math.ceil(total / safeSize));
+    var safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
+    var start = (safePage - 1) * safeSize;
+    return {
+      items: rows.slice(start, start + safeSize),
+      page: safePage,
+      pageSize: safeSize,
+      total: total,
+      totalPages: totalPages,
+      startIndex: total === 0 ? 0 : start + 1,
+      endIndex: Math.min(total, start + safeSize)
+    };
+  }
+
+  /**
+   * Split text into plain vs highlighted segments using diacritic-insensitive matching.
+   * Safe for DOM textContent construction (prevents XSS).
+   * @param {string} text
+   * @param {string} query
+   * @returns {Array<{ text: string, match: boolean }>}
+   */
+  function getHighlightSegments(text, query) {
+    var raw = String(text == null ? "" : text);
+    var tokens = tokenizeQuery(query);
+    if (!raw || tokens.length === 0) {
+      return [{ text: raw, match: false }];
+    }
+
+    // Build mapping from normalized char index back to original string index
+    var normChars = [];
+    var origMap = [];
+    for (var i = 0; i < raw.length; i++) {
+      var decomposed = raw[i]
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d");
+      for (var k = 0; k < decomposed.length; k++) {
+        normChars.push(decomposed[k]);
+        origMap.push(i);
+      }
+    }
+    var normStr = normChars.join("");
+
+    // Collect match ranges [startOrig, endOrigExclusive]
+    var ranges = [];
+    for (var t = 0; t < tokens.length; t++) {
+      var token = tokens[t];
+      if (!token) continue;
+      var searchFrom = 0;
+      while (searchFrom < normStr.length) {
+        var foundIdx = normStr.indexOf(token, searchFrom);
+        if (foundIdx === -1) break;
+        var startOrig = origMap[foundIdx];
+        var endOrig = origMap[foundIdx + token.length - 1] + 1;
+        // Include any trailing combining marks attached to the last matched character
+        while (
+          endOrig < raw.length &&
+          /[\u0300-\u036f]/.test(raw[endOrig].normalize("NFD"))
+        ) {
+          endOrig += 1;
+        }
+        ranges.push([startOrig, endOrig]);
+        searchFrom = foundIdx + token.length;
+      }
+    }
+
+    if (ranges.length === 0) {
+      return [{ text: raw, match: false }];
+    }
+
+    ranges.sort(function (a, b) {
+      return a[0] - b[0] || a[1] - b[1];
+    });
+
+    // Merge overlapping intervals
+    var merged = [ranges[0]];
+    for (var r = 1; r < ranges.length; r++) {
+      var last = merged[merged.length - 1];
+      if (ranges[r][0] <= last[1]) {
+        last[1] = Math.max(last[1], ranges[r][1]);
+      } else {
+        merged.push(ranges[r]);
+      }
+    }
+
+    var segments = [];
+    var cursor = 0;
+    for (var m = 0; m < merged.length; m++) {
+      var segStart = merged[m][0];
+      var segEnd = merged[m][1];
+      if (segStart > cursor) {
+        segments.push({ text: raw.slice(cursor, segStart), match: false });
+      }
+      segments.push({ text: raw.slice(segStart, segEnd), match: true });
+      cursor = segEnd;
+    }
+    if (cursor < raw.length) {
+      segments.push({ text: raw.slice(cursor), match: false });
+    }
+    return segments;
+  }
+
+  return {
+    normalizeVietnamese: normalizeVietnamese,
+    tokenizeQuery: tokenizeQuery,
+    filterRows: filterRows,
+    paginateRows: paginateRows,
+    getHighlightSegments: getHighlightSegments
+  };
+});
+
+(function () {
+  "use strict";
+
+  var Engine = window.SheetSearchEngine;
+  var Config = window.SHEET_SEARCH_CONFIG || {};
+  var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
+
+  var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
+  var STORAGE_KEY_VIEW = "sheetsearch_view_mode_v1";
+  var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v1";
+
+  var state = {
+    gasUrl: "",
+    mode: "demo", // "demo" | "live"
+    sheetTitle: "",
+    tabName: "",
+    headers: [],
+    rows: [],
+    filteredRows: [],
+    updatedAt: "",
+    query: "",
+    column: "all",
+    page: 1,
+    pageSize: Config.PAGE_SIZE || 24,
+    viewMode: "auto", // "auto" | "table" | "cards"
+    userChoseView: false,
+    loading: false,
+    error: ""
+  };
+
+  var dom = {
+    appTitle: document.getElementById("appTitle"),
+    appSubtitle: document.getElementById("appSubtitle"),
+    connectionBtn: document.getElementById("connectionBtn"),
+    connectionLabel: document.getElementById("connectionLabel"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    searchInput: document.getElementById("searchInput"),
+    clearSearchBtn: document.getElementById("clearSearchBtn"),
+    columnSelect: document.getElementById("columnSelect"),
+    quickChipsRow: document.getElementById("quickChipsRow"),
+    noticeBanner: document.getElementById("noticeBanner"),
+    noticeText: document.getElementById("noticeText"),
+    noticeActionBtn: document.getElementById("noticeActionBtn"),
+    resultsCount: document.getElementById("resultsCount"),
+    datasetUpdatedAt: document.getElementById("datasetUpdatedAt"),
+    viewTableBtn: document.getElementById("viewTableBtn"),
+    viewCardsBtn: document.getElementById("viewCardsBtn"),
+    resultsContainer: document.getElementById("resultsContainer"),
+    paginationNav: document.getElementById("paginationNav"),
+    prevPageBtn: document.getElementById("prevPageBtn"),
+    nextPageBtn: document.getElementById("nextPageBtn"),
+    pageInfo: document.getElementById("pageInfo"),
+    detailModal: document.getElementById("detailModal"),
+    detailModalTitle: document.getElementById("detailModalTitle"),
+    detailModalBody: document.getElementById("detailModalBody"),
+    closeDetailBtn: document.getElementById("closeDetailBtn"),
+    settingsModal: document.getElementById("settingsModal"),
+    settingsForm: document.getElementById("settingsForm"),
+    gasUrlInput: document.getElementById("gasUrlInput"),
+    useDemoBtn: document.getElementById("useDemoBtn"),
+    saveGasBtn: document.getElementById("saveGasBtn"),
+    closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    toast: document.getElementById("toast")
+  };
+
+  var debounceTimer = null;
+  var toastTimer = null;
+  var lastFocusedEl = null;
+
+  function init() {
+    if (Config.APP_TITLE) dom.appTitle.textContent = Config.APP_TITLE;
+    if (Config.APP_SUBTITLE) dom.appSubtitle.textContent = Config.APP_SUBTITLE;
+
+    var savedUrl = "";
+    try {
+      savedUrl = localStorage.getItem(STORAGE_KEY_URL) || "";
+    } catch (_e) {}
+
+    state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
+
+    try {
+      var savedView = localStorage.getItem(STORAGE_KEY_VIEW);
+      if (savedView === "table" || savedView === "cards") {
+        state.viewMode = savedView;
+        state.userChoseView = true;
+      }
+    } catch (_e) {}
+
+    bindEvents();
+    updateViewButtons();
+    loadData(false);
+  }
+
+  function bindEvents() {
+    dom.searchInput.addEventListener("input", function () {
+      var val = dom.searchInput.value;
+      dom.clearSearchBtn.hidden = val.length === 0;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(function () {
+        state.query = val;
+        state.page = 1;
+        applyFilterAndRender();
+      }, 180);
+    });
+
+    dom.clearSearchBtn.addEventListener("click", function () {
+      clearSearch();
+      dom.searchInput.focus();
+    });
+
+    dom.columnSelect.addEventListener("change", function () {
+      state.column = dom.columnSelect.value;
+      state.page = 1;
+      applyFilterAndRender();
+    });
+
+    dom.refreshBtn.addEventListener("click", function () {
+      loadData(true);
+    });
+
+    dom.viewTableBtn.addEventListener("click", function () {
+      setViewMode("table");
+    });
+
+    dom.viewCardsBtn.addEventListener("click", function () {
+      setViewMode("cards");
+    });
+
+    dom.prevPageBtn.addEventListener("click", function () {
+      if (state.page > 1) {
+        state.page -= 1;
+        renderResults();
+        scrollToTopSmooth();
+      }
+    });
+
+    dom.nextPageBtn.addEventListener("click", function () {
+      state.page += 1;
+      renderResults();
+      scrollToTopSmooth();
+    });
+
+    dom.connectionBtn.addEventListener("click", openSettingsModal);
+    dom.closeSettingsBtn.addEventListener("click", closeSettingsModal);
+    dom.closeDetailBtn.addEventListener("click", closeDetailModal);
+
+    dom.detailModal.addEventListener("click", function (e) {
+      if (e.target === dom.detailModal) closeDetailModal();
+    });
+
+    dom.settingsModal.addEventListener("click", function (e) {
+      if (e.target === dom.settingsModal) closeSettingsModal();
+    });
+
+    dom.useDemoBtn.addEventListener("click", function () {
+      dom.gasUrlInput.value = "";
+      saveGasUrl("");
+      closeSettingsModal();
+      loadData(false);
+      showToast("Đã chuyển sang chế độ Dữ liệu mẫu");
+    });
+
+    dom.settingsForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var url = dom.gasUrlInput.value.trim();
+      if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+        showToast("URL cần có dạng https://script.google.com/macros/s/.../exec");
+        return;
+      }
+      saveGasUrl(url);
+      closeSettingsModal();
+      loadData(true);
+    });
+
+    window.addEventListener("resize", function () {
+      if (!state.userChoseView) {
+        updateViewButtons();
+        renderResults();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (!dom.detailModal.hidden) {
+          closeDetailModal();
+          return;
+        }
+        if (!dom.settingsModal.hidden) {
+          closeSettingsModal();
+          return;
+        }
+        if (document.activeElement === dom.searchInput && dom.searchInput.value) {
+          clearSearch();
+        }
+      } else if (
+        e.key === "/" &&
+        document.activeElement !== dom.searchInput &&
+        dom.detailModal.hidden &&
+        dom.settingsModal.hidden &&
+        !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
+      ) {
+        e.preventDefault();
+        dom.searchInput.focus();
+      }
+    });
+  }
+
+  function saveGasUrl(url) {
+    state.gasUrl = url;
+    try {
+      if (url) {
+        localStorage.setItem(STORAGE_KEY_URL, url);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_URL);
+      }
+      sessionStorage.removeItem(CACHE_KEY_DATA);
+    } catch (_e) {}
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    state.userChoseView = true;
+    try {
+      localStorage.setItem(STORAGE_KEY_VIEW, mode);
+    } catch (_e) {}
+    updateViewButtons();
+    renderResults();
+  }
+
+  function resolveEffectiveView() {
+    if (state.userChoseView && (state.viewMode === "table" || state.viewMode === "cards")) {
+      return state.viewMode;
+    }
+    return window.innerWidth >= 1024 ? "table" : "cards";
+  }
+
+  function updateViewButtons() {
+    var effective = resolveEffectiveView();
+    dom.viewTableBtn.classList.toggle("is-active", effective === "table");
+    dom.viewTableBtn.setAttribute("aria-pressed", String(effective === "table"));
+    dom.viewCardsBtn.classList.toggle("is-active", effective === "cards");
+    dom.viewCardsBtn.setAttribute("aria-pressed", String(effective === "cards"));
+  }
+
+  function loadData(forceRefresh) {
+    state.error = "";
+
+    // Nếu chạy trực tiếp trong Google Apps Script HtmlService (Index.html)
+    if (window.google && window.google.script && window.google.script.run) {
+      setLoading(true);
+      dom.connectionBtn.hidden = true;
+      window.google.script.run
+        .withSuccessHandler(function (data) {
+          if (!data || data.ok === false) {
+            state.error = (data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.";
+            setLoading(false);
+            renderNotice();
+            return;
+          }
+          applyDataset(data, "live");
+          if (forceRefresh) {
+            showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
+          }
+        })
+        .withFailureHandler(function (err) {
+          state.error = (err && err.message) || "Lỗi khi gọi Google Apps Script.";
+          setLoading(false);
+          renderNotice();
+        })
+        .getSheetDataForClient(Boolean(forceRefresh));
+      return;
+    }
+
+    if (!state.gasUrl) {
+      applyDataset(SampleData, "demo");
+      return;
+    }
+
+    // Kiểm tra sessionStorage cache ngắn hạn cho trải nghiệm tức thì
+    if (!forceRefresh) {
+      try {
+        var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
+        if (cachedRaw) {
+          var cachedObj = JSON.parse(cachedRaw);
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
+          if (
+            cachedObj &&
+            cachedObj.url === state.gasUrl &&
+            Date.now() - cachedObj.savedAt < ttlMs &&
+            cachedObj.data
+          ) {
+            applyDataset(cachedObj.data, "live");
+            return;
+          }
+        }
+      } catch (_e) {}
+    }
+
+    setLoading(true);
+    var separator = state.gasUrl.indexOf("?") === -1 ? "?" : "&";
+    var endpoint =
+      state.gasUrl +
+      separator +
+      "action=all" +
+      (forceRefresh ? "&refresh=1" : "") +
+      "&_t=" +
+      Date.now();
+
+    fetchDataset(endpoint)
+      .then(function (data) {
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.");
+        }
+        try {
+          sessionStorage.setItem(
+            CACHE_KEY_DATA,
+            JSON.stringify({ url: state.gasUrl, savedAt: Date.now(), data: data })
+          );
+        } catch (_e) {}
+        applyDataset(data, "live");
+        if (forceRefresh) {
+          showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
+        }
+      })
+      .catch(function (err) {
+        state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
+        setLoading(false);
+        if (state.rows.length === 0) {
+          applyDataset(SampleData, "demo");
+        }
+        renderNotice();
+      });
+  }
+
+  function fetchDataset(url) {
+    return fetch(url, { method: "GET", redirect: "follow" })
+      .then(function (res) {
+        if (!res.ok) {
+          throw new Error("Máy chủ Google phản hồi mã " + res.status);
+        }
+        return res.json();
+      })
+      .catch(function () {
+        // Fallback JSONP nếu trình duyệt bị chặn CORS khi redirect
+        return fetchJsonp(url);
+      });
+  }
+
+  function fetchJsonp(url) {
+    return new Promise(function (resolve, reject) {
+      var cbName = "__sheetSearchCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      var script = document.createElement("script");
+      var timer = setTimeout(function () {
+        cleanup();
+        reject(new Error("Quá thời gian chờ phản hồi từ Google Apps Script."));
+      }, 12000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function (data) {
+        cleanup();
+        resolve(data);
+      };
+
+      script.onerror = function () {
+        cleanup();
+        reject(new Error("Không thể tải dữ liệu từ URL Apps Script. Hãy kiểm tra quyền truy cập Web App ('Anyone')."));
+      };
+
+      script.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "callback=" + cbName;
+      document.head.appendChild(script);
+    });
+  }
+
+  function applyDataset(dataset, mode) {
+    setLoading(false);
+    state.mode = mode;
+    state.sheetTitle = dataset.sheetTitle || "Google Sheet";
+    state.tabName = dataset.tabName || "";
+    state.headers = Array.isArray(dataset.headers) ? dataset.headers : [];
+    state.rows = Array.isArray(dataset.rows) ? dataset.rows : [];
+    state.updatedAt = dataset.updatedAt || "";
+
+    dom.connectionBtn.classList.toggle("is-live", mode === "live");
+    dom.connectionLabel.textContent =
+      mode === "live"
+        ? "Đã kết nối: " + state.sheetTitle
+        : "Dữ liệu mẫu";
+
+    populateColumnOptions();
+    buildQuickChips();
+    renderNotice();
+    applyFilterAndRender();
+  }
+
+  function populateColumnOptions() {
+    var prevCol = state.column;
+    dom.columnSelect.innerHTML = "";
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả các cột (" + state.headers.length + ")";
+    dom.columnSelect.appendChild(allOpt);
+
+    state.headers.forEach(function (header) {
+      var opt = document.createElement("option");
+      opt.value = header;
+      opt.textContent = header;
+      dom.columnSelect.appendChild(opt);
+    });
+
+    if (prevCol === "all" || state.headers.indexOf(prevCol) !== -1) {
+      dom.columnSelect.value = prevCol;
+    } else {
+      state.column = "all";
+      dom.columnSelect.value = "all";
+    }
+  }
+
+  /**
+   * Tự động tạo tối đa 6 chip gợi ý lọc nhanh từ cột có giá trị lặp lại nhiều (vd: Phân loại / Trạng thái).
+   */
+  function buildQuickChips() {
+    dom.quickChipsRow.innerHTML = "";
+    if (state.rows.length === 0 || state.headers.length === 0) return;
+
+    var bestCol = null;
+    var bestUnique = [];
+
+    for (var c = 0; c < state.headers.length; c++) {
+      var colName = state.headers[c];
+      var counts = {};
+      var order = [];
+      for (var r = 0; r < state.rows.length; r++) {
+        var val = String(state.rows[r][colName] || "").trim();
+        if (!val || val.length > 32) continue;
+        if (!counts[val]) {
+          counts[val] = 0;
+          order.push(val);
+        }
+        counts[val] += 1;
+      }
+      if (order.length >= 2 && order.length <= 8) {
+        bestCol = colName;
+        bestUnique = order.slice(0, 6);
+        break;
+      }
+    }
+
+    if (!bestCol || bestUnique.length === 0) return;
+
+    var label = document.createElement("span");
+    label.className = "chips-label";
+    label.textContent = bestCol + ":";
+    dom.quickChipsRow.appendChild(label);
+
+    var allChip = createChipButton("Tất cả", "", state.query === "");
+    allChip.addEventListener("click", function () {
+      clearSearch();
+    });
+    dom.quickChipsRow.appendChild(allChip);
+
+    bestUnique.forEach(function (val) {
+      var isActive = Engine.normalizeVietnamese(state.query) === Engine.normalizeVietnamese(val);
+      var chip = createChipButton(val, val, isActive);
+      chip.addEventListener("click", function () {
+        if (Engine.normalizeVietnamese(state.query) === Engine.normalizeVietnamese(val)) {
+          clearSearch();
+        } else {
+          dom.searchInput.value = val;
+          dom.clearSearchBtn.hidden = false;
+          state.query = val;
+          state.column = "all";
+          dom.columnSelect.value = "all";
+          state.page = 1;
+          applyFilterAndRender();
+        }
+      });
+      dom.quickChipsRow.appendChild(chip);
+    });
+  }
+
+  function createChipButton(label, _val, isActive) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (isActive ? " is-active" : "");
+    btn.textContent = label;
+    return btn;
+  }
+
+  function clearSearch() {
+    dom.searchInput.value = "";
+    dom.clearSearchBtn.hidden = true;
+    state.query = "";
+    state.page = 1;
+    applyFilterAndRender();
+  }
+
+  function applyFilterAndRender() {
+    state.filteredRows = Engine.filterRows(
+      state.rows,
+      state.headers,
+      state.query,
+      state.column
+    );
+    buildQuickChips();
+    renderResults();
+  }
+
+  function renderNotice() {
+    if (state.error) {
+      dom.noticeBanner.hidden = false;
+      dom.noticeBanner.classList.add("is-error");
+      dom.noticeText.textContent = "Lỗi kết nối Google Sheet: " + state.error + " (Đang hiển thị dữ liệu mẫu)";
+      dom.noticeActionBtn.textContent = "Kiểm tra lại";
+      dom.noticeActionBtn.onclick = openSettingsModal;
+      return;
+    }
+
+    if (state.mode === "demo") {
+      dom.noticeBanner.hidden = false;
+      dom.noticeBanner.classList.remove("is-error");
+      dom.noticeText.textContent =
+        "Đang hiển thị dữ liệu mẫu để bạn xem trước giao diện. Bấm Kết nối để gắn Google Sheet thật của bạn.";
+      dom.noticeActionBtn.textContent = "Gắn Google Sheet";
+      dom.noticeActionBtn.onclick = openSettingsModal;
+      return;
+    }
+
+    dom.noticeBanner.hidden = true;
+  }
+
+  function setLoading(isLoading) {
+    state.loading = isLoading;
+    dom.resultsContainer.setAttribute("aria-busy", String(isLoading));
+    dom.refreshBtn.disabled = isLoading;
+
+    if (isLoading) {
+      dom.paginationNav.hidden = true;
+      var skel = document.createElement("div");
+      skel.className = "skeleton-grid";
+      for (var i = 0; i < 6; i++) {
+        var box = document.createElement("div");
+        box.className = "skeleton-card";
+        skel.appendChild(box);
+      }
+      dom.resultsContainer.innerHTML = "";
+      dom.resultsContainer.appendChild(skel);
+    }
+  }
+
+  function renderResults() {
+    if (state.loading) return;
+
+    var paged = Engine.paginateRows(state.filteredRows, state.page, state.pageSize);
+    state.page = paged.page;
+
+    dom.resultsCount.textContent =
+      paged.total + " / " + state.rows.length + " kết quả";
+
+    if (state.updatedAt) {
+      try {
+        var dt = new Date(state.updatedAt);
+        dom.datasetUpdatedAt.textContent =
+          "• Cập nhật " +
+          dt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      } catch (_e) {
+        dom.datasetUpdatedAt.textContent = "";
+      }
+    } else {
+      dom.datasetUpdatedAt.textContent = "";
+    }
+
+    dom.resultsContainer.innerHTML = "";
+
+    if (paged.total === 0) {
+      dom.paginationNav.hidden = true;
+      renderEmptyState();
+      return;
+    }
+
+    var view = resolveEffectiveView();
+    if (view === "table") {
+      renderTableView(paged.items);
+    } else {
+      renderCardsView(paged.items);
+    }
+
+    if (paged.totalPages > 1) {
+      dom.paginationNav.hidden = false;
+      dom.pageInfo.textContent = "Trang " + paged.page + " / " + paged.totalPages;
+      dom.prevPageBtn.disabled = paged.page <= 1;
+      dom.nextPageBtn.disabled = paged.page >= paged.totalPages;
+    } else {
+      dom.paginationNav.hidden = true;
+    }
+  }
+
+  function renderTableView(items) {
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var headRow = document.createElement("tr");
+    state.headers.forEach(function (h) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    items.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", "Xem chi tiết dòng " + (row._row || ""));
+      tr.addEventListener("click", function () {
+        openDetailModal(row);
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row);
+        }
+      });
+
+      state.headers.forEach(function (h, idx) {
+        var td = document.createElement("td");
+        if (idx === 0 || idx === 1) td.className = "cell-primary";
+        appendHighlightedText(td, row[h] || "—", state.query);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(wrapTableAccessibility(table));
+    dom.resultsContainer.appendChild(wrap);
+  }
+
+  function wrapTableAccessibility(table) {
+    return table;
+  }
+
+  function renderCardsView(items) {
+    var grid = document.createElement("div");
+    grid.className = "cards-grid" + (window.innerWidth >= 1024 ? " is-desktop-grid" : "");
+
+    var primaryCol = state.headers[1] || state.headers[0];
+    var badgeCol = state.headers[0] !== primaryCol ? state.headers[0] : null;
+    var detailCols = state.headers.filter(function (h) {
+      return h !== primaryCol && h !== badgeCol;
+    });
+
+    items.forEach(function (row) {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "record-card";
+      card.addEventListener("click", function () {
+        openDetailModal(row);
+      });
+
+      var header = document.createElement("div");
+      header.className = "card-header";
+
+      var title = document.createElement("h3");
+      title.className = "card-title";
+      appendHighlightedText(title, row[primaryCol] || "Không tiêu đề", state.query);
+      header.appendChild(title);
+
+      if (badgeCol && row[badgeCol]) {
+        var badge = document.createElement("span");
+        badge.className = "card-badge";
+        appendHighlightedText(badge, row[badgeCol], state.query);
+        header.appendChild(badge);
+      }
+
+      card.appendChild(header);
+
+      if (detailCols.length > 0) {
+        var dl = document.createElement("dl");
+        dl.className = "card-fields";
+        detailCols.slice(0, 4).forEach(function (col) {
+          var field = document.createElement("div");
+          field.className = "card-field";
+
+          var dt = document.createElement("dt");
+          dt.textContent = col;
+          var dd = document.createElement("dd");
+          appendHighlightedText(dd, row[col] || "—", state.query);
+
+          field.appendChild(dt);
+          field.appendChild(dd);
+          dl.appendChild(field);
+        });
+        card.appendChild(dl);
+      }
+
+      var footer = document.createElement("div");
+      footer.className = "card-footer";
+      footer.innerHTML =
+        '<span>Dòng #' + (row._row || "-") + '</span>' +
+        '<span>Xem chi tiết &rarr;</span>';
+      card.appendChild(footer);
+
+      grid.appendChild(card);
+    });
+
+    dom.resultsContainer.appendChild(grid);
+  }
+
+  function renderEmptyState() {
+    var box = document.createElement("div");
+    box.className = "state-box";
+
+    box.innerHTML =
+      '<div class="state-icon" aria-hidden="true">' +
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>' +
+      "</svg></div>";
+
+    var title = document.createElement("h2");
+    title.className = "state-title";
+    title.textContent = state.query
+      ? 'Không tìm thấy kết quả cho "' + state.query + '"'
+      : "Chưa có dữ liệu hiển thị";
+
+    var desc = document.createElement("p");
+    desc.className = "state-desc";
+    desc.textContent = state.query
+      ? "Thử gõ từ khóa ngắn gọn hơn, bỏ dấu hoặc chọn tìm ở Tất cả các cột."
+      : "Google Sheet hiện chưa có dòng dữ liệu nào.";
+
+    box.appendChild(title);
+    box.appendChild(desc);
+
+    if (state.query || state.column !== "all") {
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "btn btn-primary";
+      resetBtn.textContent = "Xóa bộ lọc tìm kiếm";
+      resetBtn.addEventListener("click", function () {
+        state.column = "all";
+        dom.columnSelect.value = "all";
+        clearSearch();
+        dom.searchInput.focus();
+      });
+      box.appendChild(resetBtn);
+    }
+
+    dom.resultsContainer.appendChild(box);
+  }
+
+  function appendHighlightedText(container, text, query) {
+    var segments = Engine.getHighlightSegments(text, query);
+    segments.forEach(function (seg) {
+      if (seg.match) {
+        var mark = document.createElement("mark");
+        mark.className = "search-mark";
+        mark.textContent = seg.text;
+        container.appendChild(mark);
+      } else {
+        container.appendChild(document.createTextNode(seg.text));
+      }
+    });
+  }
+
+  function openDetailModal(row) {
+    lastFocusedEl = document.activeElement;
+    var titleCol = state.headers[1] || state.headers[0];
+    dom.detailModalTitle.textContent =
+      (titleCol && row[titleCol]) || "Chi tiết bản ghi #" + (row._row || "");
+
+    dom.detailModalBody.innerHTML = "";
+    var dl = document.createElement("dl");
+    dl.className = "detail-list";
+
+    state.headers.forEach(function (col) {
+      var val = String(row[col] || "").trim();
+      var item = document.createElement("div");
+      item.className = "detail-item";
+
+      var head = document.createElement("div");
+      head.className = "detail-item-head";
+
+      var dt = document.createElement("dt");
+      dt.className = "detail-label";
+      dt.textContent = col;
+      head.appendChild(dt);
+
+      if (val) {
+        var copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-mini-btn";
+        copyBtn.textContent = "Sao chép";
+        copyBtn.addEventListener("click", function () {
+          copyToClipboard(val, col);
+        });
+        head.appendChild(copyBtn);
+      }
+
+      var dd = document.createElement("dd");
+      dd.className = "detail-value";
+
+      if (/^https?:\/\/\S+$/i.test(val)) {
+        var a = document.createElement("a");
+        a.className = "detail-link";
+        a.href = val;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = val;
+        dd.appendChild(a);
+      } else {
+        dd.textContent = val || "—";
+      }
+
+      item.appendChild(head);
+      item.appendChild(dd);
+      dl.appendChild(item);
+    });
+
+    dom.detailModalBody.appendChild(dl);
+    dom.detailModal.hidden = false;
+    dom.closeDetailBtn.focus();
+  }
+
+  function closeDetailModal() {
+    dom.detailModal.hidden = true;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function openSettingsModal() {
+    lastFocusedEl = document.activeElement;
+    dom.gasUrlInput.value = state.gasUrl;
+    dom.settingsModal.hidden = false;
+    dom.gasUrlInput.focus();
+  }
+
+  function closeSettingsModal() {
+    dom.settingsModal.hidden = true;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function copyToClipboard(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast("Đã sao chép " + label);
+      });
+    } else {
+      showToast("Trình duyệt không hỗ trợ sao chép tự động");
+    }
+  }
+
+  function showToast(msg) {
+    dom.toast.textContent = msg;
+    dom.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      dom.toast.hidden = true;
+    }, 2600);
+  }
+
+  function scrollToTopSmooth() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>

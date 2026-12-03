@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tra Cứu Dữ Liệu Google Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title" id="appTitle">Tra Cứu Dữ Liệu</h1>
+            <p class="brand-subtitle" id="appSubtitle">Tìm kiếm dữ liệu Google Sheet trên Máy tính, iPad và Điện thoại</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="status-pill" id="connectionBtn" aria-label="Cài đặt kết nối Google Sheet">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connectionLabel">Dữ liệu mẫu</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="refreshBtn" aria-label="Làm mới dữ liệu từ Google Sheet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span class="hide-on-xs">Làm mới</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Search Controls -->
+    <section class="search-section" aria-label="Thanh tìm kiếm dữ liệu">
+      <div class="container">
+        <div class="search-panel">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              <label for="searchInput" class="sr-only">Nhập từ khóa tìm kiếm</label>
+              <input
+                type="search"
+                id="searchInput"
+                class="search-input"
+                placeholder="Nhập mã, tên, vị trí, ghi chú... (hỗ trợ không dấu)"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+              <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Xóa từ khóa" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </div>
+
+            <div class="search-controls">
+              <label for="columnSelect" class="sr-only">Chọn cột tìm kiếm</label>
+              <select id="columnSelect" class="column-select" aria-label="Tìm theo cột">
+                <option value="all">Tất cả các cột</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chips-row" id="quickChipsRow" aria-label="Gợi ý lọc nhanh"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Results Area -->
+    <main class="main-content">
+      <div class="container">
+        <div class="notice-banner" id="noticeBanner" hidden>
+          <div class="notice-banner-text" id="noticeText"></div>
+          <button type="button" class="btn btn-secondary" id="noticeActionBtn"></button>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="results-meta" aria-live="polite" id="resultsMeta">
+            <span class="results-count" id="resultsCount">0 kết quả</span>
+            <span id="datasetUpdatedAt"></span>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+              <button type="button" class="view-btn" id="viewTableBtn" aria-pressed="false" title="Hiển thị dạng bảng">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M3 9h18" />
+                  <path d="M3 15h18" />
+                  <path d="M9 3v18" />
+                </svg>
+                <span>Bảng</span>
+              </button>
+              <button type="button" class="view-btn" id="viewCardsBtn" aria-pressed="false" title="Hiển thị dạng thẻ">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="7" height="7" x="3" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="14" rx="1" />
+                  <rect width="7" height="7" x="3" y="14" rx="1" />
+                </svg>
+                <span>Thẻ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultsContainer" aria-busy="false"></div>
+
+        <nav class="pagination" id="paginationNav" aria-label="Phân trang kết quả" hidden>
+          <button type="button" class="btn btn-secondary" id="prevPageBtn">Trước</button>
+          <span class="page-info" id="pageInfo">Trang 1 / 1</span>
+          <button type="button" class="btn btn-secondary" id="nextPageBtn">Sau</button>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <!-- Record Detail Modal / Drawer -->
+  <div class="modal-backdrop is-drawer" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="detailModalTitle">Chi tiết bản ghi</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeDetailBtn" aria-label="Đóng chi tiết">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Google Apps Script Connection Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">Kết nối Google Sheet (Apps Script)</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeSettingsBtn" aria-label="Đóng cài đặt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form class="modal-body" id="settingsForm">
+        <div class="form-group">
+          <label class="form-label" for="gasUrlInput">URL Web App của Google Apps Script</label>
+          <input
+            type="url"
+            id="gasUrlInput"
+            class="form-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+          />
+          <p class="form-hint">
+            Dán đường dẫn <code>/exec</code> sau khi triển khai file <code>apps-script/Code.gs</code> trong Google Sheet của bạn.
+            Để trống nếu muốn quay lại chế độ Dữ liệu mẫu.
+          </p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="useDemoBtn">Dùng dữ liệu mẫu</button>
+          <button type="submit" class="btn btn-primary" id="saveGasBtn">Kiểm tra &amp; Lưu kết nối</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./config.js"></script>
+  <script src="./sample-data.js"></script>
+  <script src="./search-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
