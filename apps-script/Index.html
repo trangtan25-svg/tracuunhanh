@@ -1725,7 +1725,7 @@ mark.search-mark {
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
-            <span>Phần 1: Trả lời nhanh</span>
+            <span>Phần 1: Tra cứu Task</span>
           </button>
           <button type="button" class="nav-tab" id="tabPart2" role="tab" aria-selected="false"
             aria-controls="panelPart2">
@@ -1790,9 +1790,6 @@ mark.search-mark {
             <div class="notice-banner-text" id="noticeText"></div>
             <button type="button" class="btn btn-secondary" id="noticeActionBtn"></button>
           </div>
-
-          <!-- Instant Quick Answer Box -->
-          <section class="quick-answer-section" id="quickAnswerSection" aria-label="Trả lời nhanh" hidden></section>
 
           <div class="results-toolbar">
             <div class="results-meta" aria-live="polite" id="resultsMeta">
@@ -1938,8 +1935,7 @@ mark.search-mark {
                     <label class="form-label-sm" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công
                       việc)</label>
                     <input type="text" id="ctReplyDetailInput" class="form-input"
-                      placeholder="vd: fak, medical kit, seat cover..."
-                      autocomplete="off" />
+                      placeholder="vd: fak, medical kit, seat cover..." autocomplete="off" />
                     <div class="chips-row" id="ctReplyDetailChips" aria-label="Chi tiết đã dùng trước đó" hidden></div>
                   </div>
                   <div class="form-group">
@@ -2833,7 +2829,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     noticeBanner: document.getElementById("noticeBanner"),
     noticeText: document.getElementById("noticeText"),
     noticeActionBtn: document.getElementById("noticeActionBtn"),
-    quickAnswerSection: document.getElementById("quickAnswerSection"),
     resultsCount: document.getElementById("resultsCount"),
     datasetUpdatedAt: document.getElementById("datasetUpdatedAt"),
     resultsContainer: document.getElementById("resultsContainer"),
@@ -3387,183 +3382,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
 
     state.filteredRows = Engine.filterRows(baseRows, state.headers, state.query, state.column);
-    renderQuickAnswer();
     renderResults();
-  }
-
-  /**
-   * Phần 1 — Khối Trả lời nhanh cho DATA TASK SEARCH:
-   * Khi người dùng gõ từ khóa, hiển thị ngay kết quả khớp nhất với mã TASK nổi bật + nút Chép nhanh.
-   */
-  function renderQuickAnswer() {
-    dom.quickAnswerSection.innerHTML = "";
-    var hasQuery = Engine.tokenizeQuery(state.query).length > 0;
-    if (!hasQuery || state.filteredRows.length === 0 || state.loading) {
-      dom.quickAnswerSection.hidden = true;
-      return;
-    }
-
-    var normQ = Engine.normalizeVietnamese(state.query);
-    var bestRow = state.filteredRows[0];
-    for (var i = 0; i < state.filteredRows.length; i++) {
-      var candidate = state.filteredRows[i];
-      if (
-        Engine.normalizeVietnamese(candidate["TASK"]) === normQ ||
-        Engine.normalizeVietnamese(candidate["ID"]) === normQ ||
-        Engine.normalizeVietnamese(candidate["CONTENT"]) === normQ
-      ) {
-        bestRow = candidate;
-        break;
-      }
-    }
-
-    dom.quickAnswerSection.hidden = false;
-
-    var card = document.createElement("article");
-    card.className = "quick-answer-card";
-
-    var header = document.createElement("div");
-    header.className = "qa-header";
-
-    var left = document.createElement("div");
-    var eyebrow = document.createElement("div");
-    eyebrow.className = "qa-eyebrow";
-    eyebrow.textContent =
-      "Trả lời nhanh" +
-      (state.filteredRows.length > 1 ? " • Khớp nhất trong " + state.filteredRows.length + " kết quả" : "");
-    left.appendChild(eyebrow);
-
-    var idWrap = document.createElement("div");
-    idWrap.className = "qa-identity";
-
-    var titleText = bestRow["CONTENT"] || bestRow["TYPE2"] || bestRow["TASK"] || "Kết quả khớp nhất";
-    var title = document.createElement("h2");
-    title.className = "qa-title";
-    appendHighlightedText(title, titleText, state.query);
-    idWrap.appendChild(title);
-
-    var badges = document.createElement("div");
-    badges.className = "qa-badges";
-    var fnCol = bestRow["Funtion"] !== undefined ? "Funtion" : "Function";
-    [
-      { col: "A/C", prefix: "" },
-      { col: fnCol, prefix: "" },
-      { col: "TYPE2", prefix: "" },
-      { col: "CAT", prefix: "" }
-    ].forEach(function (spec) {
-      if (bestRow[spec.col]) {
-        var pill = document.createElement("span");
-        pill.className = "qa-pill";
-        pill.textContent = spec.prefix + bestRow[spec.col];
-        badges.appendChild(pill);
-      }
-    });
-    idWrap.appendChild(badges);
-    left.appendChild(idWrap);
-    header.appendChild(left);
-
-    var actions = document.createElement("div");
-    actions.className = "qa-actions";
-
-    var copySummaryBtn = document.createElement("button");
-    copySummaryBtn.type = "button";
-    copySummaryBtn.className = "btn btn-secondary";
-    copySummaryBtn.textContent = "Sao chép tóm tắt";
-    copySummaryBtn.addEventListener("click", function () {
-      var summary = getDisplayHeaders()
-        .filter(function (h) { return bestRow[h]; })
-        .map(function (h) { return h + ": " + bestRow[h]; })
-        .join("\n");
-      copyToClipboard(summary, bestRow["TASK"] || "tóm tắt");
-    });
-
-    var detailBtn = document.createElement("button");
-    detailBtn.type = "button";
-    detailBtn.className = "btn btn-primary";
-    detailBtn.textContent = "Xem chi tiết";
-    detailBtn.addEventListener("click", function () {
-      openDetailModal(bestRow);
-    });
-
-    actions.appendChild(copySummaryBtn);
-    actions.appendChild(detailBtn);
-    header.appendChild(actions);
-    card.appendChild(header);
-
-    // Callout mã TASK nổi bật để kỹ thuật viên copy trong 1 chạm
-    if (bestRow["TASK"]) {
-      var taskBox = document.createElement("div");
-      taskBox.className = "qa-task-callout";
-
-      var taskMeta = document.createElement("div");
-      taskMeta.className = "qa-task-meta";
-
-      var taskLbl = document.createElement("div");
-      taskLbl.className = "qa-task-label";
-      taskLbl.textContent = "Mã TASK / Tài liệu";
-
-      var taskCode = document.createElement("div");
-      taskCode.className = "qa-task-code";
-      appendHighlightedText(taskCode, bestRow["TASK"], state.query);
-
-      taskMeta.appendChild(taskLbl);
-      taskMeta.appendChild(taskCode);
-
-      var copyTaskBtn = document.createElement("button");
-      copyTaskBtn.type = "button";
-      copyTaskBtn.className = "btn btn-primary";
-      copyTaskBtn.textContent = "Chép mã TASK";
-      copyTaskBtn.addEventListener("click", function () {
-        copyToClipboard(bestRow["TASK"], "mã TASK");
-      });
-
-      taskBox.appendChild(taskMeta);
-      taskBox.appendChild(copyTaskBtn);
-      card.appendChild(taskBox);
-    }
-
-    var grid = document.createElement("div");
-    grid.className = "qa-grid";
-
-    getDisplayHeaders()
-      .filter(function (h) { return h !== "CONTENT" && h !== "TASK"; })
-      .forEach(function (col) {
-        var val = String(bestRow[col] || "").trim();
-        var tile = document.createElement("div");
-        tile.className = "qa-tile";
-
-        var main = document.createElement("div");
-        main.className = "qa-tile-main";
-
-        var lbl = document.createElement("div");
-        lbl.className = "qa-tile-label";
-        lbl.textContent = col;
-
-        var valEl = document.createElement("div");
-        valEl.className = "qa-tile-value";
-        appendHighlightedText(valEl, val || "—", state.query);
-
-        main.appendChild(lbl);
-        main.appendChild(valEl);
-        tile.appendChild(main);
-
-        if (val) {
-          var cp = document.createElement("button");
-          cp.type = "button";
-          cp.className = "qa-copy-btn";
-          cp.textContent = "Chép";
-          cp.setAttribute("aria-label", "Sao chép " + col);
-          cp.addEventListener("click", function () {
-            copyToClipboard(val, col);
-          });
-          tile.appendChild(cp);
-        }
-
-        grid.appendChild(tile);
-      });
-
-    card.appendChild(grid);
-    dom.quickAnswerSection.appendChild(card);
   }
 
   function renderNotice() {
@@ -3594,7 +3413,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     dom.refreshBtn.disabled = isLoading;
 
     if (isLoading) {
-      dom.quickAnswerSection.hidden = true;
       dom.paginationNav.hidden = true;
       var skel = document.createElement("div");
       skel.className = "skeleton-grid";
@@ -4304,12 +4122,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     var docFilter = dom.ctDocInput.value.trim();
     var suggestions = (woQuery || docFilter || detectedType)
       ? Engine.suggestDocumentsForTask({
-          taskRows: state.rows,
-          typeAc: detectedType,
-          queryText: woQuery,
-          docFilterText: docFilter,
-          limit: 10
-        })
+        taskRows: state.rows,
+        typeAc: detectedType,
+        queryText: woQuery,
+        docFilterText: docFilter,
+        limit: 10
+      })
       : [];
 
     dom.ctSuggestList.innerHTML = "";
