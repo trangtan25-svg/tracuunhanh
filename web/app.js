@@ -50,7 +50,7 @@
     woManualEdited: false,
     replyManualEdited: false,
     replyDetailManualEdited: false,
-    // Phần 3: Tra cứu PN (DATA PN + DATA CONF)
+    // Phần 3: Tra cứu PN (DATA PN)
     pnTabName: "",
     pnHeaders: [],
     pnRows: [],
@@ -58,9 +58,6 @@
     pnUpdatedAt: "",
     pnQuery: "",
     pnColumn: "all",
-    pnAcQuery: "",
-    pnAcDropdownOpen: false,
-    pnAcHighlightIndex: -1,
     pnFilterCol: "",
     pnFilterValue: "all",
     pnCategoryCol: "",
@@ -83,10 +80,6 @@
     pnSearchInput: document.getElementById("pnSearchInput"),
     pnClearSearchBtn: document.getElementById("pnClearSearchBtn"),
     pnColumnSelect: document.getElementById("pnColumnSelect"),
-    pnAcInput: document.getElementById("pnAcInput"),
-    pnClearAcBtn: document.getElementById("pnClearAcBtn"),
-    pnAcDropdown: document.getElementById("pnAcDropdown"),
-    pnAcContext: document.getElementById("pnAcContext"),
     pnFleetFilterWrap: document.getElementById("pnFleetFilterWrap"),
     pnFleetLabel: document.getElementById("pnFleetLabel"),
     pnFleetSelect: document.getElementById("pnFleetSelect"),
@@ -1515,7 +1508,6 @@
 
     state.confLoading = true;
     if (state.acDropdownOpen) renderAcDropdown();
-    if (state.pnAcDropdownOpen) renderPnAcDropdown();
 
     fetchTabByGid(state.confGid, false)
       .then(function (raw) {
@@ -1537,7 +1529,6 @@
       .catch(function () {
         state.confLoading = false;
         if (state.acDropdownOpen) renderAcDropdown();
-        if (state.pnAcDropdownOpen) renderPnAcDropdown();
       });
   }
 
@@ -2156,78 +2147,10 @@
       applyPnFilterAndRender();
     });
 
-    if (dom.pnAcInput) {
-      dom.pnAcInput.addEventListener("focus", function () {
-        if (!state.confLoaded && !state.confLoading) loadConfData();
-        openPnAcDropdown();
-      });
-
-      dom.pnAcInput.addEventListener("click", function () {
-        if (!state.pnAcDropdownOpen) openPnAcDropdown();
-      });
-
-      dom.pnAcInput.addEventListener("input", function () {
-        state.pnAcQuery = dom.pnAcInput.value;
-        state.pnAcHighlightIndex = -1;
-        state.pnPage = 1;
-        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = state.pnAcQuery.length === 0;
-        openPnAcDropdown();
-        applyPnFilterAndRender();
-      });
-
-      dom.pnAcInput.addEventListener("keydown", function (e) {
-        if (!state.pnAcDropdownOpen) {
-          if (e.key === "ArrowDown") openPnAcDropdown();
-          return;
-        }
-        var opts = dom.pnAcDropdown.querySelectorAll(".ac-option");
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          if (opts.length > 0) {
-            state.pnAcHighlightIndex = (state.pnAcHighlightIndex + 1) % opts.length;
-            updateAcHighlight(opts, state.pnAcHighlightIndex);
-          }
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          if (opts.length > 0) {
-            state.pnAcHighlightIndex = state.pnAcHighlightIndex <= 0 ? opts.length - 1 : state.pnAcHighlightIndex - 1;
-            updateAcHighlight(opts, state.pnAcHighlightIndex);
-          }
-        } else if (e.key === "Enter" && state.pnAcHighlightIndex >= 0 && opts[state.pnAcHighlightIndex]) {
-          e.preventDefault();
-          opts[state.pnAcHighlightIndex].click();
-        } else if (e.key === "Escape") {
-          closePnAcDropdown();
-        }
-      });
-
-      document.addEventListener("click", function (e) {
-        if (!state.pnAcDropdownOpen) return;
-        if (e.target !== dom.pnAcInput && !dom.pnAcDropdown.contains(e.target)) {
-          closePnAcDropdown();
-        }
-      });
-    }
-
-    if (dom.pnClearAcBtn) {
-      dom.pnClearAcBtn.addEventListener("click", function () {
-        dom.pnAcInput.value = "";
-        state.pnAcQuery = "";
-        state.pnPage = 1;
-        dom.pnClearAcBtn.hidden = true;
-        closePnAcDropdown();
-        applyPnFilterAndRender();
-        dom.pnAcInput.focus();
-      });
-    }
-
     if (dom.pnFleetSelect) {
       dom.pnFleetSelect.addEventListener("change", function () {
         state.pnFilterValue = dom.pnFleetSelect.value || "all";
-        state.pnAcQuery = "";
         state.pnPage = 1;
-        if (dom.pnAcInput) dom.pnAcInput.value = "";
-        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = true;
         applyPnFilterAndRender();
       });
     }
@@ -2306,42 +2229,7 @@
     return found;
   }
 
-  function openPnAcDropdown() {
-    if (!dom.pnAcInput) return;
-    state.pnAcDropdownOpen = true;
-    dom.pnAcInput.setAttribute("aria-expanded", "true");
-    renderPnAcDropdown();
-  }
-
-  function closePnAcDropdown() {
-    if (!dom.pnAcInput || !dom.pnAcDropdown) return;
-    state.pnAcDropdownOpen = false;
-    state.pnAcHighlightIndex = -1;
-    dom.pnAcInput.setAttribute("aria-expanded", "false");
-    dom.pnAcDropdown.hidden = true;
-  }
-
-  function renderPnAcDropdown() {
-    renderConfAcDropdownList({
-      inputEl: dom.pnAcInput,
-      dropdownEl: dom.pnAcDropdown,
-      highlightIndex: state.pnAcHighlightIndex,
-      emptyText: "Không thấy trong DATA CONF — hệ thống vẫn lọc theo mã/dòng bạn nhập.",
-      onSelect: function (acCode) {
-        dom.pnAcInput.value = acCode;
-        state.pnAcQuery = acCode;
-        state.pnFilterValue = "all";
-        state.pnPage = 1;
-        if (dom.pnFleetSelect) dom.pnFleetSelect.value = "all";
-        if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = false;
-        closePnAcDropdown();
-        applyPnFilterAndRender();
-      }
-    });
-  }
-
   function refreshPart3ConfHelpers() {
-    if (state.pnAcDropdownOpen) renderPnAcDropdown();
     if (state.pnLoaded) {
       populatePnFleetSelect();
       applyPnFilterAndRender();
@@ -2351,15 +2239,12 @@
   function resetAllPnFilters() {
     state.pnQuery = "";
     state.pnColumn = "all";
-    state.pnAcQuery = "";
     state.pnFilterValue = "all";
     state.pnCategoryValue = "all";
     state.pnPage = 1;
     if (dom.pnSearchInput) dom.pnSearchInput.value = "";
     if (dom.pnClearSearchBtn) dom.pnClearSearchBtn.hidden = true;
     if (dom.pnColumnSelect) dom.pnColumnSelect.value = "all";
-    if (dom.pnAcInput) dom.pnAcInput.value = "";
-    if (dom.pnClearAcBtn) dom.pnClearAcBtn.hidden = true;
     if (dom.pnFleetSelect) dom.pnFleetSelect.value = "all";
     if (dom.pnCategorySelect) dom.pnCategorySelect.value = "all";
     applyPnFilterAndRender();
@@ -2684,100 +2569,11 @@
     dom.pnFleetSelect.value = state.pnFilterValue;
   }
 
-  function renderPnAcContextBar(resolvedAcInfo) {
-    if (!dom.pnAcContext) return;
-    dom.pnAcContext.innerHTML = "";
-
-    var hasAcInput = Boolean(state.pnAcQuery.trim());
-    var hasFleetSelect = state.pnFilterValue !== "all";
-    if (!hasAcInput && !hasFleetSelect) {
-      dom.pnAcContext.hidden = true;
-      return;
-    }
-
-    if (resolvedAcInfo && resolvedAcInfo.confRow) {
-      var specs = Engine.extractConfEquipSpecs
-        ? Engine.extractConfEquipSpecs(resolvedAcInfo.confRow)
-        : { acCode: resolvedAcInfo.acCode, typeAc: resolvedAcInfo.typeAc, msn: "", items: [] };
-
-      dom.pnAcContext.hidden = false;
-      var head = document.createElement("div");
-      head.className = "pn-ac-context-head";
-      var summaryParts = [specs.typeAc, specs.msn ? "MSN " + specs.msn : ""].filter(Boolean);
-      head.textContent =
-        "Cấu hình DATA CONF — " + specs.acCode + (summaryParts.length ? ": " + summaryParts.join(" • ") : "");
-      dom.pnAcContext.appendChild(head);
-
-      if (specs.items.length > 0) {
-        var equipSelect = document.createElement("select");
-        equipSelect.className = "column-select pn-equip-select";
-        equipSelect.setAttribute("aria-label", "Lọc nhanh theo cấu hình thiết bị DATA CONF");
-
-        var defOpt = document.createElement("option");
-        defOpt.value = "";
-        defOpt.textContent = "Lọc nhanh theo thiết bị trên tàu...";
-        equipSelect.appendChild(defOpt);
-
-        specs.items.forEach(function (spec) {
-          var opt = document.createElement("option");
-          opt.value = spec.value;
-          opt.textContent = spec.label + ": " + spec.value;
-          if (Engine.normalizeVietnamese(state.pnQuery) === Engine.normalizeVietnamese(spec.value)) {
-            opt.selected = true;
-          }
-          equipSelect.appendChild(opt);
-        });
-
-        equipSelect.addEventListener("change", function () {
-          var nextQuery = equipSelect.value || "";
-          state.pnQuery = nextQuery;
-          state.pnPage = 1;
-          if (dom.pnSearchInput) dom.pnSearchInput.value = nextQuery;
-          if (dom.pnClearSearchBtn) dom.pnClearSearchBtn.hidden = nextQuery.length === 0;
-          applyPnFilterAndRender();
-        });
-
-        dom.pnAcContext.appendChild(equipSelect);
-      }
-      return;
-    }
-
-    var filterType = (resolvedAcInfo && resolvedAcInfo.typeAc) || (hasFleetSelect ? state.pnFilterValue : state.pnAcQuery.trim());
-    if (filterType) {
-      dom.pnAcContext.hidden = false;
-      var infoDiv = document.createElement("div");
-      infoDiv.className = "pn-ac-context-head";
-      infoDiv.textContent = "Đang lọc DATA PN theo: " + filterType;
-      dom.pnAcContext.appendChild(infoDiv);
-    } else {
-      dom.pnAcContext.hidden = true;
-    }
-  }
-
   function applyPnFilterAndRender() {
     var visibleHeaders = getPnDisplayHeaders();
-    var acVal = state.pnAcQuery.trim();
-    var resolved = acVal && Engine.detectAircraftTypeForInput
-      ? Engine.detectAircraftTypeForInput(state.confRows, acVal)
-      : null;
-
-    var effectiveTypeAc = "";
-    var effectiveAcCode = "";
-    if (acVal) {
-      effectiveTypeAc = (resolved && resolved.typeAc) || "";
-      effectiveAcCode = (resolved && resolved.acCode) || acVal;
-    } else if (state.pnFilterValue !== "all") {
-      effectiveTypeAc = state.pnFilterValue;
-    }
-
     var baseRows = state.pnRows;
-    if (acVal) {
-      if (effectiveTypeAc || effectiveAcCode) {
-        baseRows = Engine.filterPnRowsByAircraft
-          ? Engine.filterPnRowsByAircraft(baseRows, visibleHeaders, effectiveTypeAc, effectiveAcCode)
-          : baseRows;
-      }
-    } else if (state.pnFilterValue !== "all") {
+
+    if (state.pnFilterValue !== "all") {
       if (state.pnFilterCol) {
         var normSelFleet = Engine.normalizeVietnamese(state.pnFilterValue);
         baseRows = baseRows.filter(function (row) {
@@ -2797,12 +2593,9 @@
 
     state.pnFilteredRows = Engine.filterRows(baseRows, visibleHeaders, state.pnQuery, state.pnColumn);
 
-    renderPnAcContextBar(resolved);
-
     if (dom.pnResetFiltersWrap) {
       var hasAnyFilter =
         Boolean(state.pnQuery.trim()) ||
-        Boolean(acVal) ||
         state.pnColumn !== "all" ||
         state.pnFilterValue !== "all" ||
         state.pnCategoryValue !== "all";
@@ -2952,7 +2745,6 @@
 
       if (
         state.pnQuery ||
-        state.pnAcQuery ||
         state.pnColumn !== "all" ||
         state.pnFilterValue !== "all" ||
         state.pnCategoryValue !== "all"
