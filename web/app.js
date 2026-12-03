@@ -1928,8 +1928,11 @@
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
+      var isContentCol = h === "Nội dụng WO" || h === "Nội dung WO" || h === "Nội dung trả lời";
+      var showOnMobile = h === "AC" || isContentCol;
       if (h === "AC") th.className = "cell-compact";
-      else if (h === "Nội dụng WO" || h === "Nội dung trả lời") th.className = "col-content";
+      else if (isContentCol) th.className = "col-content";
+      if (!showOnMobile) th.classList.add("hide-on-mobile");
       headRowAppend(hr, th);
     });
     thead.appendChild(hr);
@@ -1953,7 +1956,9 @@
       visibleHeaders.forEach(function (h) {
         var td = document.createElement("td");
         var text = row[h] || "—";
-        if (h === "Nội dụng WO" || h === "Nội dung trả lời") {
+        var isContentCol = h === "Nội dụng WO" || h === "Nội dung WO" || h === "Nội dung trả lời";
+        var showOnMobile = h === "AC" || isContentCol;
+        if (isContentCol) {
           td.className = "col-content";
           td.title = text;
           var clamp = document.createElement("div");
@@ -1965,6 +1970,7 @@
           else if (h === "Tài liệu") td.className = "col-task cell-mono";
           appendHighlightedText(td, text, state.ctQuery);
         }
+        if (!showOnMobile) td.classList.add("hide-on-mobile");
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
