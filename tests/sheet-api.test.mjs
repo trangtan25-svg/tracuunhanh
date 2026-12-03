@@ -67,11 +67,13 @@ test("api/sheet forwards query params cleanly and sets CDN cache header", async 
 
   try {
     const res = createMockRes();
-    await handler({ method: "GET", query: { action: "search", q: "A1" } }, res);
+    await handler({ method: "GET", query: { action: "search", q: "A1", gid: "1276301646", tab: "DATA TASK SEARCH" } }, res);
     assert.equal(res.result.statusCode, 200);
     assert.equal(res.result.body.ok, true);
     assert.match(capturedUrl, /action=search/);
     assert.match(capturedUrl, /q=A1/);
+    assert.match(capturedUrl, /gid=1276301646/);
+    assert.match(capturedUrl, /tab=DATA\+TASK\+SEARCH/);
     assert.match(res.result.headers["cache-control"], /s-maxage=30/);
   } finally {
     globalThis.fetch = prevFetch;

@@ -6,7 +6,7 @@
  * - Cache CDN nhẹ (s-maxage=30s) phục vụ mượt mà 8-10+ người dùng đồng thời.
  */
 
-const ALLOWED_ACTIONS = new Set(["all", "search", "meta", "health"]);
+const ALLOWED_ACTIONS = new Set(["all", "search", "meta", "tabs", "health"]);
 
 function buildTargetUrl(baseUrl, query) {
   const url = new URL(baseUrl);
@@ -14,6 +14,8 @@ function buildTargetUrl(baseUrl, query) {
   const action = ALLOWED_ACTIONS.has(rawAction) ? rawAction : "all";
   url.searchParams.set("action", action);
 
+  if (query && query.tab) url.searchParams.set("tab", String(query.tab));
+  if (query && query.gid) url.searchParams.set("gid", String(query.gid));
   if (query && query.q) url.searchParams.set("q", String(query.q));
   if (query && query.col) url.searchParams.set("col", String(query.col));
   if (query && query.page) url.searchParams.set("page", String(query.page));

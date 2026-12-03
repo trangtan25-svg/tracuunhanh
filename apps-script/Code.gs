@@ -2,42 +2,31 @@
  * SheetSearch Portal — Google Apps Script Web App Backend
  * Read-only search API optimized for 8-10+ concurrent users via CacheService + LockService.
  *
- * HƯỚNG DẪN NHANH:
- * 1. Mở Google Sheet của bạn -> Tiện ích mở rộng -> Apps Script.
- * 2. Dán toàn bộ file này vào Code.gs (nếu gắn trực tiếp vào Sheet thì giữ SPREADSHEET_ID = "").
- * 3. (Tùy chọn) Tạo file HTML tên "Index" trong Apps Script và dán nội dung web nếu muốn host trực tiếp trên Google.
- * 4. Nhấn Triển khai (Deploy) -> Triển khai mới -> Loại: Ứng dụng web (Web app):
- *    - Thực thi dưới dạng: Tôi (Me)
- *    - Ai có quyền truy cập: Bất kỳ ai (Anyone) hoặc Bất kỳ ai trong tổ chức (nếu dùng Google Workspace).
- * 5. Sao chép URL Web App (/exec) dán vào web/config.js hoặc ngay trong giao diện Cài đặt của website.
+ * Hỗ trợ:
+ * - Chọn tab theo GID (mặc định gid=1276301646 cho DATA TASK SEARCH) hoặc tên tab (?tab= / ?gid=).
+ * - Tự động nhận diện Dòng tiêu đề thật (bỏ qua dòng đánh số 1, 2, 3... nếu có).
+ * - CacheService chia mảnh + LockService phục vụ 8-10+ người dùng đồng thời.
  */
 
 const CONFIG = {
   // Để trống ("") nếu script được tạo từ Tiện ích mở rộng -> Apps Script bên trong chính Google Sheet.
-  // Hoặc điền ID Google Sheet (đoạn giữa /d/ và /edit trong URL) nếu chạy script độc lập.
   SPREADSHEET_ID: "",
-  // Để trống ("") để tự động lấy tab đầu tiên, hoặc ghi đúng tên tab (vd: "DanhMuc").
-  SHEET_NAME: "",
-  // Thời gian lưu cache (giây) để phục vụ 8-10 người dùng đồng thời mà không chạm giới hạn Google Sheets.
+  // GID mặc định lấy từ URL (?gid=1276301646). Để "" nếu muốn dùng SHEET_NAME hoặc tab đầu tiên.
+  DEFAULT_GID: "1276301646",
+  // Tên tab dự phòng nếu không tìm thấy theo GID (so khớp linh hoạt, bỏ qua khoảng trắng thừa).
+  SHEET_NAME: "DATA TASK SEARCH",
+  // Thời gian lưu cache (giây) để phục vụ 8-10 người dùng đồng thời.
   CACHE_TTL_SECONDS: 60,
   // Thời gian tối thiểu giữa 2 lần bấm "Làm mới dữ liệu" (?refresh=1).
   REFRESH_COOLDOWN_SECONDS: 10,
-  // Kích thước mỗi mảnh cache (ký tự), an toàn dưới mức giới hạn 100KB/key của CacheService.
+  // Kích thước mỗi mảnh cache (ký tự), an toàn dưới mức 100KB/key của CacheService.
   CACHE_CHUNK_SIZE: 85000,
   // Số dòng tối đa mỗi trang khi dùng mode=search.
   MAX_PAGE_SIZE: 200
 };
 
-const CACHE_KEYS = {
-  META: "sheetsearch_meta_v1",
-  CHUNK_PREFIX: "sheetsearch_chunk_v1_",
-  LAST_REFRESH: "sheetsearch_last_refresh_v1"
-};
-
 /**
  * Entry point cho HTTP GET requests.
- * - Nếu gọi kèm ?action=all|search|meta|health -> trả JSON (hoặc JSONP nếu có ?callback=).
- * - Nếu mở trực tiếp URL Web App không có ?action -> trả giao diện Index.html (nếu có trong dự án Apps Script).
  */
 function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
@@ -53,24 +42,34 @@ function doGet(e) {
       return buildJsonResponse({
         ok: true,
         message: "SheetSearch API đang hoạt động. Truyền ?action=all để lấy dữ liệu.",
-        endpoints: ["?action=all", "?action=search&q=...", "?action=meta", "?action=health"]
+        endpoints: ["?action=all", "?action=search&q=...", "?action=meta", "?action=tabs", "?action=health"]
       }, params.callback);
     }
   }
 
   try {
     if (action === "health") {
-      const metaRaw = CacheService.getScriptCache().get(CACHE_KEYS.META);
       return buildJsonResponse({
         ok: true,
         status: "healthy",
-        cached: Boolean(metaRaw),
         timestamp: new Date().toISOString()
       }, params.callback);
     }
 
+    if (action === "tabs") {
+      const ss = openTargetSpreadsheet_();
+      return buildJsonResponse({
+        ok: true,
+        mode: "tabs",
+        sheetTitle: ss.getName(),
+        tabs: listSpreadsheetTabs_(ss)
+      }, params.callback);
+    }
+
+    const requestedTab = String(params.tab || "").trim();
+    const requestedGid = String(params.gid || "").trim();
     const forceRefresh = params.refresh === "1" || params.refresh === "true";
-    const dataset = getDatasetWithCache_(forceRefresh);
+    const dataset = getDatasetWithCache_(requestedTab, requestedGid, forceRefresh);
 
     if (action === "meta") {
       return buildJsonResponse({
@@ -78,6 +77,9 @@ function doGet(e) {
         mode: "meta",
         sheetTitle: dataset.sheetTitle,
         tabName: dataset.tabName,
+        gid: dataset.gid,
+        availableTabs: dataset.availableTabs,
+        headerRowIndex: dataset.headerRowIndex,
         headers: dataset.headers,
         totalRows: dataset.totalRows,
         cached: dataset.cached,
@@ -103,6 +105,8 @@ function doGet(e) {
         mode: "search",
         sheetTitle: dataset.sheetTitle,
         tabName: dataset.tabName,
+        gid: dataset.gid,
+        availableTabs: dataset.availableTabs,
         headers: dataset.headers,
         query: q,
         column: col,
@@ -116,12 +120,14 @@ function doGet(e) {
       }, params.callback);
     }
 
-    // Default: action === "all"
     return buildJsonResponse({
       ok: true,
       mode: "all",
       sheetTitle: dataset.sheetTitle,
       tabName: dataset.tabName,
+      gid: dataset.gid,
+      availableTabs: dataset.availableTabs,
+      headerRowIndex: dataset.headerRowIndex,
       headers: dataset.headers,
       totalRows: dataset.totalRows,
       cached: dataset.cached,
@@ -136,21 +142,85 @@ function doGet(e) {
   }
 }
 
-/**
- * Cho phép Index.html (nếu host trực tiếp trong Apps Script) gọi qua google.script.run.
- */
-function getSheetDataForClient(forceRefresh) {
-  return getDatasetWithCache_(Boolean(forceRefresh));
+function getSheetDataForClient(forceRefresh, tabName, gid) {
+  return getDatasetWithCache_(String(tabName || ""), String(gid || ""), Boolean(forceRefresh));
 }
 
-/**
- * Đọc dữ liệu với CacheService (chia mảnh an toàn) + LockService chống cache stampede.
- */
-function getDatasetWithCache_(forceRefresh) {
+function openTargetSpreadsheet_() {
+  const ss = CONFIG.SPREADSHEET_ID
+    ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+
+  if (!ss) {
+    throw new Error("Không tìm thấy Google Sheet. Hãy gắn script vào Sheet hoặc điền SPREADSHEET_ID.");
+  }
+  return ss;
+}
+
+function normalizeTabName_(name) {
+  return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function listSpreadsheetTabs_(ss) {
+  return ss.getSheets().map(function (s) {
+    return {
+      name: s.getName(),
+      gid: String(s.getSheetId()),
+      lastRow: s.getLastRow(),
+      lastCol: s.getLastColumn()
+    };
+  });
+}
+
+function resolveTargetSheet_(ss, requestedTab, requestedGid) {
+  const sheets = ss.getSheets();
+  if (!sheets || sheets.length === 0) {
+    throw new Error("Google Sheet không có tab nào.");
+  }
+
+  const gidToFind = requestedGid || (!requestedTab ? CONFIG.DEFAULT_GID : "");
+  if (gidToFind) {
+    for (var i = 0; i < sheets.length; i++) {
+      if (String(sheets[i].getSheetId()) === String(gidToFind)) {
+        return sheets[i];
+      }
+    }
+  }
+
+  const nameToFind = requestedTab || CONFIG.SHEET_NAME;
+  if (nameToFind) {
+    var exact = ss.getSheetByName(nameToFind);
+    if (exact) return exact;
+
+    var targetNorm = normalizeTabName_(nameToFind);
+    for (var j = 0; j < sheets.length; j++) {
+      if (normalizeTabName_(sheets[j].getName()) === targetNorm) {
+        return sheets[j];
+      }
+    }
+    for (var k = 0; k < sheets.length; k++) {
+      if (normalizeTabName_(sheets[k].getName()).indexOf(targetNorm) !== -1) {
+        return sheets[k];
+      }
+    }
+  }
+
+  return sheets[0];
+}
+
+function getCachePrefix_(sheetId) {
+  return "sheetsearch_v2_" + String(sheetId);
+}
+
+function getDatasetWithCache_(requestedTab, requestedGid, forceRefresh) {
+  const ss = openTargetSpreadsheet_();
+  const sheet = resolveTargetSheet_(ss, requestedTab, requestedGid);
+  const sheetId = String(sheet.getSheetId());
+  const prefix = getCachePrefix_(sheetId);
   const cache = CacheService.getScriptCache();
 
   if (!forceRefresh) {
-    const cachedHit = readChunkedCache_(cache);
+    const cachedHit = readChunkedCache_(cache, prefix);
     if (cachedHit) {
       cachedHit.cached = true;
       return cachedHit;
@@ -161,18 +231,16 @@ function getDatasetWithCache_(forceRefresh) {
   lock.waitLock(10000);
 
   try {
-    // Double-check sau khi lấy lock: nếu người dùng khác vừa nạp xong thì dùng luôn
     if (!forceRefresh) {
-      const hitAfterLock = readChunkedCache_(cache);
+      const hitAfterLock = readChunkedCache_(cache, prefix);
       if (hitAfterLock) {
         hitAfterLock.cached = true;
         return hitAfterLock;
       }
     } else {
-      // Bảo vệ Sheet nếu nhiều người cùng bấm Làm mới liên tục
-      const lastRefreshMs = Number(cache.get(CACHE_KEYS.LAST_REFRESH) || "0");
+      const lastRefreshMs = Number(cache.get(prefix + "_last_refresh") || "0");
       if (lastRefreshMs && (Date.now() - lastRefreshMs) < CONFIG.REFRESH_COOLDOWN_SECONDS * 1000) {
-        const recentHit = readChunkedCache_(cache);
+        const recentHit = readChunkedCache_(cache, prefix);
         if (recentHit) {
           recentHit.cached = true;
           return recentHit;
@@ -180,9 +248,9 @@ function getDatasetWithCache_(forceRefresh) {
       }
     }
 
-    const freshDataset = readSpreadsheetFresh_();
-    writeChunkedCache_(cache, freshDataset);
-    cache.put(CACHE_KEYS.LAST_REFRESH, String(Date.now()), CONFIG.REFRESH_COOLDOWN_SECONDS);
+    const freshDataset = readSpreadsheetFresh_(ss, sheet);
+    writeChunkedCache_(cache, prefix, freshDataset);
+    cache.put(prefix + "_last_refresh", String(Date.now()), CONFIG.REFRESH_COOLDOWN_SECONDS);
     freshDataset.cached = false;
     return freshDataset;
   } finally {
@@ -191,30 +259,47 @@ function getDatasetWithCache_(forceRefresh) {
 }
 
 /**
- * Đọc trực tiếp dữ liệu từ Google Sheet (Row 1 = tên cột).
+ * Tự động nhận diện nếu Dòng 1 chỉ là số thứ tự cột (1, 2, 3...) thì dùng Dòng 2 làm tên cột thật.
  */
-function readSpreadsheetFresh_() {
-  const ss = CONFIG.SPREADSHEET_ID
-    ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
+function detectHeaderRowIndex_(values) {
+  if (values.length < 2) return 0;
 
-  if (!ss) {
-    throw new Error("Không tìm thấy Google Sheet. Hãy gắn script vào Sheet hoặc điền SPREADSHEET_ID.");
+  var row0 = values[0];
+  var row1 = values[1];
+  var row0NonEmpty = 0;
+  var row0NumericOnly = 0;
+  var row1TextCount = 0;
+
+  for (var i = 0; i < row0.length; i++) {
+    var v0 = String(row0[i] || "").trim();
+    if (v0 !== "") {
+      row0NonEmpty += 1;
+      if (/^\d+$/.test(v0)) {
+        row0NumericOnly += 1;
+      }
+    }
+    var v1 = String(row1[i] || "").trim();
+    if (v1 !== "" && !/^\d+$/.test(v1)) {
+      row1TextCount += 1;
+    }
   }
 
-  const sheet = CONFIG.SHEET_NAME
-    ? ss.getSheetByName(CONFIG.SHEET_NAME)
-    : ss.getSheets()[0];
-
-  if (!sheet) {
-    throw new Error("Không tìm thấy tab '" + CONFIG.SHEET_NAME + "' trong Google Sheet.");
+  if (row0NonEmpty >= 3 && row0NumericOnly === row0NonEmpty && row1TextCount >= 2) {
+    return 1;
   }
+  return 0;
+}
 
+function readSpreadsheetFresh_(ss, sheet) {
+  const availableTabs = listSpreadsheetTabs_(ss);
   const values = sheet.getDataRange().getDisplayValues();
   if (!values || values.length === 0) {
     return {
       sheetTitle: ss.getName(),
       tabName: sheet.getName(),
+      gid: String(sheet.getSheetId()),
+      availableTabs: availableTabs,
+      headerRowIndex: 1,
       headers: [],
       totalRows: 0,
       updatedAt: new Date().toISOString(),
@@ -222,7 +307,8 @@ function readSpreadsheetFresh_() {
     };
   }
 
-  const rawHeaders = values[0];
+  const headerIdx = detectHeaderRowIndex_(values);
+  const rawHeaders = values[headerIdx];
   const headers = [];
   const colIndices = [];
   const usedNames = {};
@@ -241,7 +327,7 @@ function readSpreadsheetFresh_() {
   }
 
   const rows = [];
-  for (var r = 1; r < values.length; r++) {
+  for (var r = headerIdx + 1; r < values.length; r++) {
     var rowArray = values[r];
     var hasAnyValue = false;
     var rowObj = { _row: r + 1 };
@@ -260,6 +346,9 @@ function readSpreadsheetFresh_() {
   return {
     sheetTitle: ss.getName(),
     tabName: sheet.getName(),
+    gid: String(sheet.getSheetId()),
+    availableTabs: availableTabs,
+    headerRowIndex: headerIdx + 1,
     headers: headers,
     totalRows: rows.length,
     updatedAt: new Date().toISOString(),
@@ -267,8 +356,8 @@ function readSpreadsheetFresh_() {
   };
 }
 
-function readChunkedCache_(cache) {
-  const metaJson = cache.get(CACHE_KEYS.META);
+function readChunkedCache_(cache, prefix) {
+  const metaJson = cache.get(prefix + "_meta");
   if (!metaJson) return null;
 
   try {
@@ -277,7 +366,7 @@ function readChunkedCache_(cache) {
 
     const keys = [];
     for (var i = 0; i < meta.chunkCount; i++) {
-      keys.push(CACHE_KEYS.CHUNK_PREFIX + i);
+      keys.push(prefix + "_c_" + i);
     }
 
     const chunks = cache.getAll(keys);
@@ -293,23 +382,21 @@ function readChunkedCache_(cache) {
   }
 }
 
-function writeChunkedCache_(cache, dataset) {
+function writeChunkedCache_(cache, prefix, dataset) {
   try {
     const json = JSON.stringify(dataset);
     const chunkSize = CONFIG.CACHE_CHUNK_SIZE;
     const chunkCount = Math.ceil(json.length / chunkSize);
-
-    // Tránh vượt quá ngưỡng cache thực tế của Apps Script (~50 chunks ~ 4.2MB)
     if (chunkCount > 45) return;
 
     const payload = {};
     for (var i = 0; i < chunkCount; i++) {
-      payload[CACHE_KEYS.CHUNK_PREFIX + i] = json.slice(i * chunkSize, (i + 1) * chunkSize);
+      payload[prefix + "_c_" + i] = json.slice(i * chunkSize, (i + 1) * chunkSize);
     }
-    payload[CACHE_KEYS.META] = JSON.stringify({ chunkCount: chunkCount });
+    payload[prefix + "_meta"] = JSON.stringify({ chunkCount: chunkCount });
     cache.putAll(payload, CONFIG.CACHE_TTL_SECONDS);
   } catch (_err) {
-    // Nếu dataset vượt giới hạn cache thì bỏ qua cache, vẫn trả dữ liệu trực tiếp
+    // Bỏ qua cache nếu vượt ngưỡng giới hạn
   }
 }
 
