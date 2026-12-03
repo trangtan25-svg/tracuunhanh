@@ -371,13 +371,16 @@ test("extractConfEquipSpecs & filterPnRowsByAircraft filter DATA PN from DATA CO
   );
 
   const pnRows = [
-    { AC: "A350", "P/N": "PN-350-1", DESCRIPTION: "Attendant seat belt" },
-    { AC: "B787", "P/N": "PN-787-GEN", DESCRIPTION: "Buckle Half Assembly EX3" },
-    { AC: "B787-9", "P/N": "PN-787-9", DESCRIPTION: "Only B787-9 part" },
-    { AC: "VN-A874", "P/N": "PN-A874-SP", DESCRIPTION: "Special EMPOWER box" },
-    { AC: "ALL", "P/N": "PN-ALL-01", DESCRIPTION: "Common screw" }
+    { "A/C type": "A350", Type: "SEAT", "P/N": "PN-350-1", DESCRIPTION: "Attendant seat belt" },
+    { "A/C type": "B787", Type: "SEAT", "P/N": "PN-787-GEN", DESCRIPTION: "Buckle Half Assembly EX3" },
+    { "A/C type": "B787-9", Type: "SEAT", "P/N": "PN-787-9", DESCRIPTION: "Only B787-9 part" },
+    { AC: "VN-A874", Type: "IFE", "P/N": "PN-A874-SP", DESCRIPTION: "Special EMPOWER box" },
+    { "A/C type": "ALL", Type: "HARDWARE", "P/N": "PN-ALL-01", DESCRIPTION: "Common screw" }
   ];
-  const headers = ["AC", "P/N", "DESCRIPTION"];
+  assert.equal(Engine.getPnRowAc({ "A/C type": "B787", Type: "SEAT" }), "B787");
+  assert.equal(Engine.getPnRowAc({ Type: "SEAT" }), "");
+
+  const headers = ["A/C type", "Type", "P/N", "DESCRIPTION"];
   const matched = Engine.filterPnRowsByAircraft(pnRows, headers, specs.typeAc, specs.acCode);
 
   assert.deepEqual(

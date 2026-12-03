@@ -88,6 +88,7 @@
     pnAcDropdown: document.getElementById("pnAcDropdown"),
     pnAcContext: document.getElementById("pnAcContext"),
     pnFleetFilterWrap: document.getElementById("pnFleetFilterWrap"),
+    pnFleetLabel: document.getElementById("pnFleetLabel"),
     pnFleetSelect: document.getElementById("pnFleetSelect"),
     pnCategoryFilterWrap: document.getElementById("pnCategoryFilterWrap"),
     pnCategoryLabel: document.getElementById("pnCategoryLabel"),
@@ -2472,15 +2473,36 @@
       });
   }
 
+  function isPnTableHiddenColumn(colName) {
+    if (isHiddenColumn(colName)) return true;
+    var norm = Engine.normalizeVietnamese(colName).replace(/\s+/g, " ").trim();
+    var compact = norm.replace(/[^a-z0-9]/g, "");
+    if (compact === "docref" || compact === "documentref") return true;
+    if (
+      norm.indexOf("issue seat cover") !== -1 ||
+      compact.indexOf("issueseatcover") !== -1 ||
+      norm.indexOf("issue seat") === 0
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function getPnDisplayHeaders() {
     return state.pnHeaders.filter(function (h) {
       return !isHiddenColumn(h);
     });
   }
 
+  function getPnTableHeaders() {
+    return state.pnHeaders.filter(function (h) {
+      return !isPnTableHiddenColumn(h);
+    });
+  }
+
   function populatePnColumnOptions() {
     if (!dom.pnColumnSelect) return;
-    var visibleHeaders = getPnDisplayHeaders();
+    var visibleHeaders = getPnTableHeaders();
     var prevCol = state.pnColumn;
     dom.pnColumnSelect.innerHTML = "";
 
@@ -2505,11 +2527,24 @@
   }
 
   function detectPnFilterColumn(visibleHeaders) {
-    var priority = ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "TYPE", "MODEL", "Dòng tàu bay", "Loại tàu bay"];
+    var priority = [
+      "A/C type",
+      "AC type",
+      "TYPE A/C",
+      "TYPE AC",
+      "TYP A/C",
+      "TYP AC",
+      "A/C",
+      "AC",
+      "Dòng tàu bay",
+      "Loại tàu bay",
+      "MODEL"
+    ];
     for (var p = 0; p < priority.length; p++) {
-      var targetNorm = Engine.normalizeVietnamese(priority[p]);
+      var targetCompact = Engine.normalizeVietnamese(priority[p]).replace(/[^a-z0-9]/g, "");
       for (var i = 0; i < visibleHeaders.length; i++) {
-        if (Engine.normalizeVietnamese(visibleHeaders[i]) === targetNorm) {
+        var hdrCompact = Engine.normalizeVietnamese(visibleHeaders[i]).replace(/[^a-z0-9]/g, "");
+        if (hdrCompact === targetCompact) {
           return visibleHeaders[i];
         }
       }
@@ -2518,13 +2553,14 @@
   }
 
   function detectPnCategoryColumn(visibleHeaders, acCol) {
-    var priority = ["CAT", "TYPE2", "ATA", "SYSTEM", "GROUP", "NHÓM", "LOẠI", "TÀI LIỆU", "Funtion", "Function", "TYPE"];
+    var priority = ["Type", "Loại", "CAT", "TYPE2", "ATA", "SYSTEM", "GROUP", "NHÓM", "TÀI LIỆU", "Funtion", "Function"];
     for (var p = 0; p < priority.length; p++) {
-      var targetNorm = Engine.normalizeVietnamese(priority[p]);
+      var targetCompact = Engine.normalizeVietnamese(priority[p]).replace(/[^a-z0-9]/g, "");
       for (var i = 0; i < visibleHeaders.length; i++) {
         var h = visibleHeaders[i];
         if (h === acCol) continue;
-        if (Engine.normalizeVietnamese(h) === targetNorm) {
+        var hdrCompact = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
+        if (hdrCompact === targetCompact) {
           return h;
         }
       }
@@ -2554,7 +2590,7 @@
     state.pnCategoryCol = catCol;
 
     var values = getPnUniqueValues(catCol);
-    if (!catCol || values.length <= 1) {
+    if (!catCol || values.length === 0) {
       state.pnCategoryCol = "";
       state.pnCategoryValue = "all";
       dom.pnCategoryFilterWrap.hidden = true;
@@ -2601,11 +2637,13 @@
         addVal(row[filterCol]);
       });
     }
-    // Bổ sung các dòng tàu bay từ DATA CONF nếu bảng PN chưa có nhiều hoặc dùng mã dòng riêng
-    state.confRows.forEach(function (r) {
-      var t = Engine.getConfAcType ? Engine.getConfAcType(r) : "";
-      if (t) addVal(t);
-    });
+    // Chỉ bổ sung từ DATA CONF nếu bảng DATA PN chưa có giá trị dòng máy bay riêng
+    if (values.length === 0) {
+      state.confRows.forEach(function (r) {
+        var t = Engine.getConfAcType ? Engine.getConfAcType(r) : "";
+        if (t) addVal(t);
+      });
+    }
     return values;
   }
 
@@ -2618,16 +2656,19 @@
     var values = collectPnFleetValues(filterCol);
     dom.pnFleetSelect.innerHTML = "";
 
-    if (values.length <= 1) {
+    if (values.length === 0) {
       state.pnFilterValue = "all";
       dom.pnFleetFilterWrap.hidden = true;
       return;
     }
 
     dom.pnFleetFilterWrap.hidden = false;
+    if (dom.pnFleetLabel) {
+      dom.pnFleetLabel.textContent = filterCol ? "Lọc theo " + filterCol : "Lọc theo dòng máy bay";
+    }
     var allOpt = document.createElement("option");
     allOpt.value = "all";
-    allOpt.textContent = "Tất cả dòng tàu";
+    allOpt.textContent = filterCol ? "Tất cả (" + filterCol + ")" : "Tất cả dòng máy bay";
     dom.pnFleetSelect.appendChild(allOpt);
 
     values.forEach(function (val) {
@@ -2730,15 +2771,27 @@
     }
 
     var baseRows = state.pnRows;
-    if (effectiveTypeAc || effectiveAcCode) {
-      baseRows = Engine.filterPnRowsByAircraft
-        ? Engine.filterPnRowsByAircraft(baseRows, visibleHeaders, effectiveTypeAc, effectiveAcCode)
-        : baseRows;
+    if (acVal) {
+      if (effectiveTypeAc || effectiveAcCode) {
+        baseRows = Engine.filterPnRowsByAircraft
+          ? Engine.filterPnRowsByAircraft(baseRows, visibleHeaders, effectiveTypeAc, effectiveAcCode)
+          : baseRows;
+      }
+    } else if (state.pnFilterValue !== "all") {
+      if (state.pnFilterCol) {
+        var normSelFleet = Engine.normalizeVietnamese(state.pnFilterValue);
+        baseRows = baseRows.filter(function (row) {
+          return Engine.normalizeVietnamese(row[state.pnFilterCol]) === normSelFleet;
+        });
+      } else if (Engine.filterPnRowsByAircraft) {
+        baseRows = Engine.filterPnRowsByAircraft(baseRows, visibleHeaders, state.pnFilterValue, "");
+      }
     }
 
     if (state.pnCategoryCol && state.pnCategoryValue !== "all") {
+      var normSelCat = Engine.normalizeVietnamese(state.pnCategoryValue);
       baseRows = baseRows.filter(function (row) {
-        return String(row[state.pnCategoryCol] || "").trim() === state.pnCategoryValue;
+        return Engine.normalizeVietnamese(row[state.pnCategoryCol]) === normSelCat;
       });
     }
 
@@ -2811,7 +2864,7 @@
 
   function isPnCompactHeader(h) {
     var compact = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
-    return compact === "ac" || compact === "qty" || compact === "unit" || compact === "dvt" || compact === "ata" || compact === "cat" || compact === "rev";
+    return compact === "ac" || compact === "actype" || compact === "type" || compact === "qty" || compact === "unit" || compact === "dvt" || compact === "ata" || compact === "cat" || compact === "rev";
   }
 
   function getPnMobileVisibleSet(visibleHeaders) {
@@ -2834,12 +2887,12 @@
       return false;
     }
 
-    // Ưu tiên hiển thị trên điện thoại: Mã P/N, Mô tả/Tên, và AC (hoặc Tài liệu/Ghi chú)
+    // Ưu tiên hiển thị trên điện thoại: Mã P/N, Mô tả/Tên, và A/C type (hoặc Type)
     pickFirst(isPnPrimaryHeader) || pickFirst(isPnCodeHeader);
     pickFirst(isPnContentHeader);
     pickFirst(function (h) {
       var c = Engine.normalizeVietnamese(h).replace(/[^a-z0-9]/g, "");
-      return c === "ac" || c === "typeac" || c === "typac";
+      return c === "actype" || c === "ac" || c === "typeac" || c === "typac";
     }) || pickFirst(isPnCodeHeader) || pickFirst(isPnContentHeader);
 
     for (var i = 0; i < visibleHeaders.length && picked.length < 3; i++) {
@@ -2920,7 +2973,7 @@
       return;
     }
 
-    var visibleHeaders = getPnDisplayHeaders();
+    var visibleHeaders = getPnTableHeaders();
     var mobileKeep = getPnMobileVisibleSet(visibleHeaders);
 
     var wrap = document.createElement("div");

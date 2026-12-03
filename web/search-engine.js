@@ -852,8 +852,8 @@
   function getPnRowAc(row) {
     return getRowField(
       row,
-      ["A/C", "AC", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "TYPE", "MODEL", "AIRCRAFT", "Tàu bay", "Dòng tàu bay", "Loại tàu bay"],
-      ["ac", "typeac", "typac", "type", "model", "aircraft", "taubay", "dongtaubay", "loaitaubay"]
+      ["A/C type", "A/C TYPE", "AC type", "AC TYPE", "TYPE A/C", "TYPE AC", "TYP A/C", "TYP AC", "A/C", "AC", "MODEL", "AIRCRAFT", "Tàu bay", "Dòng tàu bay", "Loại tàu bay"],
+      ["actype", "ac", "typeac", "typac", "model", "aircraft", "taubay", "dongtaubay", "loaitaubay"]
     );
   }
 
