@@ -13,6 +13,8 @@
     gasUrl: "",
     defaultGid: Config.DEFAULT_GID || "146305735",
     confGid: Config.DATA_CONF_GID || "2097957767",
+    pnGid: Config.DATA_PN_GID || "1203416369",
+    phdGid: Config.PN_HAY_DUNG_GID || "131689814",
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     mode: "demo",
     sheetTitle: "",
@@ -29,9 +31,13 @@
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
     error: "",
-    // Phần 2: Tạo Task & tra cứu chéo DATA CONF
+    // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA PN / PN HAY DÙNG
     confRows: [],
     confLoaded: false,
+    pnRows: [],
+    pnLoaded: false,
+    phdRows: [],
+    phdLoaded: false,
     ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
     ctRows: [],
     ctLoaded: false,
@@ -62,6 +68,7 @@
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
     ctLocationInput: document.getElementById("ctLocationInput"),
     ctDocInput: document.getElementById("ctDocInput"),
+    ctDocTypeChips: document.getElementById("ctDocTypeChips"),
     ctAutoWoBtn: document.getElementById("ctAutoWoBtn"),
     ctWoItemInput: document.getElementById("ctWoItemInput"),
     ctWoItemChips: document.getElementById("ctWoItemChips"),
@@ -128,7 +135,7 @@
     var savedUrl = "";
     try {
       savedUrl = localStorage.getItem(STORAGE_KEY_URL) || "";
-    } catch (_e) {}
+    } catch (_e) { }
 
     state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
 
@@ -270,7 +277,7 @@
         localStorage.removeItem(STORAGE_KEY_URL);
       }
       sessionStorage.removeItem(CACHE_KEY_DATA);
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function isHiddenColumn(colName) {
@@ -340,7 +347,7 @@
             return;
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     setLoading(true);
@@ -364,7 +371,7 @@
             CACHE_KEY_DATA,
             JSON.stringify({ url: state.gasUrl, gid: state.defaultGid, savedAt: Date.now(), data: data })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
       })
@@ -394,7 +401,7 @@
             return;
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     setLoading(true);
@@ -431,7 +438,7 @@
             CACHE_KEY_DATA,
             JSON.stringify({ url: apiBase, gid: state.defaultGid, savedAt: Date.now(), data: data })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
       })
@@ -1221,7 +1228,20 @@
 
     dom.ctDocInput.addEventListener("input", function () {
       applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
     });
+
+    if (dom.ctDocTypeChips) {
+      dom.ctDocTypeChips.querySelectorAll("[data-doctype]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var dt = btn.getAttribute("data-doctype") || "";
+          dom.ctDocInput.value = dt;
+          applyAutoReplyIfAllowed(false);
+          refreshPart2Helpers();
+          dom.ctDocInput.focus();
+        });
+      });
+    }
 
     dom.ctReplyDetailInput.addEventListener("input", function () {
       state.replyDetailManualEdited = dom.ctReplyDetailInput.value.trim() !== "";
@@ -1359,6 +1379,12 @@
     if (!state.confLoaded) {
       loadConfData();
     }
+    if (!state.pnLoaded) {
+      loadPnReferenceData();
+    }
+    if (!state.phdLoaded) {
+      loadPhdReferenceData();
+    }
     if (!state.ctLoaded) {
       loadCreatTaskData(false);
     }
@@ -1402,7 +1428,33 @@
         populateAcDatalist();
         refreshPart2Helpers();
       })
-      .catch(function () {});
+      .catch(function () { });
+  }
+
+  function loadPnReferenceData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.pnGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.pnRows = norm.rows || [];
+        state.pnLoaded = true;
+        refreshPart2Helpers();
+      })
+      .catch(function () { });
+  }
+
+  function loadPhdReferenceData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.phdGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.phdRows = norm.rows || [];
+        state.phdLoaded = true;
+        refreshPart2Helpers();
+      })
+      .catch(function () { });
   }
 
   function populateAcDatalist() {
@@ -1453,32 +1505,52 @@
     }
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
-    var suggestions = woQuery
-      ? Engine.suggestTasksForWo(state.rows, detectedType, woQuery, 4)
+    var docFilter = dom.ctDocInput.value.trim();
+    var suggestions = (woQuery || docFilter || confRow)
+      ? Engine.suggestDocumentsForTask({
+          taskRows: state.rows,
+          confRow: confRow,
+          pnRows: state.pnRows,
+          phdRows: state.phdRows,
+          typeAc: detectedType,
+          queryText: woQuery,
+          docFilterText: docFilter,
+          limit: 8
+        })
       : [];
 
     dom.ctSuggestList.innerHTML = "";
     if (suggestions.length > 0) {
       dom.ctSuggestBox.hidden = false;
-      suggestions.forEach(function (sRow) {
+      suggestions.forEach(function (item) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "suggest-item";
 
+        var topRow = document.createElement("div");
+        topRow.className = "suggest-item-top";
+
+        var badge = document.createElement("span");
+        badge.className = "suggest-badge" + (item.source === "CMM" ? " is-cmm" : "");
+        badge.textContent = item.source;
+
         var codeEl = document.createElement("span");
         codeEl.className = "suggest-item-code";
-        codeEl.textContent = sRow["TASK"] + (sRow["A/C"] ? " (" + sRow["A/C"] + ")" : "");
+        codeEl.textContent = item.code;
+
+        topRow.appendChild(badge);
+        topRow.appendChild(codeEl);
 
         var descEl = document.createElement("span");
         descEl.className = "suggest-item-desc";
-        descEl.textContent = (sRow["TYPE2"] ? "[" + sRow["TYPE2"] + "] " : "") + (sRow["CONTENT"] || "");
+        descEl.textContent = item.label || "";
 
-        btn.appendChild(codeEl);
+        btn.appendChild(topRow);
         btn.appendChild(descEl);
         btn.addEventListener("click", function () {
-          dom.ctDocInput.value = sRow["TASK"] || "";
+          dom.ctDocInput.value = item.code || "";
           applyAutoReplyIfAllowed(false);
-          showToast("Đã điền Tài liệu: " + (sRow["TASK"] || ""));
+          showToast("Đã điền Tài liệu: " + (item.code || ""));
         });
         dom.ctSuggestList.appendChild(btn);
       });
@@ -1647,7 +1719,7 @@
         }
         try {
           sessionStorage.removeItem(CACHE_KEY_DATA);
-        } catch (_e) {}
+        } catch (_e) { }
 
         populateCreatedTaskFilters();
         renderCreatedTasksList();

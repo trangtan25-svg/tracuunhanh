@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -1416,6 +1417,32 @@ mark.search-mark {
   background-color: #f0fdf4;
 }
 
+.suggest-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.suggest-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+}
+
+.suggest-badge.is-cmm {
+  background-color: var(--color-accent-bg);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
 .suggest-item-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875rem;
@@ -1650,6 +1677,7 @@ mark.search-mark {
 
 </style>
 </head>
+
 <body>
   <a href="#mainContent" class="skip-link">Chuyển tới nội dung tra cứu</a>
 
@@ -1659,7 +1687,8 @@ mark.search-mark {
       <div class="container topbar-inner">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
@@ -1677,7 +1706,8 @@ mark.search-mark {
           </button>
 
           <button type="button" class="btn btn-secondary" id="refreshBtn" aria-label="Làm mới dữ liệu từ Google Sheet">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <polyline points="21 3 21 9 15 9" />
             </svg>
@@ -1689,28 +1719,18 @@ mark.search-mark {
       <!-- Two-Part Navigation Tabs -->
       <div class="container nav-tabs-wrap">
         <div class="nav-tabs" role="tablist" aria-label="Phân hệ tra cứu">
-          <button
-            type="button"
-            class="nav-tab is-active"
-            id="tabPart1"
-            role="tab"
-            aria-selected="true"
-            aria-controls="panelPart1"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="nav-tab is-active" id="tabPart1" role="tab" aria-selected="true"
+            aria-controls="panelPart1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
             <span>Phần 1: Trả lời nhanh</span>
           </button>
-          <button
-            type="button"
-            class="nav-tab"
-            id="tabPart2"
-            role="tab"
-            aria-selected="false"
-            aria-controls="panelPart2"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="nav-tab" id="tabPart2" role="tab" aria-selected="false"
+            aria-controls="panelPart2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14" />
               <path d="M5 12h14" />
             </svg>
@@ -1728,22 +1748,19 @@ mark.search-mark {
             <div class="search-row">
               <div class="search-input-wrap">
                 <span class="search-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.3-4.3" />
                   </svg>
                 </span>
                 <label for="searchInput" class="sr-only">Nhập mã tàu bay, MSN hoặc thông số cần tra cứu</label>
-                <input
-                  type="search"
-                  id="searchInput"
-                  class="search-input"
-                  placeholder="Nhập nội dung (vd: thay the noi), mã TASK (AMM/DMC/SD), TYPE2, ID..."
-                  autocomplete="off"
-                  enterkeyhint="search"
-                />
+                <input type="search" id="searchInput" class="search-input"
+                  placeholder="Nhập nội dung (vd: thay the noi), mã TASK (AMM/DMC/SD), TYPE2, ID..." autocomplete="off"
+                  enterkeyhint="search" />
                 <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Xóa từ khóa" hidden>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M18 6 6 18" />
                     <path d="m6 6 12 12" />
                   </svg>
@@ -1807,7 +1824,8 @@ mark.search-mark {
           <div class="task-form-head">
             <div>
               <h2 class="task-form-title">Tạo Task mới (lưu vào Google Sheet: creat task)</h2>
-              <p class="task-form-sub">Hỗ trợ nhiều người tạo cùng lúc an toàn qua LockService và tự gợi ý từ DATA CONF / DATA TASK SEARCH.</p>
+              <p class="task-form-sub">Hỗ trợ nhiều người tạo cùng lúc an toàn qua LockService và tự gợi ý từ DATA CONF
+                / DATA TASK SEARCH.</p>
             </div>
           </div>
 
@@ -1815,27 +1833,15 @@ mark.search-mark {
             <div class="form-grid-2">
               <div class="form-group">
                 <label class="form-label" for="ctAcInput">Mã tàu bay (AC) <span class="req-mark">*</span></label>
-                <input
-                  type="text"
-                  id="ctAcInput"
-                  class="form-input"
-                  list="acDatalist"
-                  placeholder="Ví dụ: A874, B218, A323..."
-                  autocomplete="off"
-                  required
-                />
+                <input type="text" id="ctAcInput" class="form-input" list="acDatalist"
+                  placeholder="Ví dụ: A874, B218, A323..." autocomplete="off" required />
                 <datalist id="acDatalist"></datalist>
               </div>
 
               <div class="form-group">
                 <label class="form-label" for="ctWorkTypeInput">Loại công việc</label>
-                <input
-                  type="text"
-                  id="ctWorkTypeInput"
-                  class="form-input"
-                  placeholder="replaced, checked, repaired..."
-                  autocomplete="off"
-                />
+                <input type="text" id="ctWorkTypeInput" class="form-input" placeholder="replaced, checked, repaired..."
+                  autocomplete="off" />
                 <div class="chips-row" id="ctWorkTypeChips" aria-label="Chọn nhanh loại công việc">
                   <button type="button" class="chip is-group" data-worktype="replaced">replaced</button>
                   <button type="button" class="chip is-group" data-worktype="checked">checked</button>
@@ -1849,27 +1855,28 @@ mark.search-mark {
             <!-- Live Aircraft Context from DATA CONF -->
             <div class="ac-context-bar" id="ctAcContext" hidden></div>
 
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label" for="ctLocationInput">Vị trí</label>
-                <input
-                  type="text"
-                  id="ctLocationInput"
-                  class="form-input"
-                  placeholder="Ví dụ: door 1L, seat 12A, cabin..."
-                  autocomplete="off"
-                />
+            <div class="form-group">
+              <label class="form-label" for="ctLocationInput">Vị trí</label>
+              <input type="text" id="ctLocationInput" class="form-input"
+                placeholder="Ví dụ: door 1L, seat 12A, cabin..." autocomplete="off" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
+              <input type="text" id="ctDocInput" class="form-input"
+                placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
+              <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
+                <button type="button" class="chip is-group" data-doctype="CMM">CMM</button>
+                <button type="button" class="chip is-group" data-doctype="AMM">AMM</button>
+                <button type="button" class="chip is-group" data-doctype="DMC">DMC</button>
+                <button type="button" class="chip is-group" data-doctype="SD">SD</button>
+                <button type="button" class="chip is-group" data-doctype="MNT-SOP">MNT-SOP</button>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="ctDocInput">Tài liệu (AMM / DMC / SD / SOP)</label>
-                <input
-                  type="text"
-                  id="ctDocInput"
-                  class="form-input"
-                  placeholder="Ví dụ: AMM, DMC-B787-..."
-                  autocomplete="off"
-                />
+              <!-- Gợi ý Tài liệu & CMM đặt trực tiếp tại ô Tài liệu -->
+              <div class="suggest-box" id="ctSuggestBox" hidden>
+                <div class="suggest-title">Gợi ý Tài liệu &amp; CMM phù hợp (bấm để điền):</div>
+                <div class="suggest-list" id="ctSuggestList"></div>
               </div>
             </div>
 
@@ -1884,13 +1891,8 @@ mark.search-mark {
                 <div class="form-grid-2">
                   <div class="form-group">
                     <label class="form-label-sm" for="ctWoItemInput">Hạng mục (tự điền)</label>
-                    <input
-                      type="text"
-                      id="ctWoItemInput"
-                      class="form-input"
-                      placeholder="vd: fak, medical kit, eel, seat..."
-                      autocomplete="off"
-                    />
+                    <input type="text" id="ctWoItemInput" class="form-input"
+                      placeholder="vd: fak, medical kit, eel, seat..." autocomplete="off" />
                     <div class="chips-row" id="ctWoItemChips" aria-label="Chọn nhanh hạng mục">
                       <button type="button" class="chip is-group" data-woitem="fak">fak</button>
                       <button type="button" class="chip is-group" data-woitem="medical kit">medical kit</button>
@@ -1902,13 +1904,8 @@ mark.search-mark {
 
                   <div class="form-group">
                     <label class="form-label-sm" for="ctWoCondInput">Tình trạng (tự điền)</label>
-                    <input
-                      type="text"
-                      id="ctWoCondInput"
-                      class="form-input"
-                      placeholder="vd: opened, missing, damaged, expired..."
-                      autocomplete="off"
-                    />
+                    <input type="text" id="ctWoCondInput" class="form-input"
+                      placeholder="vd: opened, missing, damaged, expired..." autocomplete="off" />
                     <div class="chips-row" id="ctWoCondChips" aria-label="Chọn nhanh tình trạng">
                       <button type="button" class="chip is-group" data-wocond="opened">opened</button>
                       <button type="button" class="chip is-group" data-wocond="missing">missing</button>
@@ -1920,19 +1917,8 @@ mark.search-mark {
                 </div>
               </div>
 
-              <textarea
-                id="ctWoInput"
-                class="form-textarea"
-                rows="2"
-                placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)"
-                required
-              ></textarea>
-            </div>
-
-            <!-- Suggested TASK references from DATA TASK SEARCH -->
-            <div class="suggest-box" id="ctSuggestBox" hidden>
-              <div class="suggest-title">Gợi ý mã Tài liệu / TASK từ DATA TASK SEARCH (bấm để điền):</div>
-              <div class="suggest-list" id="ctSuggestList"></div>
+              <textarea id="ctWoInput" class="form-textarea" rows="2"
+                placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)" required></textarea>
             </div>
 
             <div class="form-group">
@@ -1948,34 +1934,22 @@ mark.search-mark {
               <div class="builder-box">
                 <div class="form-grid-2">
                   <div class="form-group">
-                    <label class="form-label-sm" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công việc)</label>
-                    <input
-                      type="text"
-                      id="ctReplyDetailInput"
-                      class="form-input"
+                    <label class="form-label-sm" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công
+                      việc)</label>
+                    <input type="text" id="ctReplyDetailInput" class="form-input"
                       placeholder="vd: fak, medical kit, seat cover..."
-                      autocomplete="off"
-                    />
+                      autocomplete="off" />
                   </div>
                   <div class="form-group">
                     <label class="form-label-sm" for="ctRevInput">REV (tự điền)</label>
-                    <input
-                      type="text"
-                      id="ctRevInput"
-                      class="form-input"
-                      placeholder="vd: 48, 00..."
-                      autocomplete="off"
-                    />
+                    <input type="text" id="ctRevInput" class="form-input" placeholder="vd: 48, 00..."
+                      autocomplete="off" />
                   </div>
                 </div>
               </div>
 
-              <textarea
-                id="ctReplyInput"
-                class="form-textarea"
-                rows="3"
-                placeholder="Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis"
-              ></textarea>
+              <textarea id="ctReplyInput" class="form-textarea" rows="3"
+                placeholder="Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis"></textarea>
             </div>
 
             <!-- Live Duplicate Warning Box -->
@@ -1984,7 +1958,8 @@ mark.search-mark {
             <div class="form-submit-row">
               <button type="button" class="btn btn-secondary" id="ctResetBtn">Xóa form</button>
               <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                   <polyline points="17 21 17 13 7 13 7 21" />
                   <polyline points="7 3 7 8 15 8" />
@@ -2047,12 +2022,14 @@ mark.search-mark {
   </div>
 
   <!-- Record Detail Modal / Drawer -->
-  <div class="modal-backdrop is-drawer" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+  <div class="modal-backdrop is-drawer" id="detailModal" role="dialog" aria-modal="true"
+    aria-labelledby="detailModalTitle" hidden>
     <div class="modal-panel">
       <div class="modal-header">
         <h2 class="modal-title" id="detailModalTitle">Chi tiết cấu hình</h2>
         <button type="button" class="btn btn-ghost btn-icon" id="closeDetailBtn" aria-label="Đóng chi tiết">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </svg>
@@ -2063,12 +2040,14 @@ mark.search-mark {
   </div>
 
   <!-- Google Apps Script Connection Modal -->
-  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle"
+    hidden>
     <div class="modal-panel">
       <div class="modal-header">
         <h2 class="modal-title" id="settingsModalTitle">Kết nối Google Sheet (Apps Script)</h2>
         <button type="button" class="btn btn-ghost btn-icon" id="closeSettingsBtn" aria-label="Đóng cài đặt">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </svg>
@@ -2077,14 +2056,11 @@ mark.search-mark {
       <form class="modal-body" id="settingsForm">
         <div class="form-group">
           <label class="form-label" for="gasUrlInput">URL Web App của Google Apps Script (tùy chọn)</label>
-          <input
-            type="url"
-            id="gasUrlInput"
-            class="form-input"
-            placeholder="https://script.google.com/macros/s/.../exec"
-          />
+          <input type="url" id="gasUrlInput" class="form-input"
+            placeholder="https://script.google.com/macros/s/.../exec" />
           <p class="form-hint">
-            Khi deploy trên Vercel đã gắn biến môi trường <code>APPS_SCRIPT_URL</code>, hệ thống tự kết nối qua <code>/api/sheet</code>.
+            Khi deploy trên Vercel đã gắn biến môi trường <code>APPS_SCRIPT_URL</code>, hệ thống tự kết nối qua
+            <code>/api/sheet</code>.
             Bạn chỉ cần điền ô này nếu muốn kiểm tra trực tiếp một URL Apps Script khác.
           </p>
         </div>
@@ -2106,9 +2082,11 @@ mark.search-mark {
 window.SHEET_SEARCH_CONFIG = {
   APPS_SCRIPT_URL: "",
   VERCEL_API_ENDPOINT: "/api/sheet",
-  // GID của các tab chính trong file TRACUUNHANH
+  // GID của các tab trong file TRACUUNHANH
   DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
   DATA_CONF_GID: "2097957767",    // DATA CONF
+  DATA_PN_GID: "1203416369",      // DATA PN (chứa CMM & DOC REF)
+  PN_HAY_DUNG_GID: "131689814",   // PN HAY DÙNG (chứa CMM & DOC REF)
   CREAT_TASK_GID: "1750926827",   // creat task
   APP_TITLE: "DATA TASK SEARCH",
   APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
@@ -2443,6 +2421,164 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
+  function extractCmmStrings(text) {
+    var raw = String(text || "");
+    var found = [];
+    var regex = /CMM\s*[A-Z0-9\-\/]+(?:\s*\([^)]+\))?/gi;
+    var match;
+    while ((match = regex.exec(raw)) !== null) {
+      found.push(match[0].replace(/\s+/g, " ").trim());
+    }
+    return found;
+  }
+
+  /**
+   * Gợi ý đầy đủ cả Tài liệu TASK (AMM/DMC/SD/SOP) lẫn CMM từ:
+   * - DATA CONF (C-LASS, YD-CLASS, Y-CLASS, FAK, MEDICAL KIT, EEL của đúng tàu AC)
+   * - DATA PN & PN HAY DÙNG (CMM & DOC REF theo dòng tàu & từ khóa)
+   * - DATA TASK SEARCH (TASK theo dòng tàu & từ khóa)
+   */
+  function suggestDocumentsForTask(opts) {
+    var taskRows = (opts && opts.taskRows) || [];
+    var confRow = (opts && opts.confRow) || null;
+    var pnRows = (opts && opts.pnRows) || [];
+    var phdRows = (opts && opts.phdRows) || [];
+    var typeAc = String((opts && opts.typeAc) || "").trim();
+    var queryText = String((opts && opts.queryText) || "").trim();
+    var docFilterText = String((opts && opts.docFilterText) || "").trim();
+    var limit = Math.max(1, Number((opts && opts.limit) || 8));
+
+    var combinedQuery = (queryText + " " + docFilterText).trim();
+    var normDocFilter = normalizeVietnamese(docFilterText);
+    var normQuery = normalizeVietnamese(combinedQuery);
+    var stopWords = {
+      check: true, found: true, opened: true, closed: true, for: true,
+      the: true, and: true, with: true, at: true, on: true, in: true,
+      to: true, of: true, is: true, are: true, replaced: true, repaired: true
+    };
+    var tokens = tokenizeQuery(combinedQuery).filter(function (t) {
+      return t.length >= 2 && !stopWords[t];
+    });
+
+    var candidates = [];
+    var seen = {};
+
+    function addCandidate(source, code, label, score) {
+      var cleanCode = String(code || "").trim();
+      if (!cleanCode || cleanCode === "N/A") return;
+      var key = cleanCode.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+
+      var boosted = score;
+      if (normDocFilter) {
+        var normCode = normalizeVietnamese(cleanCode);
+        var normLabel = normalizeVietnamese(label);
+        if (normCode.indexOf(normDocFilter) !== -1 || normLabel.indexOf(normDocFilter) !== -1) {
+          boosted += 10;
+        }
+      }
+      candidates.push({ source: source, code: cleanCode, label: label, score: boosted });
+    }
+
+    // 1. Gợi ý CMM trực tiếp từ DATA CONF của tàu AC đang chọn
+    if (confRow) {
+      var confSpecs = [
+        { col: "C-LASS", prefix: "CMM ", hint: "C-CLASS Seat (DATA CONF)", kw: ["seat", "c-class", "class", "cmm", "cushion", "cover", "armrest", "recline"] },
+        { col: "YD-CLASS", prefix: "CMM ", hint: "YD-CLASS Seat (DATA CONF)", kw: ["seat", "yd", "deluxe", "class", "cmm"] },
+        { col: "Y-CLASS", prefix: "CMM ", hint: "Y-CLASS Seat (DATA CONF)", kw: ["seat", "y-class", "pax", "class", "cmm", "cushion", "cover"] },
+        { col: "FAK", prefix: "CMM ", hint: "First Aid Kit - FAK (DATA CONF)", kw: ["fak", "first aid", "cmm"] },
+        { col: "MEDICAL KIT", prefix: "CMM ", hint: "Medical Kit (DATA CONF)", kw: ["medical", "kit", "cmm"] },
+        { col: "EEL", prefix: "", hint: "EEL Equipment (DATA CONF)", kw: ["eel", "emergency", "vest", "flashlight", "oxygen", "cmm"] }
+      ];
+
+      for (var c = 0; c < confSpecs.length; c++) {
+        var spec = confSpecs[c];
+        var rawVal = String(confRow[spec.col] || "").trim();
+        if (!rawVal || rawVal === "N/A") continue;
+
+        var parts = rawVal.split(/\s*\/\s*/).filter(Boolean);
+        var baseScore = 2;
+        for (var k = 0; k < spec.kw.length; k++) {
+          if (normQuery.indexOf(spec.kw[k]) !== -1) {
+            baseScore += 5;
+          }
+        }
+        if (normDocFilter === "cmm" && spec.prefix === "CMM ") {
+          baseScore += 8;
+        }
+
+        for (var p = 0; p < parts.length; p++) {
+          var partCode = parts[p].trim();
+          var fullCode = (spec.prefix && !/^cmm/i.test(partCode)) ? (spec.prefix + partCode) : partCode;
+          addCandidate("CMM", fullCode, spec.hint + " • " + (confRow["A/C"] || ""), baseScore);
+        }
+      }
+    }
+
+    // 2. Gợi ý CMM / DOC REF từ DATA PN & PN HAY DÙNG
+    var normType = normalizeVietnamese(typeAc);
+    var refSources = [
+      { list: pnRows, acKey: "A/C TYPE", tag: "DATA PN" },
+      { list: phdRows, acKey: "túi", tag: "PN HAY DÙNG" }
+    ];
+
+    for (var rs = 0; rs < refSources.length; rs++) {
+      var src = refSources[rs];
+      for (var i = 0; i < src.list.length; i++) {
+        var pr = src.list[i];
+        if (!pr) continue;
+        var prAc = normalizeVietnamese(pr[src.acKey]);
+        if (normType && prAc && prAc !== normType) continue;
+
+        var docRef = String(pr["DOC REF"] || "").trim();
+        var nameStr = String(pr["NAME"] || "").trim();
+        var typeStr = String(pr["TYPE"] || "").trim();
+        var extracted = extractCmmStrings(docRef + " " + nameStr);
+        var hay = normalizeVietnamese(docRef + " " + nameStr + " " + typeStr);
+
+        var score = 0;
+        for (var t = 0; t < tokens.length; t++) {
+          if (hay.indexOf(tokens[t]) !== -1) score += 3;
+        }
+        if (normDocFilter === "cmm" && (extracted.length > 0 || /^\d{2}-\d{2}-\d{2}/.test(docRef))) {
+          score += 6;
+        }
+        if (score === 0 && tokens.length > 0) continue;
+
+        if (extracted.length > 0) {
+          for (var e = 0; e < extracted.length; e++) {
+            addCandidate("CMM", extracted[e], (typeStr ? "[" + typeStr + "] " : "") + nameStr + " (" + src.tag + ")", score + 2);
+          }
+        } else if (docRef && docRef !== "N/A") {
+          var formattedDoc = /^\d{2}-\d{2}-\d{2}/.test(docRef) ? ("CMM " + docRef) : docRef;
+          var srcLabel = /^cmm/i.test(formattedDoc) ? "CMM" : "DOC";
+          addCandidate(srcLabel, formattedDoc, (typeStr ? "[" + typeStr + "] " : "") + nameStr + " (" + src.tag + ")", score + 1);
+        }
+      }
+    }
+
+    // 3. Gợi ý từ DATA TASK SEARCH
+    var taskMatches = suggestTasksForWo(taskRows, typeAc, combinedQuery, limit);
+    for (var tm = 0; tm < taskMatches.length; tm++) {
+      var tr = taskMatches[tm];
+      var tCode = String(tr["TASK"] || "").trim();
+      var tSrc = /cmm/i.test(tCode + " " + (tr["CONTENT"] || "")) ? "CMM" : "TASK";
+      addCandidate(
+        tSrc,
+        tCode,
+        (tr["A/C"] ? tr["A/C"] + " • " : "") + (tr["TYPE2"] ? "[" + tr["TYPE2"] + "] " : "") + (tr["CONTENT"] || ""),
+        6 - tm
+      );
+    }
+
+    candidates.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    return candidates.slice(0, limit);
+  }
+
   /**
    * Tạo gợi ý cho "Nội dụng WO" theo cú pháp:
    * Check found + (tự điền hạng mục) + vị trí + (tình trạng tự điền)
@@ -2572,6 +2708,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     paginateRows: paginateRows,
     getHighlightSegments: getHighlightSegments,
     suggestTasksForWo: suggestTasksForWo,
+    suggestDocumentsForTask: suggestDocumentsForTask,
     composeWoDraft: composeWoDraft,
     composeDraftReply: composeDraftReply,
     findDuplicateTasks: findDuplicateTasks
@@ -2593,6 +2730,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     gasUrl: "",
     defaultGid: Config.DEFAULT_GID || "146305735",
     confGid: Config.DATA_CONF_GID || "2097957767",
+    pnGid: Config.DATA_PN_GID || "1203416369",
+    phdGid: Config.PN_HAY_DUNG_GID || "131689814",
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     mode: "demo",
     sheetTitle: "",
@@ -2609,9 +2748,13 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     pageSize: Config.PAGE_SIZE || 24,
     loading: false,
     error: "",
-    // Phần 2: Tạo Task & tra cứu chéo DATA CONF
+    // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA PN / PN HAY DÙNG
     confRows: [],
     confLoaded: false,
+    pnRows: [],
+    pnLoaded: false,
+    phdRows: [],
+    phdLoaded: false,
     ctHeaders: ["ID", "AC", "Tài liệu", "Loại công việc", "Vị trí", "Nội dụng WO", "Nội dung trả lời"],
     ctRows: [],
     ctLoaded: false,
@@ -2642,6 +2785,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     ctWorkTypeChips: document.getElementById("ctWorkTypeChips"),
     ctLocationInput: document.getElementById("ctLocationInput"),
     ctDocInput: document.getElementById("ctDocInput"),
+    ctDocTypeChips: document.getElementById("ctDocTypeChips"),
     ctAutoWoBtn: document.getElementById("ctAutoWoBtn"),
     ctWoItemInput: document.getElementById("ctWoItemInput"),
     ctWoItemChips: document.getElementById("ctWoItemChips"),
@@ -2708,7 +2852,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     var savedUrl = "";
     try {
       savedUrl = localStorage.getItem(STORAGE_KEY_URL) || "";
-    } catch (_e) {}
+    } catch (_e) { }
 
     state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
 
@@ -2850,7 +2994,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         localStorage.removeItem(STORAGE_KEY_URL);
       }
       sessionStorage.removeItem(CACHE_KEY_DATA);
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   function isHiddenColumn(colName) {
@@ -2920,7 +3064,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
             return;
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     setLoading(true);
@@ -2944,7 +3088,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
             CACHE_KEY_DATA,
             JSON.stringify({ url: state.gasUrl, gid: state.defaultGid, savedAt: Date.now(), data: data })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
       })
@@ -2974,7 +3118,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
             return;
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     setLoading(true);
@@ -3011,7 +3155,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
             CACHE_KEY_DATA,
             JSON.stringify({ url: apiBase, gid: state.defaultGid, savedAt: Date.now(), data: data })
           );
-        } catch (_e) {}
+        } catch (_e) { }
         applyDataset(data, "live");
         if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
       })
@@ -3801,7 +3945,20 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     dom.ctDocInput.addEventListener("input", function () {
       applyAutoReplyIfAllowed(false);
+      refreshPart2Helpers();
     });
+
+    if (dom.ctDocTypeChips) {
+      dom.ctDocTypeChips.querySelectorAll("[data-doctype]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var dt = btn.getAttribute("data-doctype") || "";
+          dom.ctDocInput.value = dt;
+          applyAutoReplyIfAllowed(false);
+          refreshPart2Helpers();
+          dom.ctDocInput.focus();
+        });
+      });
+    }
 
     dom.ctReplyDetailInput.addEventListener("input", function () {
       state.replyDetailManualEdited = dom.ctReplyDetailInput.value.trim() !== "";
@@ -3939,6 +4096,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     if (!state.confLoaded) {
       loadConfData();
     }
+    if (!state.pnLoaded) {
+      loadPnReferenceData();
+    }
+    if (!state.phdLoaded) {
+      loadPhdReferenceData();
+    }
     if (!state.ctLoaded) {
       loadCreatTaskData(false);
     }
@@ -3982,7 +4145,33 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         populateAcDatalist();
         refreshPart2Helpers();
       })
-      .catch(function () {});
+      .catch(function () { });
+  }
+
+  function loadPnReferenceData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.pnGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.pnRows = norm.rows || [];
+        state.pnLoaded = true;
+        refreshPart2Helpers();
+      })
+      .catch(function () { });
+  }
+
+  function loadPhdReferenceData() {
+    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") return;
+    fetchTabByGid(state.phdGid, false)
+      .then(function (raw) {
+        if (!raw || raw.ok === false) return;
+        var norm = Engine.normalizeDataset(raw);
+        state.phdRows = norm.rows || [];
+        state.phdLoaded = true;
+        refreshPart2Helpers();
+      })
+      .catch(function () { });
   }
 
   function populateAcDatalist() {
@@ -4033,32 +4222,52 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
-    var suggestions = woQuery
-      ? Engine.suggestTasksForWo(state.rows, detectedType, woQuery, 4)
+    var docFilter = dom.ctDocInput.value.trim();
+    var suggestions = (woQuery || docFilter || confRow)
+      ? Engine.suggestDocumentsForTask({
+          taskRows: state.rows,
+          confRow: confRow,
+          pnRows: state.pnRows,
+          phdRows: state.phdRows,
+          typeAc: detectedType,
+          queryText: woQuery,
+          docFilterText: docFilter,
+          limit: 8
+        })
       : [];
 
     dom.ctSuggestList.innerHTML = "";
     if (suggestions.length > 0) {
       dom.ctSuggestBox.hidden = false;
-      suggestions.forEach(function (sRow) {
+      suggestions.forEach(function (item) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "suggest-item";
 
+        var topRow = document.createElement("div");
+        topRow.className = "suggest-item-top";
+
+        var badge = document.createElement("span");
+        badge.className = "suggest-badge" + (item.source === "CMM" ? " is-cmm" : "");
+        badge.textContent = item.source;
+
         var codeEl = document.createElement("span");
         codeEl.className = "suggest-item-code";
-        codeEl.textContent = sRow["TASK"] + (sRow["A/C"] ? " (" + sRow["A/C"] + ")" : "");
+        codeEl.textContent = item.code;
+
+        topRow.appendChild(badge);
+        topRow.appendChild(codeEl);
 
         var descEl = document.createElement("span");
         descEl.className = "suggest-item-desc";
-        descEl.textContent = (sRow["TYPE2"] ? "[" + sRow["TYPE2"] + "] " : "") + (sRow["CONTENT"] || "");
+        descEl.textContent = item.label || "";
 
-        btn.appendChild(codeEl);
+        btn.appendChild(topRow);
         btn.appendChild(descEl);
         btn.addEventListener("click", function () {
-          dom.ctDocInput.value = sRow["TASK"] || "";
+          dom.ctDocInput.value = item.code || "";
           applyAutoReplyIfAllowed(false);
-          showToast("Đã điền Tài liệu: " + (sRow["TASK"] || ""));
+          showToast("Đã điền Tài liệu: " + (item.code || ""));
         });
         dom.ctSuggestList.appendChild(btn);
       });
@@ -4227,7 +4436,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
         try {
           sessionStorage.removeItem(CACHE_KEY_DATA);
-        } catch (_e) {}
+        } catch (_e) { }
 
         populateCreatedTaskFilters();
         renderCreatedTasksList();
@@ -4441,4 +4650,5 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
 </script>
 </body>
+
 </html>

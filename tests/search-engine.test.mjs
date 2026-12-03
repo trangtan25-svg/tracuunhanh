@@ -224,3 +224,34 @@ test("findDuplicateTasks detects exact and similar existing tasks for the same A
   assert.equal(otherAc.exact, false);
   assert.equal(otherAc.matches.length, 0);
 });
+
+test("suggestDocumentsForTask combines TASK and CMM from DATA CONF, DATA PN, and PN HAY DÙNG", () => {
+  const res = Engine.suggestDocumentsForTask({
+    taskRows: [
+      { "A/C": "A321", TYPE2: "ATT SEAT", CONTENT: "Cabin Attendant Seat", TASK: "AMM A321 25-22-00-00" }
+    ],
+    confRow: {
+      "A/C": "A323",
+      "TYPE AC": "A321",
+      "C-LASS": "25-25-85",
+      "Y-CLASS": "25-29-57",
+      "FAK": "6240-45"
+    },
+    pnRows: [
+      { "A/C TYPE": "A321", NAME: "lò xo lá ghế TV tàu A321 CMM 25-29-38 ghế đơn", TYPE: "ATT SEAT", "DOC REF": "" }
+    ],
+    phdRows: [
+      { "túi": "A321", NAME: "CABLE RECLINE GHẾ Y CMM 25-29-57", TYPE: "PAX SEAT", "DOC REF": "CMM 25-29-57" }
+    ],
+    typeAc: "A321",
+    queryText: "Check found seat door 1l",
+    docFilterText: "cmm",
+    limit: 8
+  });
+
+  const codes = res.map((r) => r.code);
+  assert.ok(codes.includes("CMM 25-29-38"));
+  assert.ok(codes.includes("CMM 25-29-57"));
+  assert.ok(codes.includes("CMM 25-25-85"));
+  assert.ok(codes.includes("AMM A321 25-22-00-00"));
+});
