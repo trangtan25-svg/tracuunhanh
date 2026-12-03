@@ -74,8 +74,9 @@
     confUpdatedAt: "",
     confQuery: "",
     confColumn: "all",
-    confTypeCol: "",
-    confTypeValue: "all",
+    confAcFilter: "",
+    confAcDropdownOpen: false,
+    confAcHighlightIndex: -1,
     confPage: 1,
     confError: ""
   };
@@ -94,9 +95,9 @@
     confSearchInput: document.getElementById("confSearchInput"),
     confClearSearchBtn: document.getElementById("confClearSearchBtn"),
     confColumnSelect: document.getElementById("confColumnSelect"),
-    confTypeFilterWrap: document.getElementById("confTypeFilterWrap"),
-    confTypeLabel: document.getElementById("confTypeLabel"),
-    confTypeSelect: document.getElementById("confTypeSelect"),
+    confAcInput: document.getElementById("confAcInput"),
+    confClearAcBtn: document.getElementById("confClearAcBtn"),
+    confAcDropdown: document.getElementById("confAcDropdown"),
     confResetFiltersWrap: document.getElementById("confResetFiltersWrap"),
     confResetFiltersBtn: document.getElementById("confResetFiltersBtn"),
     confNoticeBanner: document.getElementById("confNoticeBanner"),
@@ -1650,6 +1651,7 @@
     state.confError = "";
 
     if (state.acDropdownOpen) renderAcDropdown();
+    if (state.confAcDropdownOpen) renderConfAcDropdown();
     refreshPart2Helpers();
     refreshPart3ConfHelpers();
     refreshPart4ConfView();
@@ -3080,11 +3082,68 @@
       applyConfFilterAndRender();
     });
 
-    if (dom.confTypeSelect) {
-      dom.confTypeSelect.addEventListener("change", function () {
-        state.confTypeValue = dom.confTypeSelect.value || "all";
+    if (dom.confAcInput) {
+      dom.confAcInput.addEventListener("focus", function () {
+        if (!state.confLoaded && !state.confLoading) loadConfData(false);
+        openConfAcDropdown();
+      });
+
+      dom.confAcInput.addEventListener("click", function () {
+        if (!state.confAcDropdownOpen) openConfAcDropdown();
+      });
+
+      dom.confAcInput.addEventListener("input", function () {
+        state.confAcFilter = dom.confAcInput.value;
+        state.confAcHighlightIndex = -1;
         state.confPage = 1;
+        if (dom.confClearAcBtn) dom.confClearAcBtn.hidden = state.confAcFilter.length === 0;
+        openConfAcDropdown();
         applyConfFilterAndRender();
+      });
+
+      dom.confAcInput.addEventListener("keydown", function (e) {
+        if (!state.confAcDropdownOpen) {
+          if (e.key === "ArrowDown") openConfAcDropdown();
+          return;
+        }
+        var opts = dom.confAcDropdown.querySelectorAll(".ac-option");
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (opts.length > 0) {
+            state.confAcHighlightIndex = (state.confAcHighlightIndex + 1) % opts.length;
+            updateAcHighlight(opts, state.confAcHighlightIndex);
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (opts.length > 0) {
+            state.confAcHighlightIndex = state.confAcHighlightIndex <= 0 ? opts.length - 1 : state.confAcHighlightIndex - 1;
+            updateAcHighlight(opts, state.confAcHighlightIndex);
+          }
+        } else if (e.key === "Enter" && state.confAcHighlightIndex >= 0 && opts[state.confAcHighlightIndex]) {
+          e.preventDefault();
+          opts[state.confAcHighlightIndex].click();
+        } else if (e.key === "Escape") {
+          closeConfAcDropdown();
+        }
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!state.confAcDropdownOpen) return;
+        if (e.target !== dom.confAcInput && !dom.confAcDropdown.contains(e.target)) {
+          closeConfAcDropdown();
+        }
+      });
+    }
+
+    if (dom.confClearAcBtn) {
+      dom.confClearAcBtn.addEventListener("click", function () {
+        dom.confAcInput.value = "";
+        state.confAcFilter = "";
+        state.confPage = 1;
+        dom.confClearAcBtn.hidden = true;
+        closeConfAcDropdown();
+        applyConfFilterAndRender();
+        dom.confAcInput.focus();
       });
     }
 
@@ -3121,15 +3180,49 @@
     applyConfFilterAndRender();
   }
 
+  function openConfAcDropdown() {
+    if (!dom.confAcInput) return;
+    state.confAcDropdownOpen = true;
+    dom.confAcInput.setAttribute("aria-expanded", "true");
+    renderConfAcDropdown();
+  }
+
+  function closeConfAcDropdown() {
+    if (!dom.confAcInput || !dom.confAcDropdown) return;
+    state.confAcDropdownOpen = false;
+    state.confAcHighlightIndex = -1;
+    dom.confAcInput.setAttribute("aria-expanded", "false");
+    dom.confAcDropdown.hidden = true;
+  }
+
+  function renderConfAcDropdown() {
+    renderConfAcDropdownList({
+      inputEl: dom.confAcInput,
+      dropdownEl: dom.confAcDropdown,
+      highlightIndex: state.confAcHighlightIndex,
+      emptyText: "Không thấy mã A/C này trong DATA CONF.",
+      onSelect: function (acCode) {
+        dom.confAcInput.value = acCode;
+        state.confAcFilter = acCode;
+        state.confPage = 1;
+        if (dom.confClearAcBtn) dom.confClearAcBtn.hidden = false;
+        closeConfAcDropdown();
+        applyConfFilterAndRender();
+      }
+    });
+  }
+
   function resetAllConfFilters() {
     state.confQuery = "";
     state.confColumn = "all";
-    state.confTypeValue = "all";
+    state.confAcFilter = "";
     state.confPage = 1;
     if (dom.confSearchInput) dom.confSearchInput.value = "";
     if (dom.confClearSearchBtn) dom.confClearSearchBtn.hidden = true;
     if (dom.confColumnSelect) dom.confColumnSelect.value = "all";
-    if (dom.confTypeSelect) dom.confTypeSelect.value = "all";
+    if (dom.confAcInput) dom.confAcInput.value = "";
+    if (dom.confClearAcBtn) dom.confClearAcBtn.hidden = true;
+    closeConfAcDropdown();
     applyConfFilterAndRender();
   }
 
@@ -3147,7 +3240,7 @@
   function refreshPart4ConfView() {
     if (!dom.confResultsContainer) return;
     populateConfColumnOptions();
-    populateConfTypeFilter();
+    if (state.confAcDropdownOpen) renderConfAcDropdown();
     renderConfNotice();
     applyConfFilterAndRender();
   }
@@ -3210,77 +3303,33 @@
     }
   }
 
-  function detectConfTypeColumn(visibleHeaders) {
-    var priority = ["TYP AC", "TYP A/C", "TYPE A/C", "TYPE AC", "TYPE", "Loại tàu bay"];
-    for (var p = 0; p < priority.length; p++) {
-      var targetCompact = Engine.normalizeVietnamese(priority[p]).replace(/[^a-z0-9]/g, "");
-      for (var i = 0; i < visibleHeaders.length; i++) {
-        if (Engine.normalizeVietnamese(visibleHeaders[i]).replace(/[^a-z0-9]/g, "") === targetCompact) {
-          return visibleHeaders[i];
-        }
-      }
-    }
-    return "";
-  }
-
-  function populateConfTypeFilter() {
-    if (!dom.confTypeFilterWrap || !dom.confTypeSelect) return;
-    var visibleHeaders = getConfDisplayHeaders();
-    var typeCol = detectConfTypeColumn(visibleHeaders);
-    state.confTypeCol = typeCol;
-
-    var seen = {};
-    var values = [];
-    if (typeCol) {
-      state.confRows.forEach(function (row) {
-        var v = String(row[typeCol] || "").trim();
-        if (v && !seen[v.toUpperCase()]) {
-          seen[v.toUpperCase()] = true;
-          values.push(v);
-        }
-      });
-    }
-
-    if (!typeCol || values.length === 0) {
-      state.confTypeCol = "";
-      state.confTypeValue = "all";
-      dom.confTypeFilterWrap.hidden = true;
-      return;
-    }
-
-    dom.confTypeFilterWrap.hidden = false;
-    if (dom.confTypeLabel) {
-      dom.confTypeLabel.textContent = "Lọc theo " + typeCol;
-    }
-    dom.confTypeSelect.innerHTML = "";
-
-    var allOpt = document.createElement("option");
-    allOpt.value = "all";
-    allOpt.textContent = "Tất cả (" + typeCol + ")";
-    dom.confTypeSelect.appendChild(allOpt);
-
-    values.forEach(function (val) {
-      var opt = document.createElement("option");
-      opt.value = val;
-      opt.textContent = val;
-      dom.confTypeSelect.appendChild(opt);
-    });
-
-    if (values.indexOf(state.confTypeValue) === -1) {
-      state.confTypeValue = "all";
-    }
-    dom.confTypeSelect.value = state.confTypeValue;
-  }
-
   function applyConfFilterAndRender() {
     var visibleHeaders = getConfDisplayHeaders();
     var baseRows = state.confRows;
 
-    if (state.confTypeCol && state.confTypeValue !== "all") {
-      var normSel = Engine.normalizeVietnamese(state.confTypeValue);
-      baseRows = baseRows.filter(function (row) {
-        return Engine.normalizeVietnamese(row[state.confTypeCol]) === normSel;
+    var acFilterText = state.confAcFilter.trim();
+    if (acFilterText) {
+      var normFilter = Engine.normalizeVietnamese(acFilterText);
+      var bareFilter = normFilter.replace(/^vn[-\s]?/, "").replace(/[^a-z0-9]/g, "");
+      var exactMatched = baseRows.filter(function (row) {
+        var acVal = Engine.getConfAcCode ? Engine.getConfAcCode(row) : (row["A/C"] || row["AC"] || "");
+        var normRow = Engine.normalizeVietnamese(acVal);
+        var bareRow = normRow.replace(/^vn[-\s]?/, "").replace(/[^a-z0-9]/g, "");
+        return normRow === normFilter || (bareFilter.length >= 3 && bareRow === bareFilter);
       });
+      if (exactMatched.length > 0) {
+        baseRows = exactMatched;
+      } else {
+        baseRows = baseRows.filter(function (row) {
+          var acVal = Engine.getConfAcCode ? Engine.getConfAcCode(row) : (row["A/C"] || row["AC"] || "");
+          var normRow = Engine.normalizeVietnamese(acVal);
+          var bareRow = normRow.replace(/^vn[-\s]?/, "").replace(/[^a-z0-9]/g, "");
+          return (
+            normRow.indexOf(normFilter) !== -1 ||
+            (bareFilter && bareRow.indexOf(bareFilter) !== -1)
+          );
+        });
+      }
     }
 
     state.confFilteredRows = Engine.filterRows(baseRows, visibleHeaders, state.confQuery, state.confColumn);
@@ -3289,7 +3338,7 @@
       var hasAny =
         Boolean(state.confQuery.trim()) ||
         state.confColumn !== "all" ||
-        state.confTypeValue !== "all";
+        Boolean(acFilterText);
       dom.confResetFiltersWrap.hidden = !hasAny;
     }
 
@@ -3419,7 +3468,7 @@
         : "Thử nhập mã AC, MSN, TYP AC khác hoặc bấm Làm mới DATA CONF.";
       box.appendChild(desc);
 
-      if (state.confQuery || state.confColumn !== "all" || state.confTypeValue !== "all") {
+      if (state.confQuery || state.confColumn !== "all" || state.confAcFilter.trim()) {
         var resetBtn = document.createElement("button");
         resetBtn.type = "button";
         resetBtn.className = "btn btn-primary";
