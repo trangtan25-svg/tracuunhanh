@@ -3152,6 +3152,20 @@
     applyConfFilterAndRender();
   }
 
+  function isConfTableHiddenColumn(colName) {
+    if (isHiddenColumn(colName)) return true;
+    var compact = Engine.normalizeVietnamese(colName).replace(/[^a-z0-9]/g, "");
+    return (
+      compact === "typeac" ||
+      compact === "msn" ||
+      compact === "ofcr" ||
+      compact === "ofar" ||
+      compact === "confrem" ||
+      compact === "conftham" ||
+      compact === "soghe"
+    );
+  }
+
   function getConfDisplayHeaders() {
     var src = state.confHeaders;
     if ((!Array.isArray(src) || src.length === 0) && state.confRows.length > 0) {
@@ -3164,9 +3178,15 @@
     });
   }
 
+  function getConfTableHeaders() {
+    return getConfDisplayHeaders().filter(function (h) {
+      return !isConfTableHiddenColumn(h);
+    });
+  }
+
   function populateConfColumnOptions() {
     if (!dom.confColumnSelect) return;
-    var visibleHeaders = getConfDisplayHeaders();
+    var visibleHeaders = getConfTableHeaders();
     var prevCol = state.confColumn;
     dom.confColumnSelect.innerHTML = "";
 
@@ -3416,7 +3436,7 @@
       return;
     }
 
-    var visibleHeaders = getConfDisplayHeaders();
+    var visibleHeaders = getConfTableHeaders();
     var mobileKeep = getConfMobileVisibleSet(visibleHeaders);
 
     var wrap = document.createElement("div");
@@ -3442,18 +3462,19 @@
     thead.appendChild(headerRow);
     table.appendChild(thead);
 
+    var modalHeaders = getConfDisplayHeaders();
     var tbody = document.createElement("tbody");
     pageData.items.forEach(function (row) {
       var tr = document.createElement("tr");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
       tr.addEventListener("click", function () {
-        openDetailModal(row, visibleHeaders);
+        openDetailModal(row, modalHeaders);
       });
       tr.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          openDetailModal(row, visibleHeaders);
+          openDetailModal(row, modalHeaders);
         }
       });
 
