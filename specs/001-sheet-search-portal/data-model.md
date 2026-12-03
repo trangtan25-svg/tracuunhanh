@@ -1,29 +1,29 @@
-# Data Model: SheetSearch Portal
+# Data Model: SheetSearch Portal (Aircraft Configuration — DATA TASK SEARCH / DATA CONF)
 
-## Dynamic Record Model
+## Normalized Sheet Schema
 
-Because the user's Google Sheet schema may contain any set of domain columns (e.g. Mã hàng, Tên sản phẩm, Danh mục, Vị trí, Số lượng, Ghi chú, Tài liệu, etc.), the system uses a dynamic schema derived from Row 1 of the target sheet.
+When the spreadsheet uses Row 1 as numeric column indices (`1..17`) and Row 2 as column names (`A/C`, `TYPE AC`, ...), `normalizeDataset()` promotes Row 2 to `headers` and begins data records at Row 3 (`_row >= 3`).
 
-### `SheetDataset`
-| Field | Type | Description |
-|-------|------|-------------|
-| `ok` | `boolean` | API status flag |
-| `sheetTitle` | `string` | Spreadsheet document title |
-| `tabName` | `string` | Active worksheet tab name |
-| `headers` | `string[]` | Ordered list of non-empty column headers from Row 1 |
-| `rows` | `SheetRow[]` | Array of row objects keyed by header name |
-| `totalRows` | `number` | Total number of records in the dataset (or matched count in `search` mode) |
-| `cached` | `boolean` | Whether response was served from Apps Script `CacheService` |
-| `updatedAt` | `string` | ISO-8601 timestamp when the sheet was last read into cache |
+### Observed Fields (`17` columns)
+| Group | Column Header | Example Value |
+|-------|---------------|---------------|
+| Định danh | `A/C` | `B218`, `A323`, `A897` |
+| Định danh | `TYPE AC` | `ATR72`, `A321`, `A350`, `B787` |
+| Định danh | `TYPE A/C` | `ATR72`, `A321-R`, `A350-B` |
+| Định danh | `MSN` | `877`, `4669`, `197` |
+| Thiết bị & An toàn | `IFE` | `N/A`, `Panasonic/DMPES`, `THALES AVANT` |
+| Thiết bị & An toàn | `FAK` | `S6-01-0005-(306,312,320) S6-01-0005-ATR` |
+| Thiết bị & An toàn | `MEDICAL KIT` | `6240-28`, `6240-22` |
+| Thiết bị & An toàn | `EEL` | `ATR72-EEL-006`, `VNA-A350EEL-002` |
+| Nội thất & Ghế | `SEAT COVER` | `SAE-AT7B-VAE`, `SAE-350B-VAE` |
+| Nội thất & Ghế | `C-LASS` | `25-25-85`, `25-20-09 / 25-20-10 / 25-20-11` |
+| Nội thất & Ghế | `YD-CLASS` | `N/A`, `25-20-17` |
+| Nội thất & Ghế | `Y-CLASS` | `25-28-48`, `25-29-57`, `25-20-17` |
+| Nội thất & Ghế | `SỐ GHẾ` | `68W`, `8C/201W`, `29J/36W/240Y` |
+| Khoang & Khác | `OFCR` | `Y` |
+| Khoang & Khác | `OFAR` | `Y` |
+| Khoang & Khác | `CONF RÈM` | *(optional)* |
+| Khoang & Khác | `CONF THẢM` | *(optional)* |
 
-### `SheetRow`
-| Field | Type | Description |
-|-------|------|-------------|
-| `_row` | `number` | Original 1-based row number in Google Sheet (useful for reference) |
-| `[headerName]` | `string` | Formatted display value (`getDisplayValues()`) for that column |
-
-## Normalization & Indexing Rules
-
-- Search compares `normalizeVietnamese(value)` against `normalizeVietnamese(query)`.
-- `normalizeVietnamese` converts text to lowercase, decomposes Unicode (`NFD`), strips combining diacritics (`\u0300-\u036f`), and maps `đ`/`Đ` → `d`.
-- Multi-word queries are tokenized by whitespace; a row matches when **all** tokens match (AND semantics across row fields or within the selected column).
+## Dynamic Fallback
+If the user connects another tab (`DATA  TASK SEARCH`) with different column headers, all grouping, chips, and quick-answer cards automatically fall back cleanly to the sheet's actual headers without hardcoding failures.

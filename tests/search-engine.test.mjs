@@ -87,3 +87,34 @@ test("getHighlightSegments preserves original Vietnamese diacritics per token", 
   const noMatch = Engine.getHighlightSegments("Cảm biến", "xyz");
   assert.deepEqual(noMatch, [{ text: "Cảm biến", match: false }]);
 });
+
+test("normalizeDataset promotes Row 2 real headers when Row 1 is numeric indices", () => {
+  const raw = {
+    headers: ["1", "2", "3", "4"],
+    rows: [
+      { _row: 2, "1": "A/C", "2": "TYPE AC", "3": "MSN", "4": "SỐ GHẾ" },
+      { _row: 3, "1": "B218", "2": "ATR72", "3": "877", "4": "68W" },
+      { _row: 4, "1": "A897", "2": "A350", "3": "197", "4": "29J/36W/240Y" }
+    ]
+  };
+
+  const normalized = Engine.normalizeDataset(raw);
+  assert.deepEqual(normalized.headers, ["A/C", "TYPE AC", "MSN", "SỐ GHẾ"]);
+  assert.equal(normalized.rows.length, 2);
+  assert.equal(normalized.rows[0]["A/C"], "B218");
+  assert.equal(normalized.rows[1]["SỐ GHẾ"], "29J/36W/240Y");
+
+  const found = Engine.filterRows(normalized.rows, normalized.headers, "a897", "all");
+  assert.equal(found.length, 1);
+  assert.equal(found[0]["MSN"], "197");
+});
+
+test("normalizeDataset leaves normal text headers untouched", () => {
+  const raw = {
+    headers: ["A/C", "TYPE AC", "MSN"],
+    rows: [{ _row: 2, "A/C": "A323", "TYPE AC": "A321", "MSN": "4669" }]
+  };
+  const normalized = Engine.normalizeDataset(raw);
+  assert.deepEqual(normalized.headers, ["A/C", "TYPE AC", "MSN"]);
+  assert.equal(normalized.rows.length, 1);
+});

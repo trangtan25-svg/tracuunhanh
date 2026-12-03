@@ -1,7 +1,9 @@
 /**
  * Pure Search Engine for SheetSearch Portal.
- * Supports Vietnamese diacritic-insensitive matching, multi-token AND search,
- * column scoping, pagination, and safe match-segment extraction (no innerHTML injection).
+ * Supports:
+ * - Automatic promotion of Row 2 real headers when Row 1 contains numeric column indices (1, 2, 3...)
+ * - Vietnamese diacritic-insensitive matching, multi-token AND search
+ * - Column scoping, pagination, and safe match-segment extraction
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -27,14 +29,85 @@
     return norm.split(/\s+/).filter(Boolean);
   }
 
+  function isNumericHeaderRow(headers) {
+    if (!Array.isArray(headers) || headers.length < 3) return false;
+    for (var i = 0; i < headers.length; i++) {
+      if (!/^\d+$/.test(String(headers[i] || "").trim())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
-   * Filter rows by query tokens and optional column restriction.
-   * @param {Array<Object>} rows
-   * @param {Array<string>} headers
-   * @param {string} query
-   * @param {string} column - "all" or an exact header name
-   * @returns {Array<Object>}
+   * Normalize dataset from Apps Script:
+   * If headers are ["1","2",...] and rows[0] holds the real text headers (e.g. "A/C", "TYPE AC"),
+   * promote rows[0] into headers and remap all data rows accordingly.
    */
+  function normalizeDataset(dataset) {
+    if (!dataset || typeof dataset !== "object") {
+      return { headers: [], rows: [] };
+    }
+    var rawHeaders = Array.isArray(dataset.headers) ? dataset.headers.slice() : [];
+    var rawRows = Array.isArray(dataset.rows) ? dataset.rows.slice() : [];
+
+    if (!isNumericHeaderRow(rawHeaders) || rawRows.length === 0) {
+      return Object.assign({}, dataset, {
+        headers: rawHeaders,
+        rows: rawRows
+      });
+    }
+
+    var candidateRow = rawRows[0];
+    var textCount = 0;
+    for (var i = 0; i < rawHeaders.length; i++) {
+      var val = String((candidateRow && candidateRow[rawHeaders[i]]) || "").trim();
+      if (val && !/^\d+$/.test(val)) {
+        textCount += 1;
+      }
+    }
+
+    if (textCount < 2) {
+      return Object.assign({}, dataset, {
+        headers: rawHeaders,
+        rows: rawRows
+      });
+    }
+
+    var newHeaders = [];
+    var used = {};
+    for (var j = 0; j < rawHeaders.length; j++) {
+      var key = rawHeaders[j];
+      var name = String((candidateRow && candidateRow[key]) || "").trim() || ("Cột " + key);
+      if (used[name]) {
+        used[name] += 1;
+        name = name + " (" + used[name] + ")";
+      } else {
+        used[name] = 1;
+      }
+      newHeaders.push(name);
+    }
+
+    var remappedRows = [];
+    for (var r = 1; r < rawRows.length; r++) {
+      var src = rawRows[r] || {};
+      var dst = { _row: src._row != null ? src._row : r + 2 };
+      var hasVal = false;
+      for (var c = 0; c < rawHeaders.length; c++) {
+        var cell = String(src[rawHeaders[c]] == null ? "" : src[rawHeaders[c]]).trim();
+        if (cell !== "") hasVal = true;
+        dst[newHeaders[c]] = cell;
+      }
+      if (hasVal) remappedRows.push(dst);
+    }
+
+    return Object.assign({}, dataset, {
+      headers: newHeaders,
+      rows: remappedRows,
+      totalRows: remappedRows.length
+    });
+  }
+
   function filterRows(rows, headers, query, column) {
     if (!Array.isArray(rows)) return [];
     var tokens = tokenizeQuery(query);
@@ -61,9 +134,6 @@
     });
   }
 
-  /**
-   * Slice rows for pagination.
-   */
   function paginateRows(rows, page, pageSize) {
     var total = Array.isArray(rows) ? rows.length : 0;
     var safeSize = Math.max(1, Number(pageSize) || 24);
@@ -81,13 +151,6 @@
     };
   }
 
-  /**
-   * Split text into plain vs highlighted segments using diacritic-insensitive matching.
-   * Safe for DOM textContent construction (prevents XSS).
-   * @param {string} text
-   * @param {string} query
-   * @returns {Array<{ text: string, match: boolean }>}
-   */
   function getHighlightSegments(text, query) {
     var raw = String(text == null ? "" : text);
     var tokens = tokenizeQuery(query);
@@ -95,7 +158,6 @@
       return [{ text: raw, match: false }];
     }
 
-    // Build mapping from normalized char index back to original string index
     var normChars = [];
     var origMap = [];
     for (var i = 0; i < raw.length; i++) {
@@ -111,7 +173,6 @@
     }
     var normStr = normChars.join("");
 
-    // Collect match ranges [startOrig, endOrigExclusive]
     var ranges = [];
     for (var t = 0; t < tokens.length; t++) {
       var token = tokens[t];
@@ -122,7 +183,6 @@
         if (foundIdx === -1) break;
         var startOrig = origMap[foundIdx];
         var endOrig = origMap[foundIdx + token.length - 1] + 1;
-        // Include any trailing combining marks attached to the last matched character
         while (
           endOrig < raw.length &&
           /[\u0300-\u036f]/.test(raw[endOrig].normalize("NFD"))
@@ -142,7 +202,6 @@
       return a[0] - b[0] || a[1] - b[1];
     });
 
-    // Merge overlapping intervals
     var merged = [ranges[0]];
     for (var r = 1; r < ranges.length; r++) {
       var last = merged[merged.length - 1];
@@ -173,6 +232,7 @@
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
+    normalizeDataset: normalizeDataset,
     filterRows: filterRows,
     paginateRows: paginateRows,
     getHighlightSegments: getHighlightSegments

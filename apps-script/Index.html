@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tra Cứu Dữ Liệu Google Sheet</title>
+  <title>DATA TASK SEARCH — Tra Cứu Nhanh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -68,6 +68,23 @@ body {
   min-height: 100dvh;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -107,7 +124,7 @@ a,
 
 .container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin-inline: auto;
   padding-inline: var(--space-md);
 }
@@ -116,7 +133,6 @@ a,
 .topbar {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  padding-block: 12px;
   padding-top: max(12px, env(safe-area-inset-top));
 }
 
@@ -126,6 +142,7 @@ a,
   justify-content: space-between;
   gap: var(--space-sm);
   flex-wrap: wrap;
+  padding-bottom: 12px;
 }
 
 .brand {
@@ -172,6 +189,61 @@ a,
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+}
+
+/* Two-Part Navigation Tabs */
+.nav-tabs-wrap {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  padding-bottom: 0;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: var(--space-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-tab {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+  border-radius: 8px 8px 0 0;
+}
+
+.nav-tab:hover {
+  color: var(--color-foreground);
+  background-color: var(--color-background);
+}
+
+.nav-tab.is-active {
+  color: var(--color-foreground);
+  border-bottom-color: var(--color-primary-strong);
+  background-color: #f0fdf4;
+}
+
+.nav-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-muted);
+  color: var(--color-muted-foreground);
 }
 
 /* Buttons */
@@ -244,7 +316,14 @@ a,
   color: var(--color-foreground);
   font-size: 0.875rem;
   font-weight: 600;
+  max-width: 240px;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.status-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .status-pill:hover {
@@ -270,7 +349,7 @@ a,
   z-index: 20;
   background-color: var(--color-background);
   border-bottom: 1px solid var(--color-border);
-  padding-block: var(--space-md);
+  padding-block: 12px;
 }
 
 .search-panel {
@@ -386,6 +465,12 @@ a,
   border-color: var(--color-primary);
 }
 
+.filters-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* Quick Chips Row */
 .chips-row {
   display: flex;
@@ -394,6 +479,10 @@ a,
   overflow-x: auto;
   padding-bottom: 2px;
   scrollbar-width: thin;
+}
+
+.chips-row:empty {
+  display: none;
 }
 
 .chips-label {
@@ -426,10 +515,161 @@ a,
   color: #ffffff;
 }
 
+.chip.is-group {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text);
+}
+
+.chip.is-group.is-active {
+  background-color: var(--color-foreground);
+  border-color: var(--color-foreground);
+  color: #ffffff;
+}
+
 /* Main Content */
 .main-content {
   flex: 1;
   padding-block: var(--space-md) var(--space-xl);
+}
+
+.main-content[hidden] {
+  display: none;
+}
+
+/* Instant Quick Answer Hero Card */
+.quick-answer-section {
+  margin-bottom: var(--space-lg);
+}
+
+.quick-answer-section[hidden] {
+  display: none;
+}
+
+.quick-answer-card {
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.qa-header {
+  background-color: #f0fdf4;
+  border-bottom: 1px solid var(--color-border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.qa-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.qa-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-strong);
+}
+
+.qa-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.qa-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qa-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.qa-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qa-grid {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.qa-tile {
+  background-color: var(--color-surface-subtle);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qa-tile-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.qa-tile-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.qa-tile-value {
+  margin-top: 2px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.qa-copy-btn {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.qa-copy-btn:hover {
+  background-color: var(--color-background);
+  border-color: var(--color-primary);
 }
 
 /* Summary / Toolbar */
@@ -494,7 +734,7 @@ a,
   background-color: var(--color-background);
 }
 
-/* Status Banner (Demo or Error) */
+/* Status Banner */
 .notice-banner {
   display: flex;
   align-items: center;
@@ -529,7 +769,7 @@ mark.search-mark {
   color: var(--color-accent-text);
   padding: 0 2px;
   border-radius: 3px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Desktop Data Table */
@@ -554,7 +794,7 @@ mark.search-mark {
   font-size: 0.8125rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
 }
@@ -574,19 +814,20 @@ mark.search-mark {
 }
 
 .data-table tbody td {
-  padding: 14px 16px;
+  padding: 12px 14px;
   vertical-align: top;
   color: var(--color-text);
-  max-width: 280px;
+  max-width: 240px;
   word-break: break-word;
 }
 
 .cell-primary {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-foreground);
+  white-space: nowrap;
 }
 
-/* Card Grid (Mobile & iPad Default, Optional on Desktop) */
+/* Card Grid */
 .cards-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -620,10 +861,10 @@ mark.search-mark {
 
 .card-title {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
   color: var(--color-foreground);
-  line-height: 1.35;
+  line-height: 1.3;
   word-break: break-word;
 }
 
@@ -636,7 +877,7 @@ mark.search-mark {
   border: 1px solid var(--color-border);
   color: var(--color-foreground);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -680,7 +921,7 @@ mark.search-mark {
   font-weight: 600;
 }
 
-/* Empty & Loading States */
+/* Empty, Placeholder & Loading States */
 .state-box {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -691,6 +932,10 @@ mark.search-mark {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+}
+
+.placeholder-box {
+  padding: 56px 24px;
 }
 
 .state-icon {
@@ -713,12 +958,11 @@ mark.search-mark {
 
 .state-desc {
   margin: 0;
-  max-width: 440px;
+  max-width: 480px;
   color: var(--color-muted-foreground);
   font-size: 0.9375rem;
 }
 
-/* Skeleton Loader */
 .skeleton-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -812,7 +1056,7 @@ mark.search-mark {
 .detail-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   margin: 0;
 }
 
@@ -840,7 +1084,7 @@ mark.search-mark {
 }
 
 .copy-mini-btn {
-  min-height: 32px;
+  min-height: 36px;
   padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid var(--color-border-subtle);
@@ -868,7 +1112,6 @@ mark.search-mark {
   text-decoration: underline;
 }
 
-/* Settings Form inside Modal */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -909,7 +1152,6 @@ mark.search-mark {
   padding-top: 8px;
 }
 
-/* Toast Notification */
 .toast {
   position: fixed;
   bottom: max(20px, env(safe-area-inset-bottom));
@@ -936,7 +1178,11 @@ mark.search-mark {
   }
 
   .column-select {
-    flex: 0 0 230px;
+    flex: 0 0 240px;
+  }
+
+  .qa-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cards-grid,
@@ -970,11 +1216,14 @@ mark.search-mark {
     right: 38px;
   }
 
+  .qa-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .cards-grid.is-desktop-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* Slide-over drawer feel on desktop for detail inspection */
   .modal-backdrop.is-drawer {
     justify-content: flex-end;
     align-items: stretch;
@@ -982,7 +1231,7 @@ mark.search-mark {
   }
 
   .modal-backdrop.is-drawer .modal-panel {
-    max-width: 500px;
+    max-width: 520px;
     max-height: 100dvh;
     height: 100dvh;
     border-radius: 0;
@@ -1002,6 +1251,8 @@ mark.search-mark {
 </style>
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Chuyển tới nội dung tra cứu</a>
+
   <div class="app-shell">
     <!-- Header -->
     <header class="topbar">
@@ -1014,15 +1265,15 @@ mark.search-mark {
             </svg>
           </div>
           <div class="brand-text">
-            <h1 class="brand-title" id="appTitle">Tra Cứu Dữ Liệu</h1>
-            <p class="brand-subtitle" id="appSubtitle">Tìm kiếm dữ liệu Google Sheet trên Máy tính, iPad và Điện thoại</p>
+            <h1 class="brand-title" id="appTitle">DATA TASK SEARCH</h1>
+            <p class="brand-subtitle" id="appSubtitle">Tra cứu nhanh cấu hình tàu bay &amp; dữ liệu kỹ thuật</p>
           </div>
         </div>
 
         <div class="topbar-actions">
           <button type="button" class="status-pill" id="connectionBtn" aria-label="Cài đặt kết nối Google Sheet">
             <span class="status-dot" aria-hidden="true"></span>
-            <span id="connectionLabel">Dữ liệu mẫu</span>
+            <span id="connectionLabel">Đang tải...</span>
           </button>
 
           <button type="button" class="btn btn-secondary" id="refreshBtn" aria-label="Làm mới dữ liệu từ Google Sheet">
@@ -1034,105 +1285,172 @@ mark.search-mark {
           </button>
         </div>
       </div>
+
+      <!-- Two-Part Navigation Tabs -->
+      <div class="container nav-tabs-wrap">
+        <div class="nav-tabs" role="tablist" aria-label="Phân hệ tra cứu">
+          <button
+            type="button"
+            class="nav-tab is-active"
+            id="tabPart1"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panelPart1"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>Phần 1: Trả lời nhanh</span>
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            id="tabPart2"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panelPart2"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span>Phần 2: Tra cứu dữ liệu khác</span>
+            <span class="nav-badge">Chờ yêu cầu</span>
+          </button>
+        </div>
+      </div>
     </header>
 
-    <!-- Sticky Search Controls -->
-    <section class="search-section" aria-label="Thanh tìm kiếm dữ liệu">
-      <div class="container">
-        <div class="search-panel">
-          <div class="search-row">
-            <div class="search-input-wrap">
-              <span class="search-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              </span>
-              <label for="searchInput" class="sr-only">Nhập từ khóa tìm kiếm</label>
-              <input
-                type="search"
-                id="searchInput"
-                class="search-input"
-                placeholder="Nhập mã, tên, vị trí, ghi chú... (hỗ trợ không dấu)"
-                autocomplete="off"
-                enterkeyhint="search"
-              />
-              <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Xóa từ khóa" hidden>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
-              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <!-- PART 1: QUICK ANSWER -->
+    <div id="panelPart1" role="tabpanel" aria-labelledby="tabPart1">
+      <section class="search-section" aria-label="Thanh tìm kiếm trả lời nhanh">
+        <div class="container">
+          <div class="search-panel">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <label for="searchInput" class="sr-only">Nhập mã tàu bay, MSN hoặc thông số cần tra cứu</label>
+                <input
+                  type="search"
+                  id="searchInput"
+                  class="search-input"
+                  placeholder="Nhập mã A/C (vd: A897, B218), MSN, FAK, EEL, Seat Cover..."
+                  autocomplete="off"
+                  enterkeyhint="search"
+                />
+                <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Xóa từ khóa" hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              </div>
+
+              <div class="search-controls">
+                <label for="columnSelect" class="sr-only">Chọn cột tìm kiếm</label>
+                <select id="columnSelect" class="column-select" aria-label="Tìm theo cột">
+                  <option value="all">Tất cả các cột</option>
+                </select>
+              </div>
             </div>
 
-            <div class="search-controls">
-              <label for="columnSelect" class="sr-only">Chọn cột tìm kiếm</label>
-              <select id="columnSelect" class="column-select" aria-label="Tìm theo cột">
-                <option value="all">Tất cả các cột</option>
-              </select>
+            <div class="filters-stack">
+              <div class="chips-row" id="fleetChipsRow" aria-label="Lọc nhanh theo dòng máy bay"></div>
+              <div class="chips-row" id="groupChipsRow" aria-label="Nhóm thông số hiển thị"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main id="mainContent" class="main-content">
+        <div class="container">
+          <div class="notice-banner" id="noticeBanner" hidden>
+            <div class="notice-banner-text" id="noticeText"></div>
+            <button type="button" class="btn btn-secondary" id="noticeActionBtn"></button>
+          </div>
+
+          <!-- Instant Quick Answer Box -->
+          <section class="quick-answer-section" id="quickAnswerSection" aria-label="Trả lời nhanh" hidden></section>
+
+          <div class="results-toolbar">
+            <div class="results-meta" aria-live="polite" id="resultsMeta">
+              <span class="results-count" id="resultsCount">0 kết quả</span>
+              <span id="datasetUpdatedAt"></span>
+            </div>
+
+            <div class="toolbar-right">
+              <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+                <button type="button" class="view-btn" id="viewTableBtn" aria-pressed="false" title="Hiển thị dạng bảng">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M3 9h18" />
+                    <path d="M3 15h18" />
+                    <path d="M9 3v18" />
+                  </svg>
+                  <span>Bảng</span>
+                </button>
+                <button type="button" class="view-btn" id="viewCardsBtn" aria-pressed="false" title="Hiển thị dạng thẻ">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="7" height="7" x="3" y="3" rx="1" />
+                    <rect width="7" height="7" x="14" y="3" rx="1" />
+                    <rect width="7" height="7" x="14" y="14" rx="1" />
+                    <rect width="7" height="7" x="3" y="14" rx="1" />
+                  </svg>
+                  <span>Thẻ</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <div class="chips-row" id="quickChipsRow" aria-label="Gợi ý lọc nhanh"></div>
+          <div id="resultsContainer" aria-busy="false"></div>
+
+          <nav class="pagination" id="paginationNav" aria-label="Phân trang kết quả" hidden>
+            <button type="button" class="btn btn-secondary" id="prevPageBtn">Trước</button>
+            <span class="page-info" id="pageInfo">Trang 1 / 1</span>
+            <button type="button" class="btn btn-secondary" id="nextPageBtn">Sau</button>
+          </nav>
+        </div>
+      </main>
+    </div>
+
+    <!-- PART 2: OTHER DATA LOOKUP (PLACEHOLDER) -->
+    <section id="panelPart2" class="main-content" role="tabpanel" aria-labelledby="tabPart2" hidden>
+      <div class="container">
+        <div class="state-box placeholder-box">
+          <div class="state-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <line x1="9" y1="15" x2="15" y2="15" />
+            </svg>
+          </div>
+          <h2 class="state-title">Phần 2: Tra cứu dữ liệu khác</h2>
+          <p class="state-desc">
+            Phân hệ này đang được giữ sẵn vị trí và chưa triển khai chi tiết theo yêu cầu của bạn.
+            Khi bạn cung cấp cấu trúc bảng hoặc yêu cầu mới, chức năng tra cứu thứ hai sẽ được tích hợp ngay tại đây.
+          </p>
+          <button type="button" class="btn btn-primary" id="backToPart1Btn">
+            Quay lại Phần 1: Trả lời nhanh
+          </button>
         </div>
       </div>
     </section>
-
-    <!-- Main Results Area -->
-    <main class="main-content">
-      <div class="container">
-        <div class="notice-banner" id="noticeBanner" hidden>
-          <div class="notice-banner-text" id="noticeText"></div>
-          <button type="button" class="btn btn-secondary" id="noticeActionBtn"></button>
-        </div>
-
-        <div class="results-toolbar">
-          <div class="results-meta" aria-live="polite" id="resultsMeta">
-            <span class="results-count" id="resultsCount">0 kết quả</span>
-            <span id="datasetUpdatedAt"></span>
-          </div>
-
-          <div class="toolbar-right">
-            <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
-              <button type="button" class="view-btn" id="viewTableBtn" aria-pressed="false" title="Hiển thị dạng bảng">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path d="M3 9h18" />
-                  <path d="M3 15h18" />
-                  <path d="M9 3v18" />
-                </svg>
-                <span>Bảng</span>
-              </button>
-              <button type="button" class="view-btn" id="viewCardsBtn" aria-pressed="false" title="Hiển thị dạng thẻ">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="7" height="7" x="3" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="3" rx="1" />
-                  <rect width="7" height="7" x="14" y="14" rx="1" />
-                  <rect width="7" height="7" x="3" y="14" rx="1" />
-                </svg>
-                <span>Thẻ</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div id="resultsContainer" aria-busy="false"></div>
-
-        <nav class="pagination" id="paginationNav" aria-label="Phân trang kết quả" hidden>
-          <button type="button" class="btn btn-secondary" id="prevPageBtn">Trước</button>
-          <span class="page-info" id="pageInfo">Trang 1 / 1</span>
-          <button type="button" class="btn btn-secondary" id="nextPageBtn">Sau</button>
-        </nav>
-      </div>
-    </main>
   </div>
 
   <!-- Record Detail Modal / Drawer -->
   <div class="modal-backdrop is-drawer" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 class="modal-title" id="detailModalTitle">Chi tiết bản ghi</h2>
+        <h2 class="modal-title" id="detailModalTitle">Chi tiết cấu hình</h2>
         <button type="button" class="btn btn-ghost btn-icon" id="closeDetailBtn" aria-label="Đóng chi tiết">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
@@ -1158,7 +1476,7 @@ mark.search-mark {
       </div>
       <form class="modal-body" id="settingsForm">
         <div class="form-group">
-          <label class="form-label" for="gasUrlInput">URL Web App của Google Apps Script</label>
+          <label class="form-label" for="gasUrlInput">URL Web App của Google Apps Script (tùy chọn)</label>
           <input
             type="url"
             id="gasUrlInput"
@@ -1166,14 +1484,14 @@ mark.search-mark {
             placeholder="https://script.google.com/macros/s/.../exec"
           />
           <p class="form-hint">
-            Dán đường dẫn <code>/exec</code> sau khi triển khai file <code>apps-script/Code.gs</code> trong Google Sheet của bạn.
-            Để trống nếu muốn quay lại chế độ Dữ liệu mẫu.
+            Khi deploy trên Vercel đã gắn biến môi trường <code>APPS_SCRIPT_URL</code>, hệ thống tự kết nối qua <code>/api/sheet</code>.
+            Bạn chỉ cần điền ô này nếu muốn kiểm tra trực tiếp một URL Apps Script khác.
           </p>
         </div>
 
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" id="useDemoBtn">Dùng dữ liệu mẫu</button>
-          <button type="submit" class="btn btn-primary" id="saveGasBtn">Kiểm tra &amp; Lưu kết nối</button>
+          <button type="button" class="btn btn-secondary" id="useVercelBtn">Dùng kết nối mặc định</button>
+          <button type="submit" class="btn btn-primary" id="saveGasBtn">Kiểm tra &amp; Lưu</button>
         </div>
       </form>
     </div>
@@ -1183,125 +1501,103 @@ mark.search-mark {
 
   <script>
 /**
- * Cấu hình kết nối dữ liệu Google Sheet.
- * - Khi deploy lên Vercel: chỉ cần thêm biến môi trường APPS_SCRIPT_URL trên Vercel Dashboard,
- *   website sẽ tự động gọi qua /api/sheet (giấu URL Apps Script, không cần sửa file này).
- * - Nếu muốn trỏ thẳng URL Apps Script (khi host tĩnh ở nơi khác ngoài Vercel), điền vào APPS_SCRIPT_URL.
+ * Cấu hình kết nối dữ liệu Google Sheet cho Website Tra Cứu Nhanh.
  */
 window.SHEET_SEARCH_CONFIG = {
-  // Để trống ("") nếu dùng biến môi trường APPS_SCRIPT_URL trên Vercel (/api/sheet).
   APPS_SCRIPT_URL: "",
-  // Endpoint proxy của Vercel
   VERCEL_API_ENDPOINT: "/api/sheet",
-  // Tiêu đề hiển thị trên giao diện
-  APP_TITLE: "Tra Cứu Dữ Liệu",
-  APP_SUBTITLE: "Tìm kiếm nhanh từ Google Sheet trên Máy tính, iPad và Điện thoại",
-  // Số kết quả mỗi trang
+  APP_TITLE: "DATA TASK SEARCH",
+  APP_SUBTITLE: "Tra cứu nhanh cấu hình tàu bay & dữ liệu kỹ thuật • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
-  // Thời gian cache cục bộ phía trình duyệt (giây)
   CLIENT_CACHE_TTL_SECONDS: 45
 };
 
 /**
- * Dữ liệu mẫu dùng để xem trước và kiểm thử ngay khi chưa gắn link Google Apps Script.
- * Khi kết nối Google Sheet thật, website tự động đọc các cột ở Dòng 1 của Sheet.
+ * Dữ liệu mẫu bám sát cấu trúc bảng cấu hình tàu bay thực tế (TRACUUNHANH).
+ * Dùng khi xem offline hoặc khi chưa gắn biến môi trường APPS_SCRIPT_URL.
  */
 window.SHEET_SEARCH_SAMPLE_DATA = {
   ok: true,
   mode: "demo",
-  sheetTitle: "Dữ Liệu Mẫu — Kho & Tài Liệu Nội Bộ",
-  tabName: "DuLieuMau",
+  sheetTitle: "TRACUUNHANH (Mẫu)",
+  tabName: "DATA CONF",
   cached: false,
-  updatedAt: "2026-12-03T03:30:00.000Z",
-  headers: ["Mã mục", "Tên dữ liệu / Thiết bị", "Phân loại", "Vị trí / Khu vực", "Trạng thái", "Người phụ trách", "Ghi chú"],
+  updatedAt: "2026-12-03T04:00:00.000Z",
+  headers: [
+    "A/C", "TYPE AC", "TYPE A/C", "MSN", "IFE", "FAK", "MEDICAL KIT",
+    "EEL", "SEAT COVER", "C-LASS", "YD-CLASS", "Y-CLASS",
+    "OFCR", "OFAR", "CONF RÈM", "CONF THẢM", "SỐ GHẾ"
+  ],
   rows: [
     {
-      _row: 2,
-      "Mã mục": "VT-101",
-      "Tên dữ liệu / Thiết bị": "Cảm biến áp suất thủy lực Honeywell",
-      "Phân loại": "Thiết bị đo",
-      "Vị trí / Khu vực": "Kho A - Kệ 02",
-      "Trạng thái": "Sẵn sàng",
-      "Người phụ trách": "Nguyễn Văn An",
-      "Ghi chú": "Đã hiệu chuẩn tháng 11/2026, còn 4 bộ nguyên hộp."
-    },
-    {
       _row: 3,
-      "Mã mục": "VT-102",
-      "Tên dữ liệu / Thiết bị": "Cờ lê lực điện tử Snap-on 10-100 Nm",
-      "Phân loại": "Dụng cụ chuyên dùng",
-      "Vị trí / Khu vực": "Kho B - Tủ D1",
-      "Trạng thái": "Đang mượn",
-      "Người phụ trách": "Trần Minh Tuấn",
-      "Ghi chú": "Tổ bảo trì ca sáng mượn đến 17:00."
+      "A/C": "B218",
+      "TYPE AC": "ATR72",
+      "TYPE A/C": "ATR72",
+      "MSN": "877",
+      "IFE": "N/A",
+      "FAK": "S6-01-0005-(306,312,320) S6-01-0005-ATR",
+      "MEDICAL KIT": "6240-28",
+      "EEL": "ATR72-EEL-006",
+      "SEAT COVER": "SAE-AT7B-VAE",
+      "C-LASS": "N/A",
+      "YD-CLASS": "N/A",
+      "Y-CLASS": "25-28-48",
+      "OFCR": "",
+      "OFAR": "",
+      "CONF RÈM": "",
+      "CONF THẢM": "",
+      "SỐ GHẾ": "68W"
     },
     {
-      _row: 4,
-      "Mã mục": "TL-204",
-      "Tên dữ liệu / Thiết bị": "Quy trình kiểm tra an toàn định kỳ Q4",
-      "Phân loại": "Tài liệu SOP",
-      "Vị trí / Khu vực": "Thư mục Nội bộ / Q4",
-      "Trạng thái": "Hiệu lực",
-      "Người phụ trách": "Lê Thị Hương",
-      "Ghi chú": "Phiên bản v2.4 áp dụng cho toàn bộ 8-10 nhân sự tra cứu."
+      _row: 10,
+      "A/C": "A323",
+      "TYPE AC": "A321",
+      "TYPE A/C": "A321-R",
+      "MSN": "4669",
+      "IFE": "Panasonic/DMPES",
+      "FAK": "S6-01-0005-312 / 6240-45",
+      "MEDICAL KIT": "6240-28",
+      "EEL": "VNA-A321-006",
+      "SEAT COVER": "SAE-321R-VAE",
+      "C-LASS": "25-25-85",
+      "YD-CLASS": "N/A",
+      "Y-CLASS": "25-29-57",
+      "OFCR": "",
+      "OFAR": "",
+      "CONF RÈM": "",
+      "CONF THẢM": "",
+      "SỐ GHẾ": "8C/201W"
     },
     {
-      _row: 5,
-      "Mã mục": "VT-109",
-      "Tên dữ liệu / Thiết bị": "Bộ lọc dầu áp suất cao Series-H",
-      "Phân loại": "Vật tư tiêu hao",
-      "Vị trí / Khu vực": "Kho A - Kệ 07",
-      "Trạng thái": "Sắp hết",
-      "Người phụ trách": "Phạm Quốc Bảo",
-      "Ghi chú": "Tồn kho còn 3 chiếc, cần đặt bổ sung trong tuần."
-    },
-    {
-      _row: 6,
-      "Mã mục": "TB-315",
-      "Tên dữ liệu / Thiết bị": "Máy tính bảng iPad kiểm tra hiện trường",
-      "Phân loại": "Thiết bị IT",
-      "Vị trí / Khu vực": "Phòng Điều hành",
-      "Trạng thái": "Sẵn sàng",
-      "Người phụ trách": "Đỗ Ngọc Linh",
-      "Ghi chú": "Đã cài sẵn bookmark trang tra cứu nhanh."
-    },
-    {
-      _row: 7,
-      "Mã mục": "TL-218",
-      "Tên dữ liệu / Thiết bị": "Danh bạ liên hệ khẩn cấp & nhà cung cấp",
-      "Phân loại": "Danh bạ",
-      "Vị trí / Khu vực": "Hành chính",
-      "Trạng thái": "Hiệu lực",
-      "Người phụ trách": "Hoàng Gia Huy",
-      "Ghi chú": "Cập nhật số hotline kỹ thuật 24/7."
-    },
-    {
-      _row: 8,
-      "Mã mục": "VT-125",
-      "Tên dữ liệu / Thiết bị": "Đồng hồ vạn năng Fluke 87V",
-      "Phân loại": "Thiết bị đo",
-      "Vị trí / Khu vực": "Kho B - Tủ D3",
-      "Trạng thái": "Sẵn sàng",
-      "Người phụ trách": "Nguyễn Văn An",
-      "Ghi chú": "Pin mới thay, kèm dây đo tiêu chuẩn."
-    },
-    {
-      _row: 9,
-      "Mã mục": "TB-320",
-      "Tên dữ liệu / Thiết bị": "Đèn pin kiểm tra chuyên dụng chống cháy nổ",
-      "Phân loại": "Dụng cụ chuyên dùng",
-      "Vị trí / Khu vực": "Kho A - Kệ 01",
-      "Trạng thái": "Sẵn sàng",
-      "Người phụ trách": "Vũ Thanh Sơn",
-      "Ghi chú": "Sạc đầy 100%, kiểm tra định kỳ mỗi thứ Hai."
+      _row: 100,
+      "A/C": "A897",
+      "TYPE AC": "A350",
+      "TYPE A/C": "A350-B",
+      "MSN": "197",
+      "IFE": "THALES AVANT",
+      "FAK": "S6-01-0005-306 / 6240-37",
+      "MEDICAL KIT": "6240-22",
+      "EEL": "VNA-A350EEL-002",
+      "SEAT COVER": "SAE-350B-VAE",
+      "C-LASS": "25-20-09 / 25-20-10 / 25-20-11",
+      "YD-CLASS": "25-20-17",
+      "Y-CLASS": "25-20-17",
+      "OFCR": "Y",
+      "OFAR": "Y",
+      "CONF RÈM": "",
+      "CONF THẢM": "",
+      "SỐ GHẾ": "29J/36W/240Y"
     }
   ]
 };
 
 /**
  * Pure Search Engine for SheetSearch Portal.
- * Supports Vietnamese diacritic-insensitive matching, multi-token AND search,
- * column scoping, pagination, and safe match-segment extraction (no innerHTML injection).
+ * Supports:
+ * - Automatic promotion of Row 2 real headers when Row 1 contains numeric column indices (1, 2, 3...)
+ * - Vietnamese diacritic-insensitive matching, multi-token AND search
+ * - Column scoping, pagination, and safe match-segment extraction
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -1327,14 +1623,85 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     return norm.split(/\s+/).filter(Boolean);
   }
 
+  function isNumericHeaderRow(headers) {
+    if (!Array.isArray(headers) || headers.length < 3) return false;
+    for (var i = 0; i < headers.length; i++) {
+      if (!/^\d+$/.test(String(headers[i] || "").trim())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
-   * Filter rows by query tokens and optional column restriction.
-   * @param {Array<Object>} rows
-   * @param {Array<string>} headers
-   * @param {string} query
-   * @param {string} column - "all" or an exact header name
-   * @returns {Array<Object>}
+   * Normalize dataset from Apps Script:
+   * If headers are ["1","2",...] and rows[0] holds the real text headers (e.g. "A/C", "TYPE AC"),
+   * promote rows[0] into headers and remap all data rows accordingly.
    */
+  function normalizeDataset(dataset) {
+    if (!dataset || typeof dataset !== "object") {
+      return { headers: [], rows: [] };
+    }
+    var rawHeaders = Array.isArray(dataset.headers) ? dataset.headers.slice() : [];
+    var rawRows = Array.isArray(dataset.rows) ? dataset.rows.slice() : [];
+
+    if (!isNumericHeaderRow(rawHeaders) || rawRows.length === 0) {
+      return Object.assign({}, dataset, {
+        headers: rawHeaders,
+        rows: rawRows
+      });
+    }
+
+    var candidateRow = rawRows[0];
+    var textCount = 0;
+    for (var i = 0; i < rawHeaders.length; i++) {
+      var val = String((candidateRow && candidateRow[rawHeaders[i]]) || "").trim();
+      if (val && !/^\d+$/.test(val)) {
+        textCount += 1;
+      }
+    }
+
+    if (textCount < 2) {
+      return Object.assign({}, dataset, {
+        headers: rawHeaders,
+        rows: rawRows
+      });
+    }
+
+    var newHeaders = [];
+    var used = {};
+    for (var j = 0; j < rawHeaders.length; j++) {
+      var key = rawHeaders[j];
+      var name = String((candidateRow && candidateRow[key]) || "").trim() || ("Cột " + key);
+      if (used[name]) {
+        used[name] += 1;
+        name = name + " (" + used[name] + ")";
+      } else {
+        used[name] = 1;
+      }
+      newHeaders.push(name);
+    }
+
+    var remappedRows = [];
+    for (var r = 1; r < rawRows.length; r++) {
+      var src = rawRows[r] || {};
+      var dst = { _row: src._row != null ? src._row : r + 2 };
+      var hasVal = false;
+      for (var c = 0; c < rawHeaders.length; c++) {
+        var cell = String(src[rawHeaders[c]] == null ? "" : src[rawHeaders[c]]).trim();
+        if (cell !== "") hasVal = true;
+        dst[newHeaders[c]] = cell;
+      }
+      if (hasVal) remappedRows.push(dst);
+    }
+
+    return Object.assign({}, dataset, {
+      headers: newHeaders,
+      rows: remappedRows,
+      totalRows: remappedRows.length
+    });
+  }
+
   function filterRows(rows, headers, query, column) {
     if (!Array.isArray(rows)) return [];
     var tokens = tokenizeQuery(query);
@@ -1361,9 +1728,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
-  /**
-   * Slice rows for pagination.
-   */
   function paginateRows(rows, page, pageSize) {
     var total = Array.isArray(rows) ? rows.length : 0;
     var safeSize = Math.max(1, Number(pageSize) || 24);
@@ -1381,13 +1745,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     };
   }
 
-  /**
-   * Split text into plain vs highlighted segments using diacritic-insensitive matching.
-   * Safe for DOM textContent construction (prevents XSS).
-   * @param {string} text
-   * @param {string} query
-   * @returns {Array<{ text: string, match: boolean }>}
-   */
   function getHighlightSegments(text, query) {
     var raw = String(text == null ? "" : text);
     var tokens = tokenizeQuery(query);
@@ -1395,7 +1752,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       return [{ text: raw, match: false }];
     }
 
-    // Build mapping from normalized char index back to original string index
     var normChars = [];
     var origMap = [];
     for (var i = 0; i < raw.length; i++) {
@@ -1411,7 +1767,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
     var normStr = normChars.join("");
 
-    // Collect match ranges [startOrig, endOrigExclusive]
     var ranges = [];
     for (var t = 0; t < tokens.length; t++) {
       var token = tokens[t];
@@ -1422,7 +1777,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         if (foundIdx === -1) break;
         var startOrig = origMap[foundIdx];
         var endOrig = origMap[foundIdx + token.length - 1] + 1;
-        // Include any trailing combining marks attached to the last matched character
         while (
           endOrig < raw.length &&
           /[\u0300-\u036f]/.test(raw[endOrig].normalize("NFD"))
@@ -1442,7 +1796,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       return a[0] - b[0] || a[1] - b[1];
     });
 
-    // Merge overlapping intervals
     var merged = [ranges[0]];
     for (var r = 1; r < ranges.length; r++) {
       var last = merged[merged.length - 1];
@@ -1473,6 +1826,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
+    normalizeDataset: normalizeDataset,
     filterRows: filterRows,
     paginateRows: paginateRows,
     getHighlightSegments: getHighlightSegments
@@ -1488,11 +1842,32 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var STORAGE_KEY_VIEW = "sheetsearch_view_mode_v1";
-  var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v1";
+  var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v2";
+
+  // Nhóm thông số tối ưu cho tra cứu cấu hình tàu bay (DATA CONF / DATA TASK SEARCH)
+  var FIELD_GROUPS = [
+    { id: "all", label: "Tất cả thông số", cols: null },
+    {
+      id: "safety",
+      label: "FAK, Medical & EEL",
+      cols: ["A/C", "TYPE A/C", "MSN", "IFE", "FAK", "MEDICAL KIT", "EEL"]
+    },
+    {
+      id: "cabin",
+      label: "Ghế & Seat Cover",
+      cols: ["A/C", "TYPE A/C", "SỐ GHẾ", "SEAT COVER", "C-LASS", "YD-CLASS", "Y-CLASS"]
+    },
+    {
+      id: "interior",
+      label: "Rèm, Thảm & OFCR/OFAR",
+      cols: ["A/C", "TYPE A/C", "OFCR", "OFAR", "CONF RÈM", "CONF THẢM"]
+    }
+  ];
 
   var state = {
+    activePart: "part1", // "part1" | "part2"
     gasUrl: "",
-    mode: "demo", // "demo" | "live"
+    mode: "demo",
     sheetTitle: "",
     tabName: "",
     headers: [],
@@ -1500,10 +1875,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     filteredRows: [],
     updatedAt: "",
     query: "",
+    fleetFilter: "all",
     column: "all",
+    fieldGroup: "all",
     page: 1,
     pageSize: Config.PAGE_SIZE || 24,
-    viewMode: "auto", // "auto" | "table" | "cards"
+    viewMode: "auto",
     userChoseView: false,
     loading: false,
     error: ""
@@ -1512,16 +1889,23 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   var dom = {
     appTitle: document.getElementById("appTitle"),
     appSubtitle: document.getElementById("appSubtitle"),
+    tabPart1: document.getElementById("tabPart1"),
+    tabPart2: document.getElementById("tabPart2"),
+    panelPart1: document.getElementById("panelPart1"),
+    panelPart2: document.getElementById("panelPart2"),
+    backToPart1Btn: document.getElementById("backToPart1Btn"),
     connectionBtn: document.getElementById("connectionBtn"),
     connectionLabel: document.getElementById("connectionLabel"),
     refreshBtn: document.getElementById("refreshBtn"),
     searchInput: document.getElementById("searchInput"),
     clearSearchBtn: document.getElementById("clearSearchBtn"),
     columnSelect: document.getElementById("columnSelect"),
-    quickChipsRow: document.getElementById("quickChipsRow"),
+    fleetChipsRow: document.getElementById("fleetChipsRow"),
+    groupChipsRow: document.getElementById("groupChipsRow"),
     noticeBanner: document.getElementById("noticeBanner"),
     noticeText: document.getElementById("noticeText"),
     noticeActionBtn: document.getElementById("noticeActionBtn"),
+    quickAnswerSection: document.getElementById("quickAnswerSection"),
     resultsCount: document.getElementById("resultsCount"),
     datasetUpdatedAt: document.getElementById("datasetUpdatedAt"),
     viewTableBtn: document.getElementById("viewTableBtn"),
@@ -1538,7 +1922,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     settingsModal: document.getElementById("settingsModal"),
     settingsForm: document.getElementById("settingsForm"),
     gasUrlInput: document.getElementById("gasUrlInput"),
-    useDemoBtn: document.getElementById("useDemoBtn"),
+    useVercelBtn: document.getElementById("useVercelBtn"),
     saveGasBtn: document.getElementById("saveGasBtn"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
     toast: document.getElementById("toast")
@@ -1573,6 +1957,19 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   function bindEvents() {
+    dom.tabPart1.addEventListener("click", function () {
+      switchPart("part1");
+    });
+
+    dom.tabPart2.addEventListener("click", function () {
+      switchPart("part2");
+    });
+
+    dom.backToPart1Btn.addEventListener("click", function () {
+      switchPart("part1");
+      dom.searchInput.focus();
+    });
+
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
       dom.clearSearchBtn.hidden = val.length === 0;
@@ -1581,7 +1978,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         state.query = val;
         state.page = 1;
         applyFilterAndRender();
-      }, 180);
+      }, 160);
     });
 
     dom.clearSearchBtn.addEventListener("click", function () {
@@ -1633,12 +2030,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       if (e.target === dom.settingsModal) closeSettingsModal();
     });
 
-    dom.useDemoBtn.addEventListener("click", function () {
+    dom.useVercelBtn.addEventListener("click", function () {
       dom.gasUrlInput.value = "";
       saveGasUrl("");
       closeSettingsModal();
-      loadData(false);
-      showToast("Đã chuyển sang chế độ Dữ liệu mẫu");
+      loadData(true);
+      showToast("Đã chuyển về kết nối mặc định");
     });
 
     dom.settingsForm.addEventListener("submit", function (e) {
@@ -1675,6 +2072,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
       } else if (
         e.key === "/" &&
+        state.activePart === "part1" &&
         document.activeElement !== dom.searchInput &&
         dom.detailModal.hidden &&
         dom.settingsModal.hidden &&
@@ -1684,6 +2082,17 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         dom.searchInput.focus();
       }
     });
+  }
+
+  function switchPart(part) {
+    state.activePart = part;
+    var isPart1 = part === "part1";
+    dom.tabPart1.classList.toggle("is-active", isPart1);
+    dom.tabPart1.setAttribute("aria-selected", String(isPart1));
+    dom.tabPart2.classList.toggle("is-active", !isPart1);
+    dom.tabPart2.setAttribute("aria-selected", String(!isPart1));
+    dom.panelPart1.hidden = !isPart1;
+    dom.panelPart2.hidden = isPart1;
   }
 
   function saveGasUrl(url) {
@@ -1726,7 +2135,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   function loadData(forceRefresh) {
     state.error = "";
 
-    // Nếu chạy trực tiếp trong Google Apps Script HtmlService (Index.html)
     if (window.google && window.google.script && window.google.script.run) {
       setLoading(true);
       dom.connectionBtn.hidden = true;
@@ -1739,9 +2147,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
             return;
           }
           applyDataset(data, "live");
-          if (forceRefresh) {
-            showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
-          }
+          if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
         })
         .withFailureHandler(function (err) {
           state.error = (err && err.message) || "Lỗi khi gọi Google Apps Script.";
@@ -1753,7 +2159,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
 
     if (!state.gasUrl) {
-      // Nếu chạy qua HTTP/HTTPS (ví dụ Vercel), thử gọi Serverless proxy /api/sheet dùng biến môi trường APPS_SCRIPT_URL
       var apiBase = Config.VERCEL_API_ENDPOINT || "/api/sheet";
       if (window.location.protocol === "http:" || window.location.protocol === "https:") {
         tryVercelApi(apiBase, forceRefresh);
@@ -1763,19 +2168,13 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       return;
     }
 
-    // Kiểm tra sessionStorage cache ngắn hạn cho trải nghiệm tức thì
     if (!forceRefresh) {
       try {
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
           var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
-          if (
-            cachedObj &&
-            cachedObj.url === state.gasUrl &&
-            Date.now() - cachedObj.savedAt < ttlMs &&
-            cachedObj.data
-          ) {
+          if (cachedObj && cachedObj.url === state.gasUrl && Date.now() - cachedObj.savedAt < ttlMs && cachedObj.data) {
             applyDataset(cachedObj.data, "live");
             return;
           }
@@ -1785,13 +2184,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     setLoading(true);
     var separator = state.gasUrl.indexOf("?") === -1 ? "?" : "&";
-    var endpoint =
-      state.gasUrl +
-      separator +
-      "action=all" +
-      (forceRefresh ? "&refresh=1" : "") +
-      "&_t=" +
-      Date.now();
+    var endpoint = state.gasUrl + separator + "action=all" + (forceRefresh ? "&refresh=1" : "") + "&_t=" + Date.now();
 
     fetchDataset(endpoint)
       .then(function (data) {
@@ -1799,22 +2192,15 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
           throw new Error((data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.");
         }
         try {
-          sessionStorage.setItem(
-            CACHE_KEY_DATA,
-            JSON.stringify({ url: state.gasUrl, savedAt: Date.now(), data: data })
-          );
+          sessionStorage.setItem(CACHE_KEY_DATA, JSON.stringify({ url: state.gasUrl, savedAt: Date.now(), data: data }));
         } catch (_e) {}
         applyDataset(data, "live");
-        if (forceRefresh) {
-          showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
-        }
+        if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
       })
       .catch(function (err) {
         state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
         setLoading(false);
-        if (state.rows.length === 0) {
-          applyDataset(SampleData, "demo");
-        }
+        if (state.rows.length === 0) applyDataset(SampleData, "demo");
         renderNotice();
       });
   }
@@ -1826,12 +2212,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
           var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 45) * 1000;
-          if (
-            cachedObj &&
-            cachedObj.url === apiBase &&
-            Date.now() - cachedObj.savedAt < ttlMs &&
-            cachedObj.data
-          ) {
+          if (cachedObj && cachedObj.url === apiBase && Date.now() - cachedObj.savedAt < ttlMs && cachedObj.data) {
             applyDataset(cachedObj.data, "live");
             return;
           }
@@ -1840,19 +2221,11 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
 
     setLoading(true);
-    var endpoint =
-      apiBase +
-      "?action=all" +
-      (forceRefresh ? "&refresh=1" : "") +
-      "&_t=" +
-      Date.now();
+    var endpoint = apiBase + "?action=all" + (forceRefresh ? "&refresh=1" : "") + "&_t=" + Date.now();
 
     fetch(endpoint, { method: "GET" })
       .then(function (res) {
-        if (res.status === 404) {
-          // Đang chạy static local server không có Vercel Functions -> dùng dữ liệu mẫu êm đẹp
-          return { __fallbackDemo: true };
-        }
+        if (res.status === 404) return { __fallbackDemo: true };
         return res.json().then(function (data) {
           return { status: res.status, data: data };
         });
@@ -1864,7 +2237,6 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
         var data = result.data;
         if (data && data.unconfigured) {
-          // Chưa đặt biến môi trường APPS_SCRIPT_URL trên Vercel -> dùng dữ liệu mẫu kèm nhắc nhở nhẹ
           applyDataset(SampleData, "demo");
           return;
         }
@@ -1872,22 +2244,15 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
           throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
         }
         try {
-          sessionStorage.setItem(
-            CACHE_KEY_DATA,
-            JSON.stringify({ url: apiBase, savedAt: Date.now(), data: data })
-          );
+          sessionStorage.setItem(CACHE_KEY_DATA, JSON.stringify({ url: apiBase, savedAt: Date.now(), data: data }));
         } catch (_e) {}
         applyDataset(data, "live");
-        if (forceRefresh) {
-          showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
-        }
+        if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
       })
       .catch(function (err) {
         state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
         setLoading(false);
-        if (state.rows.length === 0) {
-          applyDataset(SampleData, "demo");
-        }
+        if (state.rows.length === 0) applyDataset(SampleData, "demo");
         renderNotice();
       });
   }
@@ -1895,13 +2260,10 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   function fetchDataset(url) {
     return fetch(url, { method: "GET", redirect: "follow" })
       .then(function (res) {
-        if (!res.ok) {
-          throw new Error("Máy chủ Google phản hồi mã " + res.status);
-        }
+        if (!res.ok) throw new Error("Máy chủ Google phản hồi mã " + res.status);
         return res.json();
       })
       .catch(function () {
-        // Fallback JSONP nếu trình duyệt bị chặn CORS khi redirect
         return fetchJsonp(url);
       });
   }
@@ -1928,7 +2290,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
       script.onerror = function () {
         cleanup();
-        reject(new Error("Không thể tải dữ liệu từ URL Apps Script. Hãy kiểm tra quyền truy cập Web App ('Anyone')."));
+        reject(new Error("Không thể tải dữ liệu từ URL Apps Script."));
       };
 
       script.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "callback=" + cbName;
@@ -1936,23 +2298,25 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
   }
 
-  function applyDataset(dataset, mode) {
+  function applyDataset(rawDataset, mode) {
     setLoading(false);
+    var normalized = Engine.normalizeDataset(rawDataset);
     state.mode = mode;
-    state.sheetTitle = dataset.sheetTitle || "Google Sheet";
-    state.tabName = dataset.tabName || "";
-    state.headers = Array.isArray(dataset.headers) ? dataset.headers : [];
-    state.rows = Array.isArray(dataset.rows) ? dataset.rows : [];
-    state.updatedAt = dataset.updatedAt || "";
+    state.sheetTitle = normalized.sheetTitle || "TRACUUNHANH";
+    state.tabName = normalized.tabName || "";
+    state.headers = Array.isArray(normalized.headers) ? normalized.headers : [];
+    state.rows = Array.isArray(normalized.rows) ? normalized.rows : [];
+    state.updatedAt = normalized.updatedAt || "";
 
     dom.connectionBtn.classList.toggle("is-live", mode === "live");
     dom.connectionLabel.textContent =
       mode === "live"
-        ? "Đã kết nối: " + state.sheetTitle
+        ? (state.tabName ? state.tabName : state.sheetTitle)
         : "Dữ liệu mẫu";
 
     populateColumnOptions();
-    buildQuickChips();
+    buildFleetChips();
+    buildGroupChips();
     renderNotice();
     applyFilterAndRender();
   }
@@ -1980,75 +2344,118 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     }
   }
 
-  /**
-   * Tự động tạo tối đa 6 chip gợi ý lọc nhanh từ cột có giá trị lặp lại nhiều (vd: Phân loại / Trạng thái).
-   */
-  function buildQuickChips() {
-    dom.quickChipsRow.innerHTML = "";
-    if (state.rows.length === 0 || state.headers.length === 0) return;
-
-    var bestCol = null;
-    var bestUnique = [];
-
+  function detectCategoryColumn() {
+    var preferred = ["TYPE AC", "TYPE A/C", "PHÂN LOẠI", "LOẠI", "NHÓM"];
+    for (var p = 0; p < preferred.length; p++) {
+      if (state.headers.indexOf(preferred[p]) !== -1) return preferred[p];
+    }
     for (var c = 0; c < state.headers.length; c++) {
       var colName = state.headers[c];
-      var counts = {};
-      var order = [];
+      var unique = {};
+      var count = 0;
       for (var r = 0; r < state.rows.length; r++) {
         var val = String(state.rows[r][colName] || "").trim();
-        if (!val || val.length > 32) continue;
-        if (!counts[val]) {
-          counts[val] = 0;
-          order.push(val);
+        if (!val || val.length > 24) continue;
+        if (!unique[val]) {
+          unique[val] = true;
+          count += 1;
         }
-        counts[val] += 1;
       }
-      if (order.length >= 2 && order.length <= 8) {
-        bestCol = colName;
-        bestUnique = order.slice(0, 6);
-        break;
-      }
+      if (count >= 2 && count <= 8) return colName;
     }
+    return null;
+  }
 
-    if (!bestCol || bestUnique.length === 0) return;
+  function buildFleetChips() {
+    dom.fleetChipsRow.innerHTML = "";
+    if (state.rows.length === 0) return;
+
+    var catCol = detectCategoryColumn();
+    if (!catCol) return;
+
+    var seen = {};
+    var values = [];
+    state.rows.forEach(function (row) {
+      var v = String(row[catCol] || "").trim();
+      if (v && !seen[v]) {
+        seen[v] = true;
+        values.push(v);
+      }
+    });
+
+    if (values.length < 2 || values.length > 10) return;
 
     var label = document.createElement("span");
     label.className = "chips-label";
-    label.textContent = bestCol + ":";
-    dom.quickChipsRow.appendChild(label);
+    label.textContent = catCol + ":";
+    dom.fleetChipsRow.appendChild(label);
 
-    var allChip = createChipButton("Tất cả", "", state.query === "");
-    allChip.addEventListener("click", function () {
-      clearSearch();
+    var allBtn = createChipBtn("Tất cả", state.fleetFilter === "all", false);
+    allBtn.addEventListener("click", function () {
+      state.fleetFilter = "all";
+      state.page = 1;
+      buildFleetChips();
+      applyFilterAndRender();
     });
-    dom.quickChipsRow.appendChild(allChip);
+    dom.fleetChipsRow.appendChild(allBtn);
 
-    bestUnique.forEach(function (val) {
-      var isActive = Engine.normalizeVietnamese(state.query) === Engine.normalizeVietnamese(val);
-      var chip = createChipButton(val, val, isActive);
-      chip.addEventListener("click", function () {
-        if (Engine.normalizeVietnamese(state.query) === Engine.normalizeVietnamese(val)) {
-          clearSearch();
-        } else {
-          dom.searchInput.value = val;
-          dom.clearSearchBtn.hidden = false;
-          state.query = val;
-          state.column = "all";
-          dom.columnSelect.value = "all";
-          state.page = 1;
-          applyFilterAndRender();
-        }
+    values.forEach(function (val) {
+      var btn = createChipBtn(val, state.fleetFilter === val, false);
+      btn.addEventListener("click", function () {
+        state.fleetFilter = state.fleetFilter === val ? "all" : val;
+        state.page = 1;
+        buildFleetChips();
+        applyFilterAndRender();
       });
-      dom.quickChipsRow.appendChild(chip);
+      dom.fleetChipsRow.appendChild(btn);
     });
   }
 
-  function createChipButton(label, _val, isActive) {
+  function buildGroupChips() {
+    dom.groupChipsRow.innerHTML = "";
+    // Chỉ hiển thị nhóm thông số khi sheet có các cột cấu hình tàu bay hoặc nhiều hơn 7 cột
+    if (state.headers.length <= 7) return;
+
+    var hasAircraftCols = state.headers.indexOf("FAK") !== -1 || state.headers.indexOf("SEAT COVER") !== -1;
+    if (!hasAircraftCols) return;
+
+    var label = document.createElement("span");
+    label.className = "chips-label";
+    label.textContent = "Nhóm hiển thị:";
+    dom.groupChipsRow.appendChild(label);
+
+    FIELD_GROUPS.forEach(function (grp) {
+      var btn = createChipBtn(grp.label, state.fieldGroup === grp.id, true);
+      btn.addEventListener("click", function () {
+        state.fieldGroup = grp.id;
+        buildGroupChips();
+        renderQuickAnswer();
+        renderResults();
+      });
+      dom.groupChipsRow.appendChild(btn);
+    });
+  }
+
+  function createChipBtn(text, isActive, isGroup) {
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "chip" + (isActive ? " is-active" : "");
-    btn.textContent = label;
+    btn.className = "chip" + (isGroup ? " is-group" : "") + (isActive ? " is-active" : "");
+    btn.textContent = text;
     return btn;
+  }
+
+  function getVisibleHeaders() {
+    if (state.fieldGroup !== "all") {
+      for (var i = 0; i < FIELD_GROUPS.length; i++) {
+        if (FIELD_GROUPS[i].id === state.fieldGroup && FIELD_GROUPS[i].cols) {
+          var matched = FIELD_GROUPS[i].cols.filter(function (c) {
+            return state.headers.indexOf(c) !== -1;
+          });
+          if (matched.length > 0) return matched;
+        }
+      }
+    }
+    return state.headers;
   }
 
   function clearSearch() {
@@ -2060,14 +2467,157 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   function applyFilterAndRender() {
-    state.filteredRows = Engine.filterRows(
-      state.rows,
-      state.headers,
-      state.query,
-      state.column
-    );
-    buildQuickChips();
+    var baseRows = state.rows;
+    if (state.fleetFilter !== "all") {
+      var catCol = detectCategoryColumn();
+      if (catCol) {
+        baseRows = baseRows.filter(function (r) {
+          return String(r[catCol] || "").trim() === state.fleetFilter;
+        });
+      }
+    }
+
+    state.filteredRows = Engine.filterRows(baseRows, state.headers, state.query, state.column);
+    renderQuickAnswer();
     renderResults();
+  }
+
+  /**
+   * Khối "Trả lời nhanh" — hiển thị ngay bản ghi khớp nhất trên cùng khi người dùng gõ từ khóa
+   * (hoặc khi lọc còn ít kết quả), gom nhóm thông số gọn gàng với nút sao chép từng giá trị.
+   */
+  function renderQuickAnswer() {
+    dom.quickAnswerSection.innerHTML = "";
+    var hasQuery = Engine.tokenizeQuery(state.query).length > 0;
+    if (!hasQuery || state.filteredRows.length === 0 || state.loading) {
+      dom.quickAnswerSection.hidden = true;
+      return;
+    }
+
+    // Ưu tiên bản ghi khớp chính xác ở cột đầu tiên (ví dụ mã A/C: A897, B218)
+    var normQ = Engine.normalizeVietnamese(state.query);
+    var primaryKey = state.headers[0];
+    var bestRow = state.filteredRows[0];
+    for (var i = 0; i < state.filteredRows.length; i++) {
+      if (Engine.normalizeVietnamese(state.filteredRows[i][primaryKey]) === normQ) {
+        bestRow = state.filteredRows[i];
+        break;
+      }
+    }
+
+    dom.quickAnswerSection.hidden = false;
+
+    var card = document.createElement("article");
+    card.className = "quick-answer-card";
+
+    var header = document.createElement("div");
+    header.className = "qa-header";
+
+    var left = document.createElement("div");
+    var eyebrow = document.createElement("div");
+    eyebrow.className = "qa-eyebrow";
+    eyebrow.textContent =
+      "Trả lời nhanh" +
+      (state.filteredRows.length > 1 ? " • Khớp nhất trong " + state.filteredRows.length + " kết quả" : "");
+    left.appendChild(eyebrow);
+
+    var idWrap = document.createElement("div");
+    idWrap.className = "qa-identity";
+
+    var title = document.createElement("h2");
+    title.className = "qa-title";
+    appendHighlightedText(title, bestRow[primaryKey] || "Kết quả khớp nhất", state.query);
+    idWrap.appendChild(title);
+
+    var badges = document.createElement("div");
+    badges.className = "qa-badges";
+    ["TYPE A/C", "MSN", "SỐ GHẾ"].forEach(function (col) {
+      if (state.headers.indexOf(col) !== -1 && bestRow[col]) {
+        var pill = document.createElement("span");
+        pill.className = "qa-pill";
+        pill.textContent = (col === "MSN" ? "MSN " : "") + bestRow[col];
+        badges.appendChild(pill);
+      }
+    });
+    idWrap.appendChild(badges);
+    left.appendChild(idWrap);
+    header.appendChild(left);
+
+    var actions = document.createElement("div");
+    actions.className = "qa-actions";
+
+    var copySummaryBtn = document.createElement("button");
+    copySummaryBtn.type = "button";
+    copySummaryBtn.className = "btn btn-secondary";
+    copySummaryBtn.textContent = "Sao chép tóm tắt";
+    copySummaryBtn.addEventListener("click", function () {
+      var visible = getVisibleHeaders();
+      var summary = visible
+        .filter(function (h) { return bestRow[h]; })
+        .map(function (h) { return h + ": " + bestRow[h]; })
+        .join("\n");
+      copyToClipboard(summary, bestRow[primaryKey] || "tóm tắt");
+    });
+
+    var detailBtn = document.createElement("button");
+    detailBtn.type = "button";
+    detailBtn.className = "btn btn-primary";
+    detailBtn.textContent = "Xem đầy đủ";
+    detailBtn.addEventListener("click", function () {
+      openDetailModal(bestRow);
+    });
+
+    actions.appendChild(copySummaryBtn);
+    actions.appendChild(detailBtn);
+    header.appendChild(actions);
+    card.appendChild(header);
+
+    var grid = document.createElement("div");
+    grid.className = "qa-grid";
+
+    var visibleCols = getVisibleHeaders().filter(function (h) {
+      return h !== primaryKey;
+    });
+
+    visibleCols.forEach(function (col) {
+      var val = String(bestRow[col] || "").trim();
+      if (!val && state.fieldGroup === "all") return; // Rút gọn ô trống khi xem tất cả để đọc siêu nhanh
+
+      var tile = document.createElement("div");
+      tile.className = "qa-tile";
+
+      var main = document.createElement("div");
+      main.className = "qa-tile-main";
+
+      var lbl = document.createElement("div");
+      lbl.className = "qa-tile-label";
+      lbl.textContent = col;
+
+      var valEl = document.createElement("div");
+      valEl.className = "qa-tile-value";
+      appendHighlightedText(valEl, val || "—", state.query);
+
+      main.appendChild(lbl);
+      main.appendChild(valEl);
+      tile.appendChild(main);
+
+      if (val && val !== "N/A") {
+        var cp = document.createElement("button");
+        cp.type = "button";
+        cp.className = "qa-copy-btn";
+        cp.textContent = "Chép";
+        cp.setAttribute("aria-label", "Sao chép " + col);
+        cp.addEventListener("click", function () {
+          copyToClipboard(val, col);
+        });
+        tile.appendChild(cp);
+      }
+
+      grid.appendChild(tile);
+    });
+
+    card.appendChild(grid);
+    dom.quickAnswerSection.appendChild(card);
   }
 
   function renderNotice() {
@@ -2083,9 +2633,8 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     if (state.mode === "demo") {
       dom.noticeBanner.hidden = false;
       dom.noticeBanner.classList.remove("is-error");
-      dom.noticeText.textContent =
-        "Đang hiển thị dữ liệu mẫu để bạn xem trước giao diện. Bấm Kết nối để gắn Google Sheet thật của bạn.";
-      dom.noticeActionBtn.textContent = "Gắn Google Sheet";
+      dom.noticeText.textContent = "Đang hiển thị dữ liệu mẫu cục bộ. Khi chạy trên Vercel có APPS_SCRIPT_URL sẽ tự lấy dữ liệu thật.";
+      dom.noticeActionBtn.textContent = "Cấu hình URL";
       dom.noticeActionBtn.onclick = openSettingsModal;
       return;
     }
@@ -2099,6 +2648,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     dom.refreshBtn.disabled = isLoading;
 
     if (isLoading) {
+      dom.quickAnswerSection.hidden = true;
       dom.paginationNav.hidden = true;
       var skel = document.createElement("div");
       skel.className = "skeleton-grid";
@@ -2118,15 +2668,13 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     var paged = Engine.paginateRows(state.filteredRows, state.page, state.pageSize);
     state.page = paged.page;
 
-    dom.resultsCount.textContent =
-      paged.total + " / " + state.rows.length + " kết quả";
+    dom.resultsCount.textContent = paged.total + " / " + state.rows.length + " bản ghi";
 
     if (state.updatedAt) {
       try {
         var dt = new Date(state.updatedAt);
         dom.datasetUpdatedAt.textContent =
-          "• Cập nhật " +
-          dt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+          "• Cập nhật " + dt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
       } catch (_e) {
         dom.datasetUpdatedAt.textContent = "";
       }
@@ -2160,6 +2708,17 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
   }
 
   function renderTableView(items) {
+    var visibleCols = getVisibleHeaders();
+    // Nếu đang ở chế độ "Tất cả" và sheet có > 10 cột, ưu tiên hiển thị 9 cột chính để bảng desktop không tràn quá dài
+    if (state.fieldGroup === "all" && visibleCols.length > 10) {
+      var compact = [
+        "A/C", "TYPE A/C", "MSN", "IFE", "FAK", "MEDICAL KIT", "EEL", "SEAT COVER", "SỐ GHẾ"
+      ].filter(function (c) {
+        return visibleCols.indexOf(c) !== -1;
+      });
+      if (compact.length >= 4) visibleCols = compact;
+    }
+
     var wrap = document.createElement("div");
     wrap.className = "table-wrap";
 
@@ -2168,7 +2727,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
-    state.headers.forEach(function (h) {
+    visibleCols.forEach(function (h) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
@@ -2182,7 +2741,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       var tr = document.createElement("tr");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
-      tr.setAttribute("aria-label", "Xem chi tiết dòng " + (row._row || ""));
+      tr.setAttribute("aria-label", "Xem chi tiết " + (row[visibleCols[0]] || "dòng " + row._row));
       tr.addEventListener("click", function () {
         openDetailModal(row);
       });
@@ -2193,9 +2752,9 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
         }
       });
 
-      state.headers.forEach(function (h, idx) {
+      visibleCols.forEach(function (h, idx) {
         var td = document.createElement("td");
-        if (idx === 0 || idx === 1) td.className = "cell-primary";
+        if (idx === 0) td.className = "cell-primary";
         appendHighlightedText(td, row[h] || "—", state.query);
         tr.appendChild(td);
       });
@@ -2203,21 +2762,20 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     });
 
     table.appendChild(tbody);
-    wrap.appendChild(wrapTableAccessibility(table));
+    wrap.appendChild(table);
     dom.resultsContainer.appendChild(wrap);
-  }
-
-  function wrapTableAccessibility(table) {
-    return table;
   }
 
   function renderCardsView(items) {
     var grid = document.createElement("div");
     grid.className = "cards-grid" + (window.innerWidth >= 1024 ? " is-desktop-grid" : "");
 
-    var primaryCol = state.headers[1] || state.headers[0];
-    var badgeCol = state.headers[0] !== primaryCol ? state.headers[0] : null;
-    var detailCols = state.headers.filter(function (h) {
+    var visibleCols = getVisibleHeaders();
+    var primaryCol = visibleCols[0];
+    var badgeCol = visibleCols.indexOf("TYPE A/C") !== -1
+      ? "TYPE A/C"
+      : (visibleCols.indexOf("TYPE AC") !== -1 ? "TYPE AC" : visibleCols[1]);
+    var detailCols = visibleCols.filter(function (h) {
       return h !== primaryCol && h !== badgeCol;
     });
 
@@ -2234,7 +2792,7 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
       var title = document.createElement("h3");
       title.className = "card-title";
-      appendHighlightedText(title, row[primaryCol] || "Không tiêu đề", state.query);
+      appendHighlightedText(title, row[primaryCol] || "Không mã", state.query);
       header.appendChild(title);
 
       if (badgeCol && row[badgeCol]) {
@@ -2249,14 +2807,16 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
       if (detailCols.length > 0) {
         var dl = document.createElement("dl");
         dl.className = "card-fields";
-        detailCols.slice(0, 4).forEach(function (col) {
+        detailCols.slice(0, 6).forEach(function (col) {
+          var val = String(row[col] || "").trim();
+          if (!val && state.fieldGroup === "all") return;
           var field = document.createElement("div");
           field.className = "card-field";
 
           var dt = document.createElement("dt");
           dt.textContent = col;
           var dd = document.createElement("dd");
-          appendHighlightedText(dd, row[col] || "—", state.query);
+          appendHighlightedText(dd, val || "—", state.query);
 
           field.appendChild(dt);
           field.appendChild(dd);
@@ -2267,9 +2827,12 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
       var footer = document.createElement("div");
       footer.className = "card-footer";
-      footer.innerHTML =
-        '<span>Dòng #' + (row._row || "-") + '</span>' +
-        '<span>Xem chi tiết &rarr;</span>';
+      var footLeft = document.createElement("span");
+      footLeft.textContent = row["SỐ GHẾ"] ? "Ghế: " + row["SỐ GHẾ"] : "Dòng #" + (row._row || "-");
+      var footRight = document.createElement("span");
+      footRight.textContent = "Xem đủ " + state.headers.length + " cột →";
+      footer.appendChild(footLeft);
+      footer.appendChild(footRight);
       card.appendChild(footer);
 
       grid.appendChild(card);
@@ -2292,25 +2855,25 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
     title.className = "state-title";
     title.textContent = state.query
       ? 'Không tìm thấy kết quả cho "' + state.query + '"'
-      : "Chưa có dữ liệu hiển thị";
+      : "Chưa có dữ liệu phù hợp";
 
     var desc = document.createElement("p");
     desc.className = "state-desc";
-    desc.textContent = state.query
-      ? "Thử gõ từ khóa ngắn gọn hơn, bỏ dấu hoặc chọn tìm ở Tất cả các cột."
-      : "Google Sheet hiện chưa có dòng dữ liệu nào.";
+    desc.textContent = "Thử bỏ dấu, chọn 'Tất cả' dòng máy bay hoặc chuyển 'Tìm theo cột' sang Tất cả các cột.";
 
     box.appendChild(title);
     box.appendChild(desc);
 
-    if (state.query || state.column !== "all") {
+    if (state.query || state.column !== "all" || state.fleetFilter !== "all") {
       var resetBtn = document.createElement("button");
       resetBtn.type = "button";
       resetBtn.className = "btn btn-primary";
-      resetBtn.textContent = "Xóa bộ lọc tìm kiếm";
+      resetBtn.textContent = "Đặt lại bộ lọc";
       resetBtn.addEventListener("click", function () {
         state.column = "all";
+        state.fleetFilter = "all";
         dom.columnSelect.value = "all";
+        buildFleetChips();
         clearSearch();
         dom.searchInput.focus();
       });
@@ -2336,9 +2899,10 @@ window.SHEET_SEARCH_SAMPLE_DATA = {
 
   function openDetailModal(row) {
     lastFocusedEl = document.activeElement;
-    var titleCol = state.headers[1] || state.headers[0];
+    var titleCol = state.headers[0];
+    var subCol = state.headers.indexOf("TYPE A/C") !== -1 ? "TYPE A/C" : state.headers[1];
     dom.detailModalTitle.textContent =
-      (titleCol && row[titleCol]) || "Chi tiết bản ghi #" + (row._row || "");
+      (row[titleCol] || "Chi tiết") + (subCol && row[subCol] ? " — " + row[subCol] : "");
 
     dom.detailModalBody.innerHTML = "";
     var dl = document.createElement("dl");
