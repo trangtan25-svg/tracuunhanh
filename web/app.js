@@ -573,11 +573,14 @@
       })
       .then(function (result) {
         if (result.__fallbackDemo) {
+          state.apiMissing404 = true;
           applyDataset(SampleData, "demo");
           return;
         }
+        state.apiMissing404 = false;
         var data = result.data;
         if (data && data.unconfigured) {
+          state.apiMissing404 = true;
           applyDataset(SampleData, "demo");
           return;
         }
@@ -1663,7 +1666,7 @@
     if (state.confLoading) return Promise.resolve();
     state.confError = "";
 
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
+    if (!state.gasUrl && (window.location.protocol === "file:" || state.apiMissing404)) {
       if (ConfSampleData) {
         applyConfDataset(ConfSampleData);
       }
@@ -2485,7 +2488,7 @@
     if (state.pnLoading) return Promise.resolve();
     state.pnError = "";
 
-    if (state.mode === "demo" && !state.gasUrl && window.location.protocol === "file:") {
+    if (!state.gasUrl && (window.location.protocol === "file:" || state.apiMissing404)) {
       if (PnSampleData) {
         applyPnDataset(PnSampleData);
       }
