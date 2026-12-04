@@ -151,7 +151,7 @@ test("api/sheet forwards query params cleanly and sets CDN cache header", async 
     assert.match(capturedUrl, /q=A1/);
     assert.match(capturedUrl, /gid=1276301646/);
     assert.match(capturedUrl, /tab=DATA\+TASK\+SEARCH/);
-    assert.match(res.result.headers["cache-control"], /s-maxage=30/);
+    assert.match(res.result.headers["cache-control"], /s-maxage=120/);
   } finally {
     globalThis.fetch = prevFetch;
     if (prevUrl !== undefined) {

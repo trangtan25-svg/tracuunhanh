@@ -13,5 +13,5 @@ window.SHEET_SEARCH_CONFIG = {
   APP_TITLE: "DATA TASK SEARCH",
   APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
-  CLIENT_CACHE_TTL_SECONDS: 30
+  CLIENT_CACHE_TTL_SECONDS: 120
 };

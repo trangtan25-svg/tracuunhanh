@@ -1321,9 +1321,71 @@ mark.search-mark {
 }
 
 .form-label-sm {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+/* Nổi bật từng mục thông tin trong Phần 2 (Tạo Task) để tránh bỏ sót */
+.ct-section-card {
+  padding: 14px;
+  border: 1px solid #d1fae5;
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background-color: #fcfffd;
+}
+
+.ct-heading-label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+  letter-spacing: -0.01em;
+}
+
+.ct-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-muted-foreground);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ct-label-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ct-label-badge.is-required {
+  background-color: var(--color-destructive-bg);
+  color: var(--color-destructive);
+  border: 1px solid #fecaca;
+}
+
+.ct-label-badge.is-recommended {
+  background-color: var(--color-accent-bg);
+  color: var(--color-accent-text);
+  border: 1px solid #fde68a;
+}
+
+.ct-sub-label {
+  border-left: 3px solid var(--color-secondary);
+  padding-left: 8px;
+  color: var(--color-foreground);
 }
 
 .form-textarea {
@@ -1919,7 +1981,8 @@ mark.search-mark {
             aria-controls="panelPart3">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path
+                d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
               <path d="m3.3 7 8.7 5 8.7-5" />
               <path d="M12 22V12" />
             </svg>
@@ -1929,7 +1992,8 @@ mark.search-mark {
             aria-controls="panelPart4">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+              <path
+                d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
             </svg>
             <span>Phần 4: DATA CONF</span>
           </button>
@@ -2025,18 +2089,26 @@ mark.search-mark {
 
           <form id="createTaskForm" class="task-form-body">
             <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label" for="ctAcInput">Mã tàu bay (AC) <span class="req-mark">*</span></label>
+              <div class="form-group ct-section-card">
+                <label class="form-label ct-heading-label" for="ctAcInput">
+                  <span class="ct-step-badge" aria-hidden="true">1</span>
+                  <span>Mã tàu bay (AC)</span>
+                  <span class="ct-label-badge is-required">Bắt buộc</span>
+                </label>
                 <div class="ac-combobox">
-                  <input type="text" id="ctAcInput" class="form-input"
-                    placeholder="Ví dụ: A874, B218, A323..." autocomplete="off"
-                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ctAcDropdown" required />
+                  <input type="text" id="ctAcInput" class="form-input" placeholder="Ví dụ: A874, B218, A323..."
+                    autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                    aria-controls="ctAcDropdown" required />
                   <div class="ac-dropdown" id="ctAcDropdown" role="listbox" aria-label="Danh sách tàu bay" hidden></div>
                 </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="ctWorkTypeInput">Loại công việc</label>
+              <div class="form-group ct-section-card">
+                <label class="form-label ct-heading-label" for="ctWorkTypeInput">
+                  <span class="ct-step-badge" aria-hidden="true">2</span>
+                  <span>Loại công việc</span>
+                  <span class="ct-label-badge is-recommended">Chú ý điền</span>
+                </label>
                 <input type="text" id="ctWorkTypeInput" class="form-input" placeholder="replaced, checked, repaired..."
                   autocomplete="off" />
                 <div class="chips-row" id="ctWorkTypeChips" aria-label="Chọn nhanh loại công việc">
@@ -2052,16 +2124,24 @@ mark.search-mark {
             <!-- Live Aircraft Context from DATA CONF -->
             <div class="ac-context-bar" id="ctAcContext" hidden></div>
 
-            <div class="form-group">
-              <label class="form-label" for="ctLocationInput">Vị trí</label>
+            <div class="form-group ct-section-card">
+              <label class="form-label ct-heading-label" for="ctLocationInput">
+                <span class="ct-step-badge" aria-hidden="true">3</span>
+                <span>Vị trí</span>
+                <span class="ct-label-badge is-recommended">Chú ý điền</span>
+              </label>
               <input type="text" id="ctLocationInput" class="form-input"
                 placeholder="Ví dụ: door 1L, seat 12A, cabin..." autocomplete="off" />
               <div class="chips-row" id="ctLocationChips" aria-label="Vị trí đã dùng trước đó" hidden></div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group ct-section-card">
               <div class="label-with-action">
-                <label class="form-label" for="ctWoInput">Nội dụng WO <span class="req-mark">*</span></label>
+                <label class="form-label ct-heading-label" for="ctWoInput">
+                  <span class="ct-step-badge" aria-hidden="true">4</span>
+                  <span>Nội dụng WO</span>
+                  <span class="ct-label-badge is-required">Bắt buộc</span>
+                </label>
                 <button type="button" class="copy-mini-btn" id="ctAutoWoBtn">Gợi ý Nội dụng WO</button>
               </div>
 
@@ -2069,7 +2149,7 @@ mark.search-mark {
               <div class="builder-box">
                 <div class="form-grid-2">
                   <div class="form-group">
-                    <label class="form-label-sm" for="ctWoItemInput">Hạng mục (tự điền)</label>
+                    <label class="form-label-sm ct-sub-label" for="ctWoItemInput">Hạng mục (tự điền)</label>
                     <input type="text" id="ctWoItemInput" class="form-input"
                       placeholder="vd: fak, medical kit, eel, seat..." autocomplete="off" />
                     <div class="chips-row" id="ctWoItemChips" aria-label="Chọn nhanh hạng mục">
@@ -2082,7 +2162,7 @@ mark.search-mark {
                   </div>
 
                   <div class="form-group">
-                    <label class="form-label-sm" for="ctWoCondInput">Tình trạng (tự điền)</label>
+                    <label class="form-label-sm ct-sub-label" for="ctWoCondInput">Tình trạng (tự điền)</label>
                     <input type="text" id="ctWoCondInput" class="form-input"
                       placeholder="vd: opened, missing, damaged, expired..." autocomplete="off" />
                     <div class="chips-row" id="ctWoCondChips" aria-label="Chọn nhanh tình trạng">
@@ -2100,8 +2180,12 @@ mark.search-mark {
                 placeholder="Check found + (tự điền) + vị trí + (tình trạng tự điền)" required></textarea>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="ctDocInput">Tài liệu (AMM / CMM / DMC / SD / SOP)</label>
+            <div class="form-group ct-section-card">
+              <label class="form-label ct-heading-label" for="ctDocInput">
+                <span class="ct-step-badge" aria-hidden="true">5</span>
+                <span>Tài liệu (AMM / CMM / DMC / SD / SOP)</span>
+                <span class="ct-label-badge is-recommended">Chú ý điền</span>
+              </label>
               <input type="text" id="ctDocInput" class="form-input"
                 placeholder="Nhập hoặc chọn gợi ý: AMM, CMM 25-..., DMC-..." autocomplete="off" />
               <div class="chips-row" id="ctDocTypeChips" aria-label="Chọn nhanh loại tài liệu">
@@ -2119,9 +2203,13 @@ mark.search-mark {
               </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group ct-section-card">
               <div class="label-with-action">
-                <label class="form-label" for="ctReplyInput">Nội dung trả lời</label>
+                <label class="form-label ct-heading-label" for="ctReplyInput">
+                  <span class="ct-step-badge" aria-hidden="true">6</span>
+                  <span>Nội dung trả lời</span>
+                  <span class="ct-label-badge is-recommended">Chú ý điền</span>
+                </label>
                 <div class="inline-actions">
                   <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
                   <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
@@ -2132,14 +2220,14 @@ mark.search-mark {
               <div class="builder-box">
                 <div class="form-grid-2">
                   <div class="form-group">
-                    <label class="form-label-sm" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công
+                    <label class="form-label-sm ct-sub-label" for="ctReplyDetailInput">Chi tiết bổ sung (tự điền sau Loại công
                       việc)</label>
                     <input type="text" id="ctReplyDetailInput" class="form-input"
                       placeholder="vd: fak, medical kit, seat cover..." autocomplete="off" />
                     <div class="chips-row" id="ctReplyDetailChips" aria-label="Chi tiết đã dùng trước đó" hidden></div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label-sm" for="ctRevInput">REV (tự điền)</label>
+                    <label class="form-label-sm ct-sub-label" for="ctRevInput">REV (tự điền)</label>
                     <input type="text" id="ctRevInput" class="form-input" placeholder="vd: 48, 00..."
                       autocomplete="off" />
                     <div class="chips-row" id="ctRevChips" aria-label="Số REV đã dùng trước đó" hidden></div>
@@ -2256,14 +2344,16 @@ mark.search-mark {
             <div class="pn-filters-grid">
               <div class="pn-filter-field" id="pnFleetFilterWrap" hidden>
                 <label for="pnFleetSelect" class="form-label-sm" id="pnFleetLabel">Lọc theo A/C type</label>
-                <select id="pnFleetSelect" class="form-input pn-filter-select" aria-label="Lọc theo dòng máy bay search pn">
+                <select id="pnFleetSelect" class="form-input pn-filter-select"
+                  aria-label="Lọc theo dòng máy bay search pn">
                   <option value="all">Tất cả dòng máy bay</option>
                 </select>
               </div>
 
               <div class="pn-filter-field" id="pnCategoryFilterWrap" hidden>
                 <label for="pnCategorySelect" class="form-label-sm" id="pnCategoryLabel">Lọc theo nhóm / loại</label>
-                <select id="pnCategorySelect" class="form-input pn-filter-select" aria-label="Lọc theo nhóm hoặc loại search pn">
+                <select id="pnCategorySelect" class="form-input pn-filter-select"
+                  aria-label="Lọc theo nhóm hoặc loại search pn">
                   <option value="all">Tất cả</option>
                 </select>
               </div>
@@ -2319,11 +2409,13 @@ mark.search-mark {
                     <path d="m21 21-4.3-4.3" />
                   </svg>
                 </span>
-                <label for="confSearchInput" class="sr-only">Nhập mã tàu bay, MSN, IFE, FAK, EEL hoặc cấu hình cần tra cứu</label>
+                <label for="confSearchInput" class="sr-only">Nhập mã tàu bay, MSN, IFE, FAK, EEL hoặc cấu hình cần tra
+                  cứu</label>
                 <input type="search" id="confSearchInput" class="search-input"
                   placeholder="Nhập mã AC (vd: A874), TYP AC, MSN, IFE, FAK, EEL, Seat..." autocomplete="off"
                   enterkeyhint="search" />
-                <button type="button" class="clear-search-btn" id="confClearSearchBtn" aria-label="Xóa từ khóa DATA CONF" hidden>
+                <button type="button" class="clear-search-btn" id="confClearSearchBtn"
+                  aria-label="Xóa từ khóa DATA CONF" hidden>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M18 6 6 18" />
@@ -2346,8 +2438,8 @@ mark.search-mark {
                 <label for="confAcInput" class="form-label-sm">Lọc theo A/C (tìm tàu bay)</label>
                 <div class="ac-combobox">
                   <input type="text" id="confAcInput" class="form-input pn-ac-input"
-                    placeholder="Chọn hoặc gõ mã A/C (vd: A874, A323, A897)..." autocomplete="off"
-                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="confAcDropdown" />
+                    placeholder="Chọn hoặc gõ mã A/C (vd: A874, A323, A897)..." autocomplete="off" role="combobox"
+                    aria-autocomplete="list" aria-expanded="false" aria-controls="confAcDropdown" />
                   <button type="button" class="clear-search-btn pn-ac-clear-btn" id="confClearAcBtn"
                     aria-label="Xóa lọc A/C" hidden>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2356,7 +2448,8 @@ mark.search-mark {
                       <path d="m6 6 12 12" />
                     </svg>
                   </button>
-                  <div class="ac-dropdown" id="confAcDropdown" role="listbox" aria-label="Danh sách tàu bay A/C" hidden></div>
+                  <div class="ac-dropdown" id="confAcDropdown" role="listbox" aria-label="Danh sách tàu bay A/C" hidden>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2468,7 +2561,7 @@ window.SHEET_SEARCH_CONFIG = {
   APP_TITLE: "DATA TASK SEARCH",
   APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
-  CLIENT_CACHE_TTL_SECONDS: 30
+  CLIENT_CACHE_TTL_SECONDS: 120
 };
 
   </script>
@@ -4027,7 +4120,7 @@ window.SHEET_PN_SAMPLE_DATA = {
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 120) * 1000;
           if (
             cachedObj &&
             cachedObj.url === state.gasUrl &&
@@ -4082,7 +4175,7 @@ window.SHEET_PN_SAMPLE_DATA = {
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 120) * 1000;
           if (
             cachedObj &&
             cachedObj.url === apiBase &&
@@ -4150,12 +4243,13 @@ window.SHEET_PN_SAMPLE_DATA = {
       })
       .catch(function (err) {
         var isRetryable =
-          tryCount < 2 &&
+          tryCount < 3 &&
           (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
         if (isRetryable) {
+          var retryDelay = tryCount === 1 ? 1500 : 2500;
           setTimeout(function () {
             tryVercelApi(apiBase, false, tryCount + 1);
-          }, 900);
+          }, retryDelay);
           return;
         }
         state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
@@ -4193,7 +4287,7 @@ window.SHEET_PN_SAMPLE_DATA = {
   }
 
   function fetchJsonWithRetry(url, options, timeoutMs, maxAttempts) {
-    var limit = Math.max(1, Number(maxAttempts) || 2);
+    var limit = Math.max(1, Number(maxAttempts) || 3);
     function runAttempt(attempt) {
       return fetchWithTimeout(url, options, timeoutMs).then(function (res) {
         return res.text().then(function (txt) {
@@ -4217,8 +4311,9 @@ window.SHEET_PN_SAMPLE_DATA = {
           attempt < limit &&
           (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
         if (isRetryable) {
+          var retryDelay = attempt === 1 ? 1500 : 2500;
           return new Promise(function (resolve) {
-            setTimeout(resolve, 900);
+            setTimeout(resolve, retryDelay);
           }).then(function () {
             return runAttempt(attempt + 1);
           });
@@ -4230,7 +4325,7 @@ window.SHEET_PN_SAMPLE_DATA = {
   }
 
   function fetchDataset(url) {
-    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2)
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 3)
       .catch(function () {
         return fetchJsonp(url);
       });
@@ -5187,7 +5282,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     if (forceRefresh) url += "&refresh=1";
     url += "&_t=" + Date.now();
 
-    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2);
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 3);
   }
 
   var CACHE_KEY_CONF = "sheetsearch_conf_cache_v2";

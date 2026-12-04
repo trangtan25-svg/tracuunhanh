@@ -18,8 +18,10 @@ const CONFIG = {
   // Tab được phép ghi mới khi tạo Task (bảo vệ các tab dữ liệu gốc không bị ghi nhầm).
   WRITABLE_TASK_GID: "1750926827",
   WRITABLE_TASK_TAB: "creat task",
-  // Thời gian lưu cache (giây) để phục vụ 8-10 người dùng đồng thời.
-  CACHE_TTL_SECONDS: 60,
+  // Thời gian lưu cache (giây) cho các tab đọc (5 phút để tránh hết cache gây cold-start).
+  CACHE_TTL_SECONDS: 300,
+  // Thời gian lưu cache riêng cho tab creat task (ngắn hơn để cập nhật nhanh).
+  CREAT_TASK_CACHE_TTL_SECONDS: 45,
   // Thời gian tối thiểu giữa 2 lần bấm "Làm mới dữ liệu" (?refresh=1).
   REFRESH_COOLDOWN_SECONDS: 10,
   // Kích thước mỗi mảnh cache (ký tự), an toàn dưới mức 100KB/key của CacheService.
@@ -283,9 +285,7 @@ function listSpreadsheetTabs_(ss) {
   return ss.getSheets().map(function (s) {
     return {
       name: s.getName(),
-      gid: String(s.getSheetId()),
-      lastRow: s.getLastRow(),
-      lastCol: s.getLastColumn()
+      gid: String(s.getSheetId())
     };
   });
 }
@@ -346,7 +346,7 @@ function getDatasetWithCache_(requestedTab, requestedGid, forceRefresh) {
   }
 
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(15000);
 
   try {
     if (!forceRefresh) {
@@ -367,7 +367,11 @@ function getDatasetWithCache_(requestedTab, requestedGid, forceRefresh) {
     }
 
     const freshDataset = readSpreadsheetFresh_(ss, sheet);
-    writeChunkedCache_(cache, prefix, freshDataset);
+    const isWritableTab =
+      sheetId === CONFIG.WRITABLE_TASK_GID ||
+      normalizeTabName_(sheet.getName()) === normalizeTabName_(CONFIG.WRITABLE_TASK_TAB);
+    const ttl = isWritableTab ? (CONFIG.CREAT_TASK_CACHE_TTL_SECONDS || 45) : CONFIG.CACHE_TTL_SECONDS;
+    writeChunkedCache_(cache, prefix, freshDataset, ttl);
     cache.put(prefix + "_last_refresh", String(Date.now()), CONFIG.REFRESH_COOLDOWN_SECONDS);
     freshDataset.cached = false;
     return freshDataset;
@@ -410,7 +414,11 @@ function detectHeaderRowIndex_(values) {
 
 function readSpreadsheetFresh_(ss, sheet) {
   const availableTabs = listSpreadsheetTabs_(ss);
-  const values = sheet.getDataRange().getDisplayValues();
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  const values = (lastRow > 0 && lastCol > 0)
+    ? sheet.getRange(1, 1, lastRow, lastCol).getDisplayValues()
+    : [];
   if (!values || values.length === 0) {
     return {
       sheetTitle: ss.getName(),
@@ -500,7 +508,7 @@ function readChunkedCache_(cache, prefix) {
   }
 }
 
-function writeChunkedCache_(cache, prefix, dataset) {
+function writeChunkedCache_(cache, prefix, dataset, ttlSeconds) {
   try {
     const json = JSON.stringify(dataset);
     const chunkSize = CONFIG.CACHE_CHUNK_SIZE;
@@ -512,7 +520,7 @@ function writeChunkedCache_(cache, prefix, dataset) {
       payload[prefix + "_c_" + i] = json.slice(i * chunkSize, (i + 1) * chunkSize);
     }
     payload[prefix + "_meta"] = JSON.stringify({ chunkCount: chunkCount });
-    cache.putAll(payload, CONFIG.CACHE_TTL_SECONDS);
+    cache.putAll(payload, ttlSeconds || CONFIG.CACHE_TTL_SECONDS);
   } catch (_err) {
     // Bỏ qua cache nếu vượt ngưỡng giới hạn
   }

@@ -472,7 +472,7 @@
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 120) * 1000;
           if (
             cachedObj &&
             cachedObj.url === state.gasUrl &&
@@ -527,7 +527,7 @@
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
           var cachedObj = JSON.parse(cachedRaw);
-          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 30) * 1000;
+          var ttlMs = (Config.CLIENT_CACHE_TTL_SECONDS || 120) * 1000;
           if (
             cachedObj &&
             cachedObj.url === apiBase &&
@@ -595,12 +595,13 @@
       })
       .catch(function (err) {
         var isRetryable =
-          tryCount < 2 &&
+          tryCount < 3 &&
           (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
         if (isRetryable) {
+          var retryDelay = tryCount === 1 ? 1500 : 2500;
           setTimeout(function () {
             tryVercelApi(apiBase, false, tryCount + 1);
-          }, 900);
+          }, retryDelay);
           return;
         }
         state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
@@ -638,7 +639,7 @@
   }
 
   function fetchJsonWithRetry(url, options, timeoutMs, maxAttempts) {
-    var limit = Math.max(1, Number(maxAttempts) || 2);
+    var limit = Math.max(1, Number(maxAttempts) || 3);
     function runAttempt(attempt) {
       return fetchWithTimeout(url, options, timeoutMs).then(function (res) {
         return res.text().then(function (txt) {
@@ -662,8 +663,9 @@
           attempt < limit &&
           (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
         if (isRetryable) {
+          var retryDelay = attempt === 1 ? 1500 : 2500;
           return new Promise(function (resolve) {
-            setTimeout(resolve, 900);
+            setTimeout(resolve, retryDelay);
           }).then(function () {
             return runAttempt(attempt + 1);
           });
@@ -675,7 +677,7 @@
   }
 
   function fetchDataset(url) {
-    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2)
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 3)
       .catch(function () {
         return fetchJsonp(url);
       });
@@ -1632,7 +1634,7 @@
     if (forceRefresh) url += "&refresh=1";
     url += "&_t=" + Date.now();
 
-    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 2);
+    return fetchJsonWithRetry(url, { method: "GET", redirect: "follow" }, 28000, 3);
   }
 
   var CACHE_KEY_CONF = "sheetsearch_conf_cache_v2";

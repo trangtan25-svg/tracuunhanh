@@ -181,7 +181,7 @@ async function handler(req, res) {
     const disableCdnCache = isRefresh || isWritableTaskQuery(req.query);
     res.setHeader(
       "Cache-Control",
-      disableCdnCache ? "no-store" : "public, s-maxage=30, stale-while-revalidate=60"
+      disableCdnCache ? "no-store" : "public, s-maxage=120, stale-while-revalidate=600"
     );
     return res.status(200).json(payload);
   } catch (fetchErr) {
