@@ -4,6 +4,7 @@
 window.SHEET_SEARCH_CONFIG = {
   APPS_SCRIPT_URL: "",
   VERCEL_API_ENDPOINT: "/api/sheet",
+  VERCEL_CHAT_ENDPOINT: "/api/chat",
   // GID của các tab trong file TRACUUNHANH
   DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
   DATA_CONF_GID: "2097957767",    // DATA CONF (tra dòng tàu bay cho AC)

@@ -1918,7 +1918,299 @@ mark.search-mark {
   display: none;
 }
 
-  </style>
+/* AI Chatbox Floating Widget */
+.ai-chat-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-primary-hover);
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(4, 120, 87, 0.28);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.ai-chat-fab:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.ai-chat-fab:active {
+  transform: scale(0.97);
+}
+
+.ai-chat-panel {
+  position: fixed;
+  right: 16px;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  width: min(410px, calc(100vw - 24px));
+  height: min(560px, 76dvh);
+  z-index: 65;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ai-chat-panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .ai-chat-panel {
+    right: 8px;
+    left: 8px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: min(74dvh, 540px);
+  }
+}
+
+.ai-chat-head {
+  padding: 12px 14px;
+  background-color: #f0fdf4;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-chat-head-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-chat-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--color-foreground);
+}
+
+.ai-chat-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.ai-chat-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-chat-icon-btn {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-muted-foreground);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  min-height: 32px;
+}
+
+.ai-chat-icon-btn:hover {
+  color: var(--color-foreground);
+  border-color: var(--color-primary);
+}
+
+.ai-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background-color: var(--color-surface-subtle);
+}
+
+.ai-chat-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-chat-welcome-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.ai-chat-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-starter-btn {
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.ai-starter-btn:hover {
+  border-color: var(--color-primary);
+  background-color: #f0fdf4;
+}
+
+.ai-chat-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-muted-foreground);
+  line-height: 1.4;
+}
+
+.ai-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 92%;
+}
+
+.ai-msg.is-user {
+  align-self: flex-end;
+}
+
+.ai-msg.is-assistant {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 96%;
+}
+
+.ai-msg-bubble {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-msg.is-user .ai-msg-bubble {
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.ai-msg.is-assistant .ai-msg-bubble {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 4px;
+}
+
+.ai-msg.is-error .ai-msg-bubble {
+  background-color: var(--color-destructive-bg);
+  color: var(--color-destructive);
+  border-color: #fecaca;
+}
+
+.ai-ref-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: #f0fdf4;
+  color: var(--color-foreground);
+  font-size: 0.78125rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.ai-ref-chip:hover {
+  border-color: var(--color-primary-strong);
+}
+
+.ai-draft-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-primary);
+  background-color: #f0fdf4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.ai-draft-line {
+  line-height: 1.4;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.ai-draft-apply-btn {
+  margin-top: 4px;
+  min-height: 38px;
+  font-size: 0.875rem;
+}
+
+.ai-chat-form {
+  padding: 10px 12px;
+  background-color: var(--color-surface);
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ai-chat-input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 110px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  resize: none;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+}
+
+.ai-chat-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background-color: var(--color-surface);
+}
+
+.ai-chat-send-btn {
+  min-height: 42px;
+  padding: 0 14px;
+}
+
+</style>
 </head>
 
 <body>
@@ -2545,6 +2837,72 @@ mark.search-mark {
     </div>
   </div>
 
+  <!-- AI Chatbox Floating Button & Panel (Gemini Free Tier) -->
+  <button type="button" class="ai-chat-fab" id="aiChatFab" aria-label="Mở trợ lý AI" aria-expanded="false"
+    aria-controls="aiChatPanel">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <path d="M8 9h8" />
+      <path d="M8 13h5" />
+    </svg>
+    <span>Hỏi AI</span>
+  </button>
+
+  <aside class="ai-chat-panel" id="aiChatPanel" role="dialog" aria-label="Trợ lý AI Gemini" hidden>
+    <div class="ai-chat-head">
+      <div class="ai-chat-head-info">
+        <span class="ai-chat-title">Trợ lý AI</span>
+        <span class="ai-chat-badge">Gemini Free</span>
+      </div>
+      <div class="ai-chat-head-actions">
+        <button type="button" class="ai-chat-icon-btn" id="aiChatClearBtn" title="Xóa đoạn chat"
+          aria-label="Xóa đoạn chat">Xóa</button>
+        <button type="button" class="btn btn-ghost btn-icon" id="aiChatCloseBtn" aria-label="Đóng chatbox">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-chat-messages" id="aiChatMessages" aria-live="polite">
+      <div class="ai-chat-welcome" id="aiChatWelcome">
+        <p class="ai-chat-welcome-title">Hỏi nhanh Task, P/N, cấu hình tàu hoặc nhờ soạn WO &amp; câu trả lời:</p>
+        <div class="ai-chat-starters">
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Tìm giúp task kiểm tra đèn pin khẩn cấp hoặc EEL cho tàu A321">
+            Tìm task EEL / đèn pin tàu A321
+          </button>
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Soạn WO và câu trả lời cho tàu A874 bị rách bọc ghế seat cover ở seat 14C, đã thay thế theo CMM">
+            Soạn WO &amp; trả lời: A874 rách seat cover 14C
+          </button>
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Tìm mã P/N dây an toàn hoặc seat belt cho tàu A350">
+            Tìm P/N seat belt tàu A350
+          </button>
+        </div>
+        <p class="ai-chat-note">Chạy qua API Gemini Free Tier (lọc dữ liệu thật tại chỗ, luôn kiểm tra lại REV trước khi lưu).</p>
+      </div>
+    </div>
+
+    <form class="ai-chat-form" id="aiChatForm">
+      <label for="aiChatInput" class="sr-only">Nhập câu hỏi hoặc yêu cầu viết WO</label>
+      <textarea id="aiChatInput" class="ai-chat-input" rows="1"
+        placeholder="Nhập câu hỏi hoặc mô tả lỗi để soạn WO..." maxlength="1500"></textarea>
+      <button type="submit" class="btn btn-primary ai-chat-send-btn" id="aiChatSendBtn" aria-label="Gửi tin nhắn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+      </button>
+    </form>
+  </aside>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script>
@@ -2554,6 +2912,7 @@ mark.search-mark {
 window.SHEET_SEARCH_CONFIG = {
   APPS_SCRIPT_URL: "",
   VERCEL_API_ENDPOINT: "/api/sheet",
+  VERCEL_CHAT_ENDPOINT: "/api/chat",
   // GID của các tab trong file TRACUUNHANH
   DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
   DATA_CONF_GID: "2097957767",    // DATA CONF (tra dòng tàu bay cho AC)
@@ -2566,7 +2925,7 @@ window.SHEET_SEARCH_CONFIG = {
   CLIENT_CACHE_TTL_SECONDS: 120
 };
 
-  </script>
+</script>
   <script>
 /**
  * Dữ liệu mẫu bám sát cấu trúc tab "DATA  TASK SEARCH" (gid=146305735).
@@ -2680,7 +3039,7 @@ window.SHEET_PN_SAMPLE_DATA = {
   ]
 };
 
-  </script>
+</script>
   <script>
 /**
  * Pure Search Engine for SheetSearch Portal.
@@ -3620,6 +3979,202 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
   }
 
+  /**
+   * Trích xuất Top dữ liệu liên quan nhất (Mini-RAG cục bộ) từ 4 bảng dữ liệu
+   * để gửi kèm cho Trợ lý AI Gemini mà không làm nặng payload hay vượt quota Free Tier.
+   */
+  function buildAiChatContext(opts) {
+    var query = String((opts && opts.query) || "").trim();
+    var taskRows = Array.isArray(opts && opts.taskRows) ? opts.taskRows : [];
+    var pnRows = Array.isArray(opts && opts.pnRows) ? opts.pnRows : [];
+    var confRows = Array.isArray(opts && opts.confRows) ? opts.confRows : [];
+    var ctRows = Array.isArray(opts && opts.ctRows) ? opts.ctRows : [];
+
+    var stopWords = {
+      tao: true, wo: true, tim: true, kiem: true, tra: true, cho: true, tau: true,
+      bay: true, may: true, viet: true, cau: true, loi: true, giup: true, toi: true,
+      la: true, gi: true, co: true, khong: true, voi: true, cua: true, va: true,
+      theo: true, trong: true, o: true, tai: true, bi: true, da: true, dang: true,
+      check: true, found: true, satis: true, iaw: true, rev: true, task: true,
+      pn: true, p: true, n: true, noi: true, dung: true, soan: true, giup: true
+    };
+
+    var rawTokens = tokenizeQuery(query);
+    var keywords = rawTokens.filter(function (t) {
+      return t.length >= 2 && !stopWords[t];
+    });
+
+    // 1. Dò mã tàu bay hoặc dòng tàu bay trong câu hỏi
+    var matchedAircraft = [];
+    var detectedType = "";
+    var detectedAcCode = "";
+    var seenAc = {};
+
+    for (var i = 0; i < confRows.length; i++) {
+      var cr = confRows[i];
+      var code = getConfAcCode(cr);
+      if (!code) continue;
+      var bare = stripAcPrefix(code);
+      var hitExact = false;
+      for (var t = 0; t < rawTokens.length; t++) {
+        var tokBare = stripAcPrefix(rawTokens[t]);
+        if (tokBare.length >= 3 && tokBare === bare) {
+          hitExact = true;
+          break;
+        }
+      }
+      if (hitExact && !seenAc[code.toUpperCase()]) {
+        seenAc[code.toUpperCase()] = true;
+        matchedAircraft.push(compactRowCopy(cr));
+        if (!detectedAcCode) detectedAcCode = code;
+        if (!detectedType) detectedType = getConfAcType(cr);
+      }
+    }
+
+    if (!detectedType) {
+      var famMatch = normalizeVietnamese(query).match(/\b(a3\d{2}(?:\s*(?:neo|ceo|-\w+))?|b7\d{2}(?:-\d+)?|atr\s?\d{2})\b/i);
+      if (famMatch) {
+        detectedType = famMatch[1].toUpperCase();
+        for (var j = 0; j < confRows.length && matchedAircraft.length < 4; j++) {
+          var cr2 = confRows[j];
+          var ac2 = getConfAcCode(cr2);
+          if (ac2 && !seenAc[ac2.toUpperCase()] && scoreAircraftMatch(getConfAcType(cr2), detectedType, "", "") > 0) {
+            seenAc[ac2.toUpperCase()] = true;
+            matchedAircraft.push(compactRowCopy(cr2));
+          }
+        }
+      }
+    }
+
+    var searchKeywords = keywords.filter(function (kw) {
+      if (detectedAcCode && stripAcPrefix(kw) === stripAcPrefix(detectedAcCode)) return false;
+      return true;
+    });
+
+    // 2. Top DATA TASK SEARCH
+    var scoredTasks = [];
+    for (var k = 0; k < taskRows.length; k++) {
+      var tr = taskRows[k];
+      if (!tr) continue;
+      var rowAc = getTaskRowAc(tr);
+      var hay = normalizeVietnamese(
+        (tr["TYPE2"] || "") + " " + (tr["CONTENT"] || "") + " " + (tr["TASK"] || "") + " " + (tr["CAT"] || "")
+      );
+      var acBoost = (detectedType || detectedAcCode)
+        ? scoreAircraftMatch(rowAc, detectedType, detectedAcCode, hay)
+        : 1;
+      if ((detectedType || detectedAcCode) && acBoost === 0) continue;
+
+      var score = 0;
+      for (var w = 0; w < searchKeywords.length; w++) {
+        if (hay.indexOf(searchKeywords[w]) !== -1) {
+          score += normalizeVietnamese(tr["TASK"]).indexOf(searchKeywords[w]) !== -1 ? 4 : 2;
+        }
+      }
+      if (score > 0 || (searchKeywords.length === 0 && (detectedType || detectedAcCode))) {
+        scoredTasks.push({
+          row: {
+            ac: rowAc,
+            type2: tr["TYPE2"] || "",
+            task: tr["TASK"] || "",
+            content: tr["CONTENT"] || "",
+            cat: tr["CAT"] || ""
+          },
+          score: score + acBoost
+        });
+      }
+    }
+    scoredTasks.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    // 3. Top search pn
+    var scoredParts = [];
+    for (var p = 0; p < pnRows.length; p++) {
+      var pr = pnRows[p];
+      if (!pr) continue;
+      var pAc = getPnRowAc(pr);
+      var pClean = compactRowCopy(pr);
+      var pHay = normalizeVietnamese(Object.keys(pClean).map(function (key) { return pClean[key]; }).join(" "));
+      var pAcBoost = (detectedType || detectedAcCode)
+        ? scoreAircraftMatch(pAc, detectedType, detectedAcCode, pHay)
+        : 1;
+      if ((detectedType || detectedAcCode) && pAcBoost === 0) continue;
+
+      var pScore = 0;
+      for (var pw = 0; pw < searchKeywords.length; pw++) {
+        if (pHay.indexOf(searchKeywords[pw]) !== -1) {
+          pScore += 3;
+        }
+      }
+      if (pScore > 0 || (searchKeywords.length === 0 && (detectedType || detectedAcCode))) {
+        scoredParts.push({ row: pClean, score: pScore + pAcBoost });
+      }
+    }
+    scoredParts.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    // 4. Task đã tạo gần đây (creat task) để AI đối chiếu mẫu/REV/trùng lặp
+    var scoredCt = [];
+    for (var c = ctRows.length - 1; c >= 0; c--) {
+      var ct = ctRows[c];
+      if (!ct) continue;
+      var ctAc = String(ct["AC"] || "").trim();
+      var ctHay = normalizeVietnamese(
+        ctAc + " " + (ct["Tài liệu"] || "") + " " + (ct["Loại công việc"] || "") + " " +
+        (ct["Vị trí"] || "") + " " + (ct["Nội dụng WO"] || ct["Nội dung WO"] || "")
+      );
+      var cScore = 0;
+      if (detectedAcCode && isSameAcTail(ctAc, detectedAcCode)) cScore += 6;
+      for (var cw = 0; cw < searchKeywords.length; cw++) {
+        if (ctHay.indexOf(searchKeywords[cw]) !== -1) cScore += 2;
+      }
+      if (cScore > 0 || scoredCt.length < 3) {
+        scoredCt.push({
+          row: {
+            ac: ctAc,
+            doc: ct["Tài liệu"] || "",
+            workType: ct["Loại công việc"] || "",
+            location: ct["Vị trí"] || "",
+            wo: ct["Nội dụng WO"] || ct["Nội dung WO"] || "",
+            reply: ct["Nội dung trả lời"] || ""
+          },
+          score: cScore,
+          recency: c
+        });
+      }
+    }
+    scoredCt.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.recency - a.recency;
+    });
+
+    return {
+      detectedAcCode: detectedAcCode,
+      detectedType: detectedType,
+      matchedAircraft: matchedAircraft.slice(0, 5),
+      tasks: scoredTasks.slice(0, 10).map(function (x) { return x.row; }),
+      parts: scoredParts.slice(0, 8).map(function (x) { return x.row; }),
+      recentCreatedTasks: scoredCt.slice(0, 5).map(function (x) { return x.row; })
+    };
+  }
+
+  function compactRowCopy(row) {
+    var out = {};
+    if (!row || typeof row !== "object") return out;
+    var keys = Object.keys(row);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === "_row") continue;
+      var comp = normalizeVietnamese(k).replace(/[^a-z0-9]/g, "");
+      if (comp === "id" || comp === "docref" || comp.indexOf("issueseat") !== -1) continue;
+      var v = String(row[k] == null ? "" : row[k]).trim();
+      if (v) out[k] = v;
+    }
+    return out;
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -3640,13 +4195,14 @@ window.SHEET_PN_SAMPLE_DATA = {
     getPnRowAc: getPnRowAc,
     extractConfEquipSpecs: extractConfEquipSpecs,
     filterPnRowsByAircraft: filterPnRowsByAircraft,
+    buildAiChatContext: buildAiChatContext,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
   };
 });
 
-  </script>
+</script>
   <script>
 (function () {
   "use strict";
@@ -3848,6 +4404,15 @@ window.SHEET_PN_SAMPLE_DATA = {
     useVercelBtn: document.getElementById("useVercelBtn"),
     saveGasBtn: document.getElementById("saveGasBtn"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    aiChatFab: document.getElementById("aiChatFab"),
+    aiChatPanel: document.getElementById("aiChatPanel"),
+    aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
+    aiChatClearBtn: document.getElementById("aiChatClearBtn"),
+    aiChatMessages: document.getElementById("aiChatMessages"),
+    aiChatWelcome: document.getElementById("aiChatWelcome"),
+    aiChatForm: document.getElementById("aiChatForm"),
+    aiChatInput: document.getElementById("aiChatInput"),
+    aiChatSendBtn: document.getElementById("aiChatSendBtn"),
     toast: document.getElementById("toast")
   };
 
@@ -3894,6 +4459,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     bindCreateTaskEvents();
     bindPart3Events();
     bindPart4Events();
+    bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -7210,10 +7776,295 @@ window.SHEET_PN_SAMPLE_DATA = {
     dom.confNextPageBtn.disabled = pageData.page >= pageData.totalPages;
   }
 
+  /* =========================================================
+     TRỢ LÝ AI CHATBOX (GEMINI FREE TIER + MINI-RAG CỤC BỘ)
+     ========================================================= */
+
+  var aiChatState = {
+    open: false,
+    sending: false,
+    history: []
+  };
+
+  function bindAiChatEvents() {
+    if (!dom.aiChatFab || !dom.aiChatPanel) return;
+
+    dom.aiChatFab.addEventListener("click", function () {
+      toggleAiChatPanel(!aiChatState.open);
+    });
+
+    dom.aiChatCloseBtn.addEventListener("click", function () {
+      toggleAiChatPanel(false);
+    });
+
+    dom.aiChatClearBtn.addEventListener("click", function () {
+      clearAiChat();
+    });
+
+    dom.aiChatPanel.querySelectorAll(".ai-starter-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var promptText = btn.getAttribute("data-prompt") || btn.textContent.trim();
+        if (promptText) sendAiChatMessage(promptText);
+      });
+    });
+
+    dom.aiChatForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = (dom.aiChatInput.value || "").trim();
+      if (!text || aiChatState.sending) return;
+      dom.aiChatInput.value = "";
+      dom.aiChatInput.style.height = "auto";
+      sendAiChatMessage(text);
+    });
+
+    dom.aiChatInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        dom.aiChatForm.requestSubmit ? dom.aiChatForm.requestSubmit() : dom.aiChatForm.dispatchEvent(new Event("submit"));
+      } else if (e.key === "Escape") {
+        toggleAiChatPanel(false);
+      }
+    });
+
+    dom.aiChatInput.addEventListener("input", function () {
+      dom.aiChatInput.style.height = "auto";
+      dom.aiChatInput.style.height = Math.min(110, dom.aiChatInput.scrollHeight) + "px";
+    });
+  }
+
+  function toggleAiChatPanel(open) {
+    if (!dom.aiChatPanel || !dom.aiChatFab) return;
+    aiChatState.open = Boolean(open);
+    dom.aiChatPanel.hidden = !aiChatState.open;
+    dom.aiChatFab.setAttribute("aria-expanded", String(aiChatState.open));
+    if (aiChatState.open) {
+      // Đảm bảo dữ liệu các bảng sẵn sàng cho Mini-RAG
+      if (!state.confLoaded && !state.confLoading) loadConfData(false);
+      if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
+      setTimeout(function () {
+        if (dom.aiChatInput) dom.aiChatInput.focus();
+      }, 60);
+    }
+  }
+
+  function clearAiChat() {
+    aiChatState.history = [];
+    if (!dom.aiChatMessages) return;
+    dom.aiChatMessages.innerHTML = "";
+    if (dom.aiChatWelcome) {
+      dom.aiChatWelcome.hidden = false;
+      dom.aiChatMessages.appendChild(dom.aiChatWelcome);
+    }
+  }
+
+  function appendAiMessageBubble(role, opts) {
+    if (!dom.aiChatMessages) return null;
+    if (dom.aiChatWelcome) dom.aiChatWelcome.hidden = true;
+
+    var wrap = document.createElement("div");
+    wrap.className = "ai-msg is-" + role + (opts && opts.isError ? " is-error" : "");
+
+    var bubble = document.createElement("div");
+    bubble.className = "ai-msg-bubble";
+    bubble.textContent = (opts && opts.text) || "";
+    wrap.appendChild(bubble);
+
+    if (opts && Array.isArray(opts.references) && opts.references.length > 0) {
+      var refRow = document.createElement("div");
+      refRow.className = "ai-ref-list";
+      opts.references.forEach(function (ref) {
+        if (!ref || !ref.code) return;
+        var chipBtn = document.createElement("button");
+        chipBtn.type = "button";
+        chipBtn.className = "ai-ref-chip";
+        chipBtn.title = (ref.summary || "") + " — Bấm để sao chép";
+        chipBtn.textContent = (ref.kind ? ref.kind + ": " : "") + ref.code;
+        chipBtn.addEventListener("click", function () {
+          copyToClipboard(ref.code, ref.kind || "Mã");
+        });
+        refRow.appendChild(chipBtn);
+      });
+      wrap.appendChild(refRow);
+    }
+
+    var draft = opts && opts.draftTask;
+    if (draft && (draft.wo || draft.reply || draft.ac || draft.doc)) {
+      var card = document.createElement("div");
+      card.className = "ai-draft-card";
+
+      function addDraftLine(label, val) {
+        if (!val) return;
+        var line = document.createElement("div");
+        line.className = "ai-draft-line";
+        var strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode(val));
+        card.appendChild(line);
+      }
+
+      addDraftLine("AC", draft.ac);
+      addDraftLine("Vị trí", draft.location);
+      addDraftLine("Nội dụng WO", draft.wo);
+      addDraftLine("Tài liệu", draft.doc);
+      addDraftLine("Trả lời", draft.reply);
+
+      var applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = "btn btn-primary ai-draft-apply-btn";
+      applyBtn.textContent = "Điền vào Phần 2 (Tạo Task)";
+      applyBtn.addEventListener("click", function () {
+        applyAiDraftToPart2(draft);
+      });
+      card.appendChild(applyBtn);
+      wrap.appendChild(card);
+    }
+
+    dom.aiChatMessages.appendChild(wrap);
+    dom.aiChatMessages.scrollTop = dom.aiChatMessages.scrollHeight;
+    return wrap;
+  }
+
+  function applyAiDraftToPart2(draft) {
+    if (!draft) return;
+    switchPart("part2");
+
+    if (draft.ac) dom.ctAcInput.value = String(draft.ac).trim();
+    if (draft.workType) dom.ctWorkTypeInput.value = String(draft.workType).trim();
+    if (draft.location) dom.ctLocationInput.value = String(draft.location).trim();
+    if (draft.woItem) dom.ctWoItemInput.value = String(draft.woItem).trim();
+    if (draft.woCond) dom.ctWoCondInput.value = String(draft.woCond).trim();
+    if (draft.doc) dom.ctDocInput.value = String(draft.doc).trim();
+    if (draft.replyDetail) dom.ctReplyDetailInput.value = String(draft.replyDetail).trim();
+    if (draft.rev) dom.ctRevInput.value = String(draft.rev).trim();
+
+    if (draft.wo) {
+      dom.ctWoInput.value = String(draft.wo).trim();
+      state.woManualEdited = true;
+    } else {
+      state.woManualEdited = false;
+      applyAutoWoIfAllowed(true);
+    }
+
+    if (draft.reply) {
+      dom.ctReplyInput.value = String(draft.reply).trim();
+      state.replyManualEdited = true;
+    } else {
+      state.replyManualEdited = false;
+      applyAutoReplyIfAllowed(true);
+    }
+
+    updateWorkTypeChipState();
+    updateLocationChipState();
+    updateWoBuilderChipStates();
+    updateReplyDetailChipState();
+    updateRevChipState();
+    refreshPart2Helpers();
+
+    if (window.innerWidth < 768) {
+      toggleAiChatPanel(false);
+    }
+    showToast("Đã điền bản nháp vào Phần 2 — nhớ kiểm tra lại REV trước khi lưu");
+    dom.ctWoInput.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function sendAiChatMessage(text) {
+    if (aiChatState.sending) return;
+    appendAiMessageBubble("user", { text: text });
+
+    var chatEndpoint = Config.VERCEL_CHAT_ENDPOINT || "/api/chat";
+    if (window.location.protocol === "file:" || state.apiMissing404) {
+      appendAiMessageBubble("assistant", {
+        isError: true,
+        text: "Chatbox AI chỉ hoạt động khi chạy qua Vercel (/api/chat) có gắn biến môi trường GEMINI_API_KEY."
+      });
+      return;
+    }
+
+    aiChatState.sending = true;
+    dom.aiChatSendBtn.disabled = true;
+    dom.aiChatInput.disabled = true;
+
+    var loadingEl = appendAiMessageBubble("assistant", { text: "Đang tra cứu dữ liệu & soạn câu trả lời..." });
+
+    var contextData = Engine.buildAiChatContext
+      ? Engine.buildAiChatContext({
+        query: text,
+        taskRows: state.rows,
+        pnRows: state.pnRows,
+        confRows: state.confRows,
+        ctRows: state.ctRows
+      })
+      : {};
+
+    fetchWithTimeout(
+      chatEndpoint,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          history: aiChatState.history.slice(-6),
+          context: contextData
+        })
+      },
+      12000
+    )
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (_e) { }
+          return { ok: res.ok, status: res.status, data: parsed };
+        });
+      })
+      .then(function (result) {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+        var data = result.data || {};
+        if (!result.ok || !data.ok) {
+          var errText = data.error || ("Máy chủ trả về mã lỗi " + result.status);
+          if (data.unconfigured) {
+            errText =
+              "Chưa gắn GEMINI_API_KEY trên Vercel.\n" +
+              "Cách bật Free Tier (0đ):\n" +
+              "1. Vào aistudio.google.com → Create API key.\n" +
+              "2. Vào Vercel → Settings → Environment Variables → thêm GEMINI_API_KEY rồi Redeploy.";
+          }
+          appendAiMessageBubble("assistant", { isError: true, text: errText });
+          return;
+        }
+
+        var reply = data.reply || {};
+        var answerText = reply.answer || "Đã xử lý xong.";
+        aiChatState.history.push({ role: "user", text: text });
+        aiChatState.history.push({ role: "assistant", text: answerText });
+
+        appendAiMessageBubble("assistant", {
+          text: answerText,
+          references: reply.references || [],
+          draftTask: reply.draftTask || null
+        });
+      })
+      .catch(function (err) {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+        appendAiMessageBubble("assistant", {
+          isError: true,
+          text: (err && err.message) || "Không thể kết nối tới trợ lý AI (/api/chat)."
+        });
+      })
+      .then(function () {
+        aiChatState.sending = false;
+        dom.aiChatSendBtn.disabled = false;
+        dom.aiChatInput.disabled = false;
+        if (aiChatState.open && dom.aiChatInput) dom.aiChatInput.focus();
+      });
+  }
+
   init();
 })();
 
-  </script>
+</script>
 </body>
 
 </html>

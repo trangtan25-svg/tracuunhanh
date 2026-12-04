@@ -388,3 +388,71 @@ test("extractConfEquipSpecs & filterPnRowsByAircraft filter DATA PN from DATA CO
     ["PN-A874-SP", "PN-787-GEN", "PN-ALL-01"]
   );
 });
+
+test("buildAiChatContext detects aircraft from DATA CONF and gathers matching tasks & PNs without doc ref", () => {
+  const confRows = [
+    { AC: "VN-A874", "TYPE AC": "B787-9", "TYPE A/C": "B787", MSN: "35151", Config: "C28Y283" }
+  ];
+  const taskRows = [
+    {
+      TASK: "25-21-01-01",
+      AC: "B787",
+      TYPE2: "AMM 25-21-01",
+      CONTENT: "Replace cabin seat buckle half assembly EX3",
+      CAT: "SEAT"
+    },
+    {
+      TASK: "32-41-01-01",
+      AC: "A350",
+      TYPE2: "AMM 32-41-01",
+      CONTENT: "Main wheel brake replacement",
+      CAT: "LG"
+    }
+  ];
+  const pnRows = [
+    {
+      "A/C type": "B787",
+      Type: "SEAT",
+      "P/N": "PN-787-GEN",
+      DESCRIPTION: "Buckle Half Assembly EX3",
+      "doc ref": "IPC 25-21-01",
+      "Issue seat cover / remarks": "Should be omitted"
+    },
+    {
+      "A/C type": "A350",
+      Type: "SEAT",
+      "P/N": "PN-350-SKIP",
+      DESCRIPTION: "Buckle Half Assembly EX3 A350"
+    }
+  ];
+
+  const ctx = Engine.buildAiChatContext({
+    query: "Tìm task và P/N buckle seat cho tàu VN-A874",
+    taskRows,
+    pnRows,
+    confRows,
+    ctRows: [
+      {
+        AC: "VN-A874",
+        "Tài liệu": "AMM 25-21-01",
+        "Loại công việc": "Replace",
+        "Vị trí": "12A",
+        "Nội dụng WO": "Seat buckle check",
+        "Nội dung trả lời": "Replaced buckle EX3 IAW AMM"
+      }
+    ]
+  });
+
+  assert.equal(ctx.detectedAcCode, "VN-A874");
+  assert.equal(ctx.detectedType, "B787");
+  assert.equal(ctx.matchedAircraft.length, 1);
+  assert.equal(ctx.matchedAircraft[0].AC, "VN-A874");
+  assert.equal(ctx.tasks.length, 1);
+  assert.equal(ctx.tasks[0].task, "25-21-01-01");
+  assert.equal(ctx.parts.length, 1);
+  assert.equal(ctx.parts[0]["P/N"], "PN-787-GEN");
+  assert.equal(ctx.parts[0]["doc ref"], undefined);
+  assert.equal(ctx.parts[0]["Issue seat cover / remarks"], undefined);
+  assert.equal(ctx.recentCreatedTasks.length, 1);
+  assert.equal(ctx.recentCreatedTasks[0].ac, "VN-A874");
+});

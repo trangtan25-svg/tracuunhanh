@@ -1,0 +1,178 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const chatHandler = require("../api/chat.js");
+
+function createMockRes() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(key, value) {
+      this.headers[key] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    send(payload) {
+      this.body = payload;
+      return this;
+    },
+    json(payload) {
+      this.body = JSON.stringify(payload);
+      return this;
+    }
+  };
+}
+
+test("chat handler rejects non-POST methods with 405", async () => {
+  const req = { method: "GET", headers: {} };
+  const res = createMockRes();
+  await chatHandler(req, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.Allow, "POST");
+});
+
+test("chat handler returns 503 unconfigured when GEMINI_API_KEY is missing", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const req = { method: "POST", headers: {}, body: { message: "Tìm task A350" } };
+    const res = createMockRes();
+    await chatHandler(req, res);
+    assert.equal(res.statusCode, 503);
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.unconfigured, true);
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("chat handler returns 400 when message is empty", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  try {
+    const req = { method: "POST", headers: {}, body: { message: "   " } };
+    const res = createMockRes();
+    await chatHandler(req, res);
+    assert.equal(res.statusCode, 400);
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.ok, false);
+  } finally {
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("chat handler calls Gemini Free Tier API, handles 404 model fallback, and parses JSON draft", async () => {
+  const originalFetch = globalThis.fetch;
+  const prevKey = process.env.GEMINI_API_KEY;
+  const prevModel = process.env.GEMINI_MODEL;
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  delete process.env.GEMINI_MODEL;
+
+  const requestedUrls = [];
+  globalThis.fetch = async (url, init) => {
+    requestedUrls.push({ url: String(url), headers: init.headers });
+    if (requestedUrls.length === 1) {
+      return {
+        ok: false,
+        status: 404,
+        text: async () => JSON.stringify({ error: { message: "Model not found" } })
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      answer: "Tìm thấy task 25-21-01-01 cho VN-A874.",
+                      references: ["TASK 25-21-01-01", "P/N PN-787-GEN"],
+                      draftTask: {
+                        ac: "VN-A874",
+                        wo: "",
+                        description: "Replace buckle half assembly EX3 (Task 25-21-01-01)",
+                        pic: "",
+                        remark: "PN-787-GEN"
+                      }
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        })
+    };
+  };
+
+  try {
+    const req = {
+      method: "POST",
+      headers: {},
+      body: {
+        message: "Tìm task thay buckle seat tàu VN-A874 và tạo draft",
+        context: {
+          detectedAcCode: "VN-A874",
+          tasks: [{ TASK: "25-21-01-01", AC: "B787" }],
+          parts: [{ "P/N": "PN-787-GEN" }]
+        }
+      }
+    };
+    const res = createMockRes();
+    await chatHandler(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(requestedUrls.length, 2);
+    assert.match(requestedUrls[0].url, /gemini-3\.5-flash-lite:generateContent/);
+    assert.match(requestedUrls[1].url, /gemini-2\.5-flash-lite:generateContent/);
+    assert.equal(requestedUrls[0].headers["x-goog-api-key"], "test-gemini-key");
+
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.model, "gemini-2.5-flash-lite");
+    assert.equal(parsed.reply.draftTask.ac, "VN-A874");
+    assert.deepEqual(parsed.reply.references, ["TASK 25-21-01-01", "P/N PN-787-GEN"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+    if (prevModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = prevModel;
+  }
+});
+
+test("chat handler returns 429 rateLimited notice when Gemini Free Tier quota is exceeded", async () => {
+  const originalFetch = globalThis.fetch;
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 429,
+    text: async () => JSON.stringify({ error: { message: "Resource exhausted" } })
+  });
+
+  try {
+    const req = { method: "POST", headers: {}, body: { message: "Hỏi thử" } };
+    const res = createMockRes();
+    await chatHandler(req, res);
+    assert.equal(res.statusCode, 429);
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.rateLimited, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});

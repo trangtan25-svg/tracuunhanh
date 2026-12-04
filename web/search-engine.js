@@ -936,6 +936,202 @@
     });
   }
 
+  /**
+   * Trích xuất Top dữ liệu liên quan nhất (Mini-RAG cục bộ) từ 4 bảng dữ liệu
+   * để gửi kèm cho Trợ lý AI Gemini mà không làm nặng payload hay vượt quota Free Tier.
+   */
+  function buildAiChatContext(opts) {
+    var query = String((opts && opts.query) || "").trim();
+    var taskRows = Array.isArray(opts && opts.taskRows) ? opts.taskRows : [];
+    var pnRows = Array.isArray(opts && opts.pnRows) ? opts.pnRows : [];
+    var confRows = Array.isArray(opts && opts.confRows) ? opts.confRows : [];
+    var ctRows = Array.isArray(opts && opts.ctRows) ? opts.ctRows : [];
+
+    var stopWords = {
+      tao: true, wo: true, tim: true, kiem: true, tra: true, cho: true, tau: true,
+      bay: true, may: true, viet: true, cau: true, loi: true, giup: true, toi: true,
+      la: true, gi: true, co: true, khong: true, voi: true, cua: true, va: true,
+      theo: true, trong: true, o: true, tai: true, bi: true, da: true, dang: true,
+      check: true, found: true, satis: true, iaw: true, rev: true, task: true,
+      pn: true, p: true, n: true, noi: true, dung: true, soan: true, giup: true
+    };
+
+    var rawTokens = tokenizeQuery(query);
+    var keywords = rawTokens.filter(function (t) {
+      return t.length >= 2 && !stopWords[t];
+    });
+
+    // 1. Dò mã tàu bay hoặc dòng tàu bay trong câu hỏi
+    var matchedAircraft = [];
+    var detectedType = "";
+    var detectedAcCode = "";
+    var seenAc = {};
+
+    for (var i = 0; i < confRows.length; i++) {
+      var cr = confRows[i];
+      var code = getConfAcCode(cr);
+      if (!code) continue;
+      var bare = stripAcPrefix(code);
+      var hitExact = false;
+      for (var t = 0; t < rawTokens.length; t++) {
+        var tokBare = stripAcPrefix(rawTokens[t]);
+        if (tokBare.length >= 3 && tokBare === bare) {
+          hitExact = true;
+          break;
+        }
+      }
+      if (hitExact && !seenAc[code.toUpperCase()]) {
+        seenAc[code.toUpperCase()] = true;
+        matchedAircraft.push(compactRowCopy(cr));
+        if (!detectedAcCode) detectedAcCode = code;
+        if (!detectedType) detectedType = getConfAcType(cr);
+      }
+    }
+
+    if (!detectedType) {
+      var famMatch = normalizeVietnamese(query).match(/\b(a3\d{2}(?:\s*(?:neo|ceo|-\w+))?|b7\d{2}(?:-\d+)?|atr\s?\d{2})\b/i);
+      if (famMatch) {
+        detectedType = famMatch[1].toUpperCase();
+        for (var j = 0; j < confRows.length && matchedAircraft.length < 4; j++) {
+          var cr2 = confRows[j];
+          var ac2 = getConfAcCode(cr2);
+          if (ac2 && !seenAc[ac2.toUpperCase()] && scoreAircraftMatch(getConfAcType(cr2), detectedType, "", "") > 0) {
+            seenAc[ac2.toUpperCase()] = true;
+            matchedAircraft.push(compactRowCopy(cr2));
+          }
+        }
+      }
+    }
+
+    var searchKeywords = keywords.filter(function (kw) {
+      if (detectedAcCode && stripAcPrefix(kw) === stripAcPrefix(detectedAcCode)) return false;
+      return true;
+    });
+
+    // 2. Top DATA TASK SEARCH
+    var scoredTasks = [];
+    for (var k = 0; k < taskRows.length; k++) {
+      var tr = taskRows[k];
+      if (!tr) continue;
+      var rowAc = getTaskRowAc(tr);
+      var hay = normalizeVietnamese(
+        (tr["TYPE2"] || "") + " " + (tr["CONTENT"] || "") + " " + (tr["TASK"] || "") + " " + (tr["CAT"] || "")
+      );
+      var acBoost = (detectedType || detectedAcCode)
+        ? scoreAircraftMatch(rowAc, detectedType, detectedAcCode, hay)
+        : 1;
+      if ((detectedType || detectedAcCode) && acBoost === 0) continue;
+
+      var score = 0;
+      for (var w = 0; w < searchKeywords.length; w++) {
+        if (hay.indexOf(searchKeywords[w]) !== -1) {
+          score += normalizeVietnamese(tr["TASK"]).indexOf(searchKeywords[w]) !== -1 ? 4 : 2;
+        }
+      }
+      if (score > 0 || (searchKeywords.length === 0 && (detectedType || detectedAcCode))) {
+        scoredTasks.push({
+          row: {
+            ac: rowAc,
+            type2: tr["TYPE2"] || "",
+            task: tr["TASK"] || "",
+            content: tr["CONTENT"] || "",
+            cat: tr["CAT"] || ""
+          },
+          score: score + acBoost
+        });
+      }
+    }
+    scoredTasks.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    // 3. Top search pn
+    var scoredParts = [];
+    for (var p = 0; p < pnRows.length; p++) {
+      var pr = pnRows[p];
+      if (!pr) continue;
+      var pAc = getPnRowAc(pr);
+      var pClean = compactRowCopy(pr);
+      var pHay = normalizeVietnamese(Object.keys(pClean).map(function (key) { return pClean[key]; }).join(" "));
+      var pAcBoost = (detectedType || detectedAcCode)
+        ? scoreAircraftMatch(pAc, detectedType, detectedAcCode, pHay)
+        : 1;
+      if ((detectedType || detectedAcCode) && pAcBoost === 0) continue;
+
+      var pScore = 0;
+      for (var pw = 0; pw < searchKeywords.length; pw++) {
+        if (pHay.indexOf(searchKeywords[pw]) !== -1) {
+          pScore += 3;
+        }
+      }
+      if (pScore > 0 || (searchKeywords.length === 0 && (detectedType || detectedAcCode))) {
+        scoredParts.push({ row: pClean, score: pScore + pAcBoost });
+      }
+    }
+    scoredParts.sort(function (a, b) {
+      return b.score - a.score;
+    });
+
+    // 4. Task đã tạo gần đây (creat task) để AI đối chiếu mẫu/REV/trùng lặp
+    var scoredCt = [];
+    for (var c = ctRows.length - 1; c >= 0; c--) {
+      var ct = ctRows[c];
+      if (!ct) continue;
+      var ctAc = String(ct["AC"] || "").trim();
+      var ctHay = normalizeVietnamese(
+        ctAc + " " + (ct["Tài liệu"] || "") + " " + (ct["Loại công việc"] || "") + " " +
+        (ct["Vị trí"] || "") + " " + (ct["Nội dụng WO"] || ct["Nội dung WO"] || "")
+      );
+      var cScore = 0;
+      if (detectedAcCode && isSameAcTail(ctAc, detectedAcCode)) cScore += 6;
+      for (var cw = 0; cw < searchKeywords.length; cw++) {
+        if (ctHay.indexOf(searchKeywords[cw]) !== -1) cScore += 2;
+      }
+      if (cScore > 0 || scoredCt.length < 3) {
+        scoredCt.push({
+          row: {
+            ac: ctAc,
+            doc: ct["Tài liệu"] || "",
+            workType: ct["Loại công việc"] || "",
+            location: ct["Vị trí"] || "",
+            wo: ct["Nội dụng WO"] || ct["Nội dung WO"] || "",
+            reply: ct["Nội dung trả lời"] || ""
+          },
+          score: cScore,
+          recency: c
+        });
+      }
+    }
+    scoredCt.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.recency - a.recency;
+    });
+
+    return {
+      detectedAcCode: detectedAcCode,
+      detectedType: detectedType,
+      matchedAircraft: matchedAircraft.slice(0, 5),
+      tasks: scoredTasks.slice(0, 10).map(function (x) { return x.row; }),
+      parts: scoredParts.slice(0, 8).map(function (x) { return x.row; }),
+      recentCreatedTasks: scoredCt.slice(0, 5).map(function (x) { return x.row; })
+    };
+  }
+
+  function compactRowCopy(row) {
+    var out = {};
+    if (!row || typeof row !== "object") return out;
+    var keys = Object.keys(row);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === "_row") continue;
+      var comp = normalizeVietnamese(k).replace(/[^a-z0-9]/g, "");
+      if (comp === "id" || comp === "docref" || comp.indexOf("issueseat") !== -1) continue;
+      var v = String(row[k] == null ? "" : row[k]).trim();
+      if (v) out[k] = v;
+    }
+    return out;
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -956,6 +1152,7 @@
     getPnRowAc: getPnRowAc,
     extractConfEquipSpecs: extractConfEquipSpecs,
     filterPnRowsByAircraft: filterPnRowsByAircraft,
+    buildAiChatContext: buildAiChatContext,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions

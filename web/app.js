@@ -198,6 +198,15 @@
     useVercelBtn: document.getElementById("useVercelBtn"),
     saveGasBtn: document.getElementById("saveGasBtn"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    aiChatFab: document.getElementById("aiChatFab"),
+    aiChatPanel: document.getElementById("aiChatPanel"),
+    aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
+    aiChatClearBtn: document.getElementById("aiChatClearBtn"),
+    aiChatMessages: document.getElementById("aiChatMessages"),
+    aiChatWelcome: document.getElementById("aiChatWelcome"),
+    aiChatForm: document.getElementById("aiChatForm"),
+    aiChatInput: document.getElementById("aiChatInput"),
+    aiChatSendBtn: document.getElementById("aiChatSendBtn"),
     toast: document.getElementById("toast")
   };
 
@@ -244,6 +253,7 @@
     bindCreateTaskEvents();
     bindPart3Events();
     bindPart4Events();
+    bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
       var val = dom.searchInput.value;
@@ -3558,6 +3568,291 @@
     dom.confPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
     dom.confPrevPageBtn.disabled = pageData.page <= 1;
     dom.confNextPageBtn.disabled = pageData.page >= pageData.totalPages;
+  }
+
+  /* =========================================================
+     TRỢ LÝ AI CHATBOX (GEMINI FREE TIER + MINI-RAG CỤC BỘ)
+     ========================================================= */
+
+  var aiChatState = {
+    open: false,
+    sending: false,
+    history: []
+  };
+
+  function bindAiChatEvents() {
+    if (!dom.aiChatFab || !dom.aiChatPanel) return;
+
+    dom.aiChatFab.addEventListener("click", function () {
+      toggleAiChatPanel(!aiChatState.open);
+    });
+
+    dom.aiChatCloseBtn.addEventListener("click", function () {
+      toggleAiChatPanel(false);
+    });
+
+    dom.aiChatClearBtn.addEventListener("click", function () {
+      clearAiChat();
+    });
+
+    dom.aiChatPanel.querySelectorAll(".ai-starter-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var promptText = btn.getAttribute("data-prompt") || btn.textContent.trim();
+        if (promptText) sendAiChatMessage(promptText);
+      });
+    });
+
+    dom.aiChatForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = (dom.aiChatInput.value || "").trim();
+      if (!text || aiChatState.sending) return;
+      dom.aiChatInput.value = "";
+      dom.aiChatInput.style.height = "auto";
+      sendAiChatMessage(text);
+    });
+
+    dom.aiChatInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        dom.aiChatForm.requestSubmit ? dom.aiChatForm.requestSubmit() : dom.aiChatForm.dispatchEvent(new Event("submit"));
+      } else if (e.key === "Escape") {
+        toggleAiChatPanel(false);
+      }
+    });
+
+    dom.aiChatInput.addEventListener("input", function () {
+      dom.aiChatInput.style.height = "auto";
+      dom.aiChatInput.style.height = Math.min(110, dom.aiChatInput.scrollHeight) + "px";
+    });
+  }
+
+  function toggleAiChatPanel(open) {
+    if (!dom.aiChatPanel || !dom.aiChatFab) return;
+    aiChatState.open = Boolean(open);
+    dom.aiChatPanel.hidden = !aiChatState.open;
+    dom.aiChatFab.setAttribute("aria-expanded", String(aiChatState.open));
+    if (aiChatState.open) {
+      // Đảm bảo dữ liệu các bảng sẵn sàng cho Mini-RAG
+      if (!state.confLoaded && !state.confLoading) loadConfData(false);
+      if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
+      setTimeout(function () {
+        if (dom.aiChatInput) dom.aiChatInput.focus();
+      }, 60);
+    }
+  }
+
+  function clearAiChat() {
+    aiChatState.history = [];
+    if (!dom.aiChatMessages) return;
+    dom.aiChatMessages.innerHTML = "";
+    if (dom.aiChatWelcome) {
+      dom.aiChatWelcome.hidden = false;
+      dom.aiChatMessages.appendChild(dom.aiChatWelcome);
+    }
+  }
+
+  function appendAiMessageBubble(role, opts) {
+    if (!dom.aiChatMessages) return null;
+    if (dom.aiChatWelcome) dom.aiChatWelcome.hidden = true;
+
+    var wrap = document.createElement("div");
+    wrap.className = "ai-msg is-" + role + (opts && opts.isError ? " is-error" : "");
+
+    var bubble = document.createElement("div");
+    bubble.className = "ai-msg-bubble";
+    bubble.textContent = (opts && opts.text) || "";
+    wrap.appendChild(bubble);
+
+    if (opts && Array.isArray(opts.references) && opts.references.length > 0) {
+      var refRow = document.createElement("div");
+      refRow.className = "ai-ref-list";
+      opts.references.forEach(function (ref) {
+        if (!ref || !ref.code) return;
+        var chipBtn = document.createElement("button");
+        chipBtn.type = "button";
+        chipBtn.className = "ai-ref-chip";
+        chipBtn.title = (ref.summary || "") + " — Bấm để sao chép";
+        chipBtn.textContent = (ref.kind ? ref.kind + ": " : "") + ref.code;
+        chipBtn.addEventListener("click", function () {
+          copyToClipboard(ref.code, ref.kind || "Mã");
+        });
+        refRow.appendChild(chipBtn);
+      });
+      wrap.appendChild(refRow);
+    }
+
+    var draft = opts && opts.draftTask;
+    if (draft && (draft.wo || draft.reply || draft.ac || draft.doc)) {
+      var card = document.createElement("div");
+      card.className = "ai-draft-card";
+
+      function addDraftLine(label, val) {
+        if (!val) return;
+        var line = document.createElement("div");
+        line.className = "ai-draft-line";
+        var strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode(val));
+        card.appendChild(line);
+      }
+
+      addDraftLine("AC", draft.ac);
+      addDraftLine("Vị trí", draft.location);
+      addDraftLine("Nội dụng WO", draft.wo);
+      addDraftLine("Tài liệu", draft.doc);
+      addDraftLine("Trả lời", draft.reply);
+
+      var applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = "btn btn-primary ai-draft-apply-btn";
+      applyBtn.textContent = "Điền vào Phần 2 (Tạo Task)";
+      applyBtn.addEventListener("click", function () {
+        applyAiDraftToPart2(draft);
+      });
+      card.appendChild(applyBtn);
+      wrap.appendChild(card);
+    }
+
+    dom.aiChatMessages.appendChild(wrap);
+    dom.aiChatMessages.scrollTop = dom.aiChatMessages.scrollHeight;
+    return wrap;
+  }
+
+  function applyAiDraftToPart2(draft) {
+    if (!draft) return;
+    switchPart("part2");
+
+    if (draft.ac) dom.ctAcInput.value = String(draft.ac).trim();
+    if (draft.workType) dom.ctWorkTypeInput.value = String(draft.workType).trim();
+    if (draft.location) dom.ctLocationInput.value = String(draft.location).trim();
+    if (draft.woItem) dom.ctWoItemInput.value = String(draft.woItem).trim();
+    if (draft.woCond) dom.ctWoCondInput.value = String(draft.woCond).trim();
+    if (draft.doc) dom.ctDocInput.value = String(draft.doc).trim();
+    if (draft.replyDetail) dom.ctReplyDetailInput.value = String(draft.replyDetail).trim();
+    if (draft.rev) dom.ctRevInput.value = String(draft.rev).trim();
+
+    if (draft.wo) {
+      dom.ctWoInput.value = String(draft.wo).trim();
+      state.woManualEdited = true;
+    } else {
+      state.woManualEdited = false;
+      applyAutoWoIfAllowed(true);
+    }
+
+    if (draft.reply) {
+      dom.ctReplyInput.value = String(draft.reply).trim();
+      state.replyManualEdited = true;
+    } else {
+      state.replyManualEdited = false;
+      applyAutoReplyIfAllowed(true);
+    }
+
+    updateWorkTypeChipState();
+    updateLocationChipState();
+    updateWoBuilderChipStates();
+    updateReplyDetailChipState();
+    updateRevChipState();
+    refreshPart2Helpers();
+
+    if (window.innerWidth < 768) {
+      toggleAiChatPanel(false);
+    }
+    showToast("Đã điền bản nháp vào Phần 2 — nhớ kiểm tra lại REV trước khi lưu");
+    dom.ctWoInput.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function sendAiChatMessage(text) {
+    if (aiChatState.sending) return;
+    appendAiMessageBubble("user", { text: text });
+
+    var chatEndpoint = Config.VERCEL_CHAT_ENDPOINT || "/api/chat";
+    if (window.location.protocol === "file:" || state.apiMissing404) {
+      appendAiMessageBubble("assistant", {
+        isError: true,
+        text: "Chatbox AI chỉ hoạt động khi chạy qua Vercel (/api/chat) có gắn biến môi trường GEMINI_API_KEY."
+      });
+      return;
+    }
+
+    aiChatState.sending = true;
+    dom.aiChatSendBtn.disabled = true;
+    dom.aiChatInput.disabled = true;
+
+    var loadingEl = appendAiMessageBubble("assistant", { text: "Đang tra cứu dữ liệu & soạn câu trả lời..." });
+
+    var contextData = Engine.buildAiChatContext
+      ? Engine.buildAiChatContext({
+        query: text,
+        taskRows: state.rows,
+        pnRows: state.pnRows,
+        confRows: state.confRows,
+        ctRows: state.ctRows
+      })
+      : {};
+
+    fetchWithTimeout(
+      chatEndpoint,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          history: aiChatState.history.slice(-6),
+          context: contextData
+        })
+      },
+      12000
+    )
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var parsed = null;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (_e) { }
+          return { ok: res.ok, status: res.status, data: parsed };
+        });
+      })
+      .then(function (result) {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+        var data = result.data || {};
+        if (!result.ok || !data.ok) {
+          var errText = data.error || ("Máy chủ trả về mã lỗi " + result.status);
+          if (data.unconfigured) {
+            errText =
+              "Chưa gắn GEMINI_API_KEY trên Vercel.\n" +
+              "Cách bật Free Tier (0đ):\n" +
+              "1. Vào aistudio.google.com → Create API key.\n" +
+              "2. Vào Vercel → Settings → Environment Variables → thêm GEMINI_API_KEY rồi Redeploy.";
+          }
+          appendAiMessageBubble("assistant", { isError: true, text: errText });
+          return;
+        }
+
+        var reply = data.reply || {};
+        var answerText = reply.answer || "Đã xử lý xong.";
+        aiChatState.history.push({ role: "user", text: text });
+        aiChatState.history.push({ role: "assistant", text: answerText });
+
+        appendAiMessageBubble("assistant", {
+          text: answerText,
+          references: reply.references || [],
+          draftTask: reply.draftTask || null
+        });
+      })
+      .catch(function (err) {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+        appendAiMessageBubble("assistant", {
+          isError: true,
+          text: (err && err.message) || "Không thể kết nối tới trợ lý AI (/api/chat)."
+        });
+      })
+      .then(function () {
+        aiChatState.sending = false;
+        dom.aiChatSendBtn.disabled = false;
+        dom.aiChatInput.disabled = false;
+        if (aiChatState.open && dom.aiChatInput) dom.aiChatInput.focus();
+      });
   }
 
   init();

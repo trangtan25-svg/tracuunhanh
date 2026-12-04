@@ -637,6 +637,72 @@
     </div>
   </div>
 
+  <!-- AI Chatbox Floating Button & Panel (Gemini Free Tier) -->
+  <button type="button" class="ai-chat-fab" id="aiChatFab" aria-label="Mở trợ lý AI" aria-expanded="false"
+    aria-controls="aiChatPanel">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <path d="M8 9h8" />
+      <path d="M8 13h5" />
+    </svg>
+    <span>Hỏi AI</span>
+  </button>
+
+  <aside class="ai-chat-panel" id="aiChatPanel" role="dialog" aria-label="Trợ lý AI Gemini" hidden>
+    <div class="ai-chat-head">
+      <div class="ai-chat-head-info">
+        <span class="ai-chat-title">Trợ lý AI</span>
+        <span class="ai-chat-badge">Gemini Free</span>
+      </div>
+      <div class="ai-chat-head-actions">
+        <button type="button" class="ai-chat-icon-btn" id="aiChatClearBtn" title="Xóa đoạn chat"
+          aria-label="Xóa đoạn chat">Xóa</button>
+        <button type="button" class="btn btn-ghost btn-icon" id="aiChatCloseBtn" aria-label="Đóng chatbox">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-chat-messages" id="aiChatMessages" aria-live="polite">
+      <div class="ai-chat-welcome" id="aiChatWelcome">
+        <p class="ai-chat-welcome-title">Hỏi nhanh Task, P/N, cấu hình tàu hoặc nhờ soạn WO &amp; câu trả lời:</p>
+        <div class="ai-chat-starters">
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Tìm giúp task kiểm tra đèn pin khẩn cấp hoặc EEL cho tàu A321">
+            Tìm task EEL / đèn pin tàu A321
+          </button>
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Soạn WO và câu trả lời cho tàu A874 bị rách bọc ghế seat cover ở seat 14C, đã thay thế theo CMM">
+            Soạn WO &amp; trả lời: A874 rách seat cover 14C
+          </button>
+          <button type="button" class="ai-starter-btn"
+            data-prompt="Tìm mã P/N dây an toàn hoặc seat belt cho tàu A350">
+            Tìm P/N seat belt tàu A350
+          </button>
+        </div>
+        <p class="ai-chat-note">Chạy qua API Gemini Free Tier (lọc dữ liệu thật tại chỗ, luôn kiểm tra lại REV trước khi lưu).</p>
+      </div>
+    </div>
+
+    <form class="ai-chat-form" id="aiChatForm">
+      <label for="aiChatInput" class="sr-only">Nhập câu hỏi hoặc yêu cầu viết WO</label>
+      <textarea id="aiChatInput" class="ai-chat-input" rows="1"
+        placeholder="Nhập câu hỏi hoặc mô tả lỗi để soạn WO..." maxlength="1500"></textarea>
+      <button type="submit" class="btn btn-primary ai-chat-send-btn" id="aiChatSendBtn" aria-label="Gửi tin nhắn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+      </button>
+    </form>
+  </aside>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="./config.js"></script>
