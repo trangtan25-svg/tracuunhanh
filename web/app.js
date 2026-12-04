@@ -3577,6 +3577,7 @@
   var aiChatState = {
     open: false,
     sending: false,
+    lastAcCode: "",
     history: []
   };
 
@@ -3643,6 +3644,7 @@
 
   function clearAiChat() {
     aiChatState.history = [];
+    aiChatState.lastAcCode = "";
     if (!dom.aiChatMessages) return;
     dom.aiChatMessages.innerHTML = "";
     if (dom.aiChatWelcome) {
@@ -3787,24 +3789,30 @@
         taskRows: state.rows,
         pnRows: state.pnRows,
         confRows: state.confRows,
-        ctRows: state.ctRows
+        ctRows: state.ctRows,
+        fallbackAcCode: aiChatState.lastAcCode
       })
       : {};
+    if (contextData && contextData.detectedAcCode) {
+      aiChatState.lastAcCode = contextData.detectedAcCode;
+    }
 
-    fetchWithTimeout(
-      chatEndpoint,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          history: aiChatState.history.slice(-6),
-          context: contextData
-        })
-      },
-      12000
-    )
-      .then(function (res) {
+    var payloadBody = JSON.stringify({
+      message: text,
+      history: aiChatState.history.slice(-4),
+      context: contextData
+    });
+
+    function requestAiOnce() {
+      return fetchWithTimeout(
+        chatEndpoint,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payloadBody
+        },
+        26000
+      ).then(function (res) {
         return res.text().then(function (txt) {
           var parsed = null;
           try {
@@ -3812,6 +3820,30 @@
           } catch (_e) { }
           return { ok: res.ok, status: res.status, data: parsed };
         });
+      });
+    }
+
+    requestAiOnce()
+      .then(function (result) {
+        if (result.status === 504 || result.status === 503 || result.status === 429) {
+          if (loadingEl) {
+            var b = loadingEl.querySelector(".ai-msg-bubble");
+            if (b) b.textContent = "Gemini phản hồi chậm/bận, đang tự động thử lại...";
+          }
+          return new Promise(function (resolve) {
+            setTimeout(resolve, 900);
+          }).then(requestAiOnce);
+        }
+        return result;
+      }, function (err) {
+        if (err && err.isTimeout) {
+          if (loadingEl) {
+            var b2 = loadingEl.querySelector(".ai-msg-bubble");
+            if (b2) b2.textContent = "Quá thời gian phản hồi, đang tự động thử lại...";
+          }
+          return requestAiOnce();
+        }
+        throw err;
       })
       .then(function (result) {
         if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
@@ -3830,6 +3862,9 @@
         }
 
         var reply = data.reply || {};
+        if (reply.draftTask && reply.draftTask.ac) {
+          aiChatState.lastAcCode = String(reply.draftTask.ac).trim();
+        }
         var answerText = reply.answer || "Đã xử lý xong.";
         aiChatState.history.push({ role: "user", text: text });
         aiChatState.history.push({ role: "assistant", text: answerText });

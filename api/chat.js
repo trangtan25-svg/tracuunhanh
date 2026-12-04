@@ -11,8 +11,8 @@ const FALLBACK_MODELS = [
   "gemini-3.6-flash",
   "gemini-3.5-flash"
 ];
-const TOTAL_DEADLINE_MS = 8800;
-const PER_ATTEMPT_MAX_MS = 6200;
+const TOTAL_DEADLINE_MS = 22000;
+const PER_ATTEMPT_MAX_MS = 7500;
 const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 const RESPONSE_SCHEMA = {
@@ -86,16 +86,16 @@ function buildContextPrompt(context) {
   const sections = [];
 
   if (Array.isArray(context.matchedAircraft) && context.matchedAircraft.length > 0) {
-    sections.push("DATA CONF (cấu hình tàu bay):\n" + JSON.stringify(context.matchedAircraft.slice(0, 5)));
+    sections.push("DATA CONF (cấu hình tàu bay):\n" + JSON.stringify(context.matchedAircraft.slice(0, 3)));
   }
   if (Array.isArray(context.tasks) && context.tasks.length > 0) {
-    sections.push("DATA TASK SEARCH (tài liệu & task phù hợp):\n" + JSON.stringify(context.tasks.slice(0, 10)));
+    sections.push("DATA TASK SEARCH (tài liệu & task phù hợp):\n" + JSON.stringify(context.tasks.slice(0, 6)));
   }
   if (Array.isArray(context.parts) && context.parts.length > 0) {
-    sections.push("SEARCH PN (vật tư & P/N phù hợp):\n" + JSON.stringify(context.parts.slice(0, 8)));
+    sections.push("SEARCH PN (vật tư & P/N phù hợp):\n" + JSON.stringify(context.parts.slice(0, 6)));
   }
   if (Array.isArray(context.recentCreatedTasks) && context.recentCreatedTasks.length > 0) {
-    sections.push("CREAT TASK (task đã tạo tham khảo/kiểm tra trùng):\n" + JSON.stringify(context.recentCreatedTasks.slice(0, 5)));
+    sections.push("CREAT TASK (task đã tạo tham khảo/kiểm tra trùng):\n" + JSON.stringify(context.recentCreatedTasks.slice(0, 3)));
   }
 
   if (sections.length === 0) return "";
@@ -105,13 +105,13 @@ function buildContextPrompt(context) {
 function buildGeminiRequestBody(message, history, context) {
   const contents = [];
   if (Array.isArray(history)) {
-    const recent = history.slice(-6);
+    const recent = history.slice(-4);
     for (let i = 0; i < recent.length; i++) {
       const item = recent[i];
       if (!item || !item.text) continue;
       contents.push({
         role: item.role === "assistant" ? "model" : "user",
-        parts: [{ text: String(item.text).slice(0, 1200) }]
+        parts: [{ text: String(item.text).slice(0, 500) }]
       });
     }
   }

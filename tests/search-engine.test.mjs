@@ -455,4 +455,17 @@ test("buildAiChatContext detects aircraft from DATA CONF and gathers matching ta
   assert.equal(ctx.parts[0]["Issue seat cover / remarks"], undefined);
   assert.equal(ctx.recentCreatedTasks.length, 1);
   assert.equal(ctx.recentCreatedTasks[0].ac, "VN-A874");
+
+  // Follow-up turn without repeating AC should keep scoping to fallbackAcCode
+  const followUp = Engine.buildAiChatContext({
+    query: "Viết lại câu trả lời thay ở ghế 14C",
+    taskRows,
+    pnRows,
+    confRows,
+    ctRows: [],
+    fallbackAcCode: ctx.detectedAcCode
+  });
+  assert.equal(followUp.detectedAcCode, "VN-A874");
+  assert.equal(followUp.detectedType, "B787");
+  assert.equal(followUp.matchedAircraft.length, 1);
 });

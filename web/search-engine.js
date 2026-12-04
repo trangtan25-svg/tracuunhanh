@@ -946,6 +946,7 @@
     var pnRows = Array.isArray(opts && opts.pnRows) ? opts.pnRows : [];
     var confRows = Array.isArray(opts && opts.confRows) ? opts.confRows : [];
     var ctRows = Array.isArray(opts && opts.ctRows) ? opts.ctRows : [];
+    var fallbackAcCode = String((opts && opts.fallbackAcCode) || "").trim();
 
     var stopWords = {
       tao: true, wo: true, tim: true, kiem: true, tra: true, cho: true, tau: true,
@@ -961,7 +962,7 @@
       return t.length >= 2 && !stopWords[t];
     });
 
-    // 1. Dò mã tàu bay hoặc dòng tàu bay trong câu hỏi
+    // 1. Dò mã tàu bay hoặc dòng tàu bay trong câu hỏi (kể cả nhớ lại tàu ở câu trước khi hỏi tiếp)
     var matchedAircraft = [];
     var detectedType = "";
     var detectedAcCode = "";
@@ -986,6 +987,22 @@
         if (!detectedAcCode) detectedAcCode = code;
         if (!detectedType) detectedType = getConfAcType(cr);
       }
+    }
+
+    if (!detectedAcCode && fallbackAcCode) {
+      var fbBare = stripAcPrefix(fallbackAcCode);
+      for (var f = 0; f < confRows.length; f++) {
+        var fcr = confRows[f];
+        var fCode = getConfAcCode(fcr);
+        if (fCode && stripAcPrefix(fCode) === fbBare) {
+          seenAc[fCode.toUpperCase()] = true;
+          matchedAircraft.push(compactRowCopy(fcr));
+          detectedAcCode = fCode;
+          detectedType = getConfAcType(fcr);
+          break;
+        }
+      }
+      if (!detectedAcCode) detectedAcCode = fallbackAcCode;
     }
 
     if (!detectedType) {
@@ -1032,10 +1049,10 @@
         scoredTasks.push({
           row: {
             ac: rowAc,
-            type2: tr["TYPE2"] || "",
-            task: tr["TASK"] || "",
-            content: tr["CONTENT"] || "",
-            cat: tr["CAT"] || ""
+            type2: truncateCellText(tr["TYPE2"], 80),
+            task: truncateCellText(tr["TASK"], 60),
+            content: truncateCellText(tr["CONTENT"], 180),
+            cat: truncateCellText(tr["CAT"], 40)
           },
           score: score + acBoost
         });
@@ -1091,11 +1108,11 @@
         scoredCt.push({
           row: {
             ac: ctAc,
-            doc: ct["Tài liệu"] || "",
-            workType: ct["Loại công việc"] || "",
-            location: ct["Vị trí"] || "",
-            wo: ct["Nội dụng WO"] || ct["Nội dung WO"] || "",
-            reply: ct["Nội dung trả lời"] || ""
+            doc: truncateCellText(ct["Tài liệu"], 80),
+            workType: truncateCellText(ct["Loại công việc"], 40),
+            location: truncateCellText(ct["Vị trí"], 60),
+            wo: truncateCellText(ct["Nội dụng WO"] || ct["Nội dung WO"], 200),
+            reply: truncateCellText(ct["Nội dung trả lời"], 200)
           },
           score: cScore,
           recency: c
@@ -1110,11 +1127,17 @@
     return {
       detectedAcCode: detectedAcCode,
       detectedType: detectedType,
-      matchedAircraft: matchedAircraft.slice(0, 5),
-      tasks: scoredTasks.slice(0, 10).map(function (x) { return x.row; }),
-      parts: scoredParts.slice(0, 8).map(function (x) { return x.row; }),
-      recentCreatedTasks: scoredCt.slice(0, 5).map(function (x) { return x.row; })
+      matchedAircraft: matchedAircraft.slice(0, 3),
+      tasks: scoredTasks.slice(0, 6).map(function (x) { return x.row; }),
+      parts: scoredParts.slice(0, 6).map(function (x) { return x.row; }),
+      recentCreatedTasks: scoredCt.slice(0, 3).map(function (x) { return x.row; })
     };
+  }
+
+  function truncateCellText(value, maxLen) {
+    var str = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+    if (!maxLen || str.length <= maxLen) return str;
+    return str.slice(0, maxLen - 1) + "…";
   }
 
   function compactRowCopy(row) {
@@ -1126,7 +1149,7 @@
       if (k === "_row") continue;
       var comp = normalizeVietnamese(k).replace(/[^a-z0-9]/g, "");
       if (comp === "id" || comp === "docref" || comp.indexOf("issueseat") !== -1) continue;
-      var v = String(row[k] == null ? "" : row[k]).trim();
+      var v = truncateCellText(row[k], 120);
       if (v) out[k] = v;
     }
     return out;
