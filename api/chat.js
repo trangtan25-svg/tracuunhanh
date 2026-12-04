@@ -1,12 +1,19 @@
 /**
  * Vercel Serverless Function: /api/chat
- * Trợ lý AI sử dụng Google Gemini Free Tier (mặc định gemini-3.5-flash-lite)
+ * Trợ lý AI sử dụng Google Gemini Free Tier (mặc định gemini-3.1-flash-lite)
  * Kết hợp Mini-RAG cục bộ từ dữ liệu Google Sheet và mẫu chuẩn WO / Trả lời.
  */
 
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
-const GEMINI_TIMEOUT_MS = 9200;
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+const FALLBACK_MODELS = [
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash"
+];
+const TOTAL_DEADLINE_MS = 8800;
+const PER_ATTEMPT_MAX_MS = 6200;
+const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -122,7 +129,7 @@ function buildGeminiRequestBody(message, history, context) {
     contents: contents,
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 1200,
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA
     }
@@ -159,13 +166,14 @@ function getModelCandidates() {
   return list;
 }
 
-async function callGeminiModel(model, apiKey, body) {
+async function callGeminiModel(model, apiKey, body, timeoutMs) {
   const url =
     "https://generativelanguage.googleapis.com/v1beta/models/" +
     encodeURIComponent(model) +
     ":generateContent";
+  const effectiveTimeout = Math.max(1500, Number(timeoutMs) || PER_ATTEMPT_MAX_MS);
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), effectiveTimeout) : null;
 
   try {
     const fetchOpts = {
@@ -220,17 +228,35 @@ async function handler(req, res) {
 
   const requestBody = buildGeminiRequestBody(message, body.history, body.context);
   const models = getModelCandidates();
+  const startedAt = Date.now();
 
   try {
     let lastResult = null;
+    let lastNetworkError = null;
     let usedModel = models[0];
 
     for (let i = 0; i < models.length; i++) {
+      const elapsed = Date.now() - startedAt;
+      const remaining = TOTAL_DEADLINE_MS - elapsed;
+      if (remaining < 1500) break;
+
       usedModel = models[i];
-      lastResult = await callGeminiModel(usedModel, apiKey, requestBody);
-      if (lastResult.ok) break;
-      // Chỉ thử model dự phòng khi gặp lỗi model không tồn tại (404)
-      if (lastResult.status !== 404) break;
+      lastNetworkError = null;
+      const attemptTimeout = i < models.length - 1 ? Math.min(PER_ATTEMPT_MAX_MS, remaining) : remaining;
+      try {
+        lastResult = await callGeminiModel(usedModel, apiKey, requestBody, attemptTimeout);
+        if (lastResult.ok) break;
+        // Chuyển sang model dự phòng nếu model hiện tại không khả dụng (404), quá tải (503) hoặc chạm rate limit (429)
+        if (!RETRYABLE_STATUSES.has(lastResult.status)) break;
+      } catch (attemptErr) {
+        lastNetworkError = attemptErr;
+        // Nếu timeout hoặc lỗi mạng tạm thời và vẫn còn thời gian trong budget, thử model kế tiếp
+        if (Date.now() - startedAt >= TOTAL_DEADLINE_MS - 1500) break;
+      }
+    }
+
+    if (lastNetworkError && (!lastResult || !lastResult.ok)) {
+      throw lastNetworkError;
     }
 
     if (!lastResult || !lastResult.ok) {
@@ -245,10 +271,19 @@ async function handler(req, res) {
           error: "Gemini Free Tier đang chạm giới hạn lượt/phút hoặc ngày. Hãy đợi khoảng 30–60 giây rồi thử lại."
         });
       }
-      if (status === 401 || status === 403) {
+      if (status === 503) {
+        return res.status(503).json({
+          ok: false,
+          transientOverload: true,
+          error: "Các model Gemini Free Tier đang quá tải tạm thời (503). Vui lòng đợi vài giây rồi gửi lại."
+        });
+      }
+      if (status === 400 || status === 401 || status === 403) {
         return res.status(status).json({
           ok: false,
-          error: "GEMINI_API_KEY không hợp lệ hoặc bị hạn chế quyền truy cập."
+          error: upstreamMsg
+            ? "Lỗi cấu hình/API key Gemini (" + status + "): " + upstreamMsg
+            : "GEMINI_API_KEY không hợp lệ hoặc bị hạn chế quyền truy cập."
         });
       }
       return res.status(502).json({

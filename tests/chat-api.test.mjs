@@ -68,7 +68,7 @@ test("chat handler returns 400 when message is empty", async () => {
   }
 });
 
-test("chat handler calls Gemini Free Tier API, handles 404 model fallback, and parses JSON draft", async () => {
+test("chat handler calls Gemini Free Tier API, handles 503/404 model fallback, and parses JSON draft", async () => {
   const originalFetch = globalThis.fetch;
   const prevKey = process.env.GEMINI_API_KEY;
   const prevModel = process.env.GEMINI_MODEL;
@@ -81,8 +81,8 @@ test("chat handler calls Gemini Free Tier API, handles 404 model fallback, and p
     if (requestedUrls.length === 1) {
       return {
         ok: false,
-        status: 404,
-        text: async () => JSON.stringify({ error: { message: "Model not found" } })
+        status: 503,
+        text: async () => JSON.stringify({ error: { message: "Model experiencing high demand" } })
       };
     }
     return {
@@ -133,13 +133,13 @@ test("chat handler calls Gemini Free Tier API, handles 404 model fallback, and p
 
     assert.equal(res.statusCode, 200);
     assert.equal(requestedUrls.length, 2);
-    assert.match(requestedUrls[0].url, /gemini-3\.5-flash-lite:generateContent/);
-    assert.match(requestedUrls[1].url, /gemini-2\.5-flash-lite:generateContent/);
+    assert.match(requestedUrls[0].url, /gemini-3\.1-flash-lite:generateContent/);
+    assert.match(requestedUrls[1].url, /gemini-3\.5-flash-lite:generateContent/);
     assert.equal(requestedUrls[0].headers["x-goog-api-key"], "test-gemini-key");
 
     const parsed = JSON.parse(res.body);
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.model, "gemini-2.5-flash-lite");
+    assert.equal(parsed.model, "gemini-3.5-flash-lite");
     assert.equal(parsed.reply.draftTask.ac, "VN-A874");
     assert.deepEqual(parsed.reply.references, ["TASK 25-21-01-01", "P/N PN-787-GEN"]);
   } finally {
@@ -170,6 +170,37 @@ test("chat handler returns 429 rateLimited notice when Gemini Free Tier quota is
     const parsed = JSON.parse(res.body);
     assert.equal(parsed.ok, false);
     assert.equal(parsed.rateLimited, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("chat handler returns 503 transientOverload when all fallback models return 503", async () => {
+  const originalFetch = globalThis.fetch;
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+
+  const tried = [];
+  globalThis.fetch = async (url) => {
+    tried.push(String(url));
+    return {
+      ok: false,
+      status: 503,
+      text: async () => JSON.stringify({ error: { message: "High demand" } })
+    };
+  };
+
+  try {
+    const req = { method: "POST", headers: {}, body: { message: "Hỏi thử" } };
+    const res = createMockRes();
+    await chatHandler(req, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(tried.length, 4);
+    const parsed = JSON.parse(res.body);
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.transientOverload, true);
   } finally {
     globalThis.fetch = originalFetch;
     if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
