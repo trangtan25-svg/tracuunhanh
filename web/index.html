@@ -27,6 +27,15 @@
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="brand">
+          <button type="button" class="btn btn-ghost btn-icon sidebar-toggle-btn" id="sidebarToggleBtn"
+            aria-label="Mở menu chọn Phần 1, 2, 3, 4" aria-controls="appSidebar" aria-expanded="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <div class="brand-mark" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
@@ -37,6 +46,7 @@
           <div class="brand-text">
             <h1 class="brand-title" id="appTitle">DATA TASK SEARCH</h1>
             <p class="brand-subtitle" id="appSubtitle">Tra cứu nhanh cấu hình tàu bay &amp; dữ liệu kỹ thuật</p>
+            <span class="active-part-badge" id="activePartLabel">Phần 1: Tra cứu Task</span>
           </div>
         </div>
 
@@ -62,50 +72,94 @@
           </button>
         </div>
       </div>
+    </header>
 
-      <!-- Two-Part Navigation Tabs -->
-      <div class="container nav-tabs-wrap">
-        <div class="nav-tabs" role="tablist" aria-label="Phân hệ tra cứu">
-          <button type="button" class="nav-tab is-active" id="tabPart1" role="tab" aria-selected="true"
-            aria-controls="panelPart1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <div class="app-body">
+      <!-- Left Sidebar Navigation (Drawer trên điện thoại, cột trái trên Desktop/iPad ngang) -->
+      <aside class="app-sidebar" id="appSidebar" aria-label="Điều hướng phân hệ tra cứu">
+        <div class="sidebar-header">
+          <span class="sidebar-heading">Phân hệ tra cứu</span>
+          <button type="button" class="btn btn-ghost btn-icon sidebar-close-btn" id="sidebarCloseBtn"
+            aria-label="Đóng menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
             </svg>
-            <span>Phần 1: Tra cứu Task</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart2" role="tab" aria-selected="false"
-            aria-controls="panelPart2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14" />
-              <path d="M5 12h14" />
-            </svg>
-            <span>Phần 2: Tạo Task</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart3" role="tab" aria-selected="false"
-            aria-controls="panelPart3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path
-                d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-              <path d="m3.3 7 8.7 5 8.7-5" />
-              <path d="M12 22V12" />
-            </svg>
-            <span>Phần 3: Tra cứu PN</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart4" role="tab" aria-selected="false"
-            aria-controls="panelPart4">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path
-                d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
-            </svg>
-            <span>Phần 4: DATA CONF</span>
           </button>
         </div>
-      </div>
-    </header>
+
+        <nav class="sidebar-nav" role="tablist" aria-label="Chọn phần tra cứu" aria-orientation="vertical">
+          <button type="button" class="sidebar-nav-btn is-active" id="tabPart1" role="tab" aria-selected="true"
+            aria-controls="panelPart1">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 1: Tra cứu Task</span>
+              <span class="sidebar-nav-sub">Tìm AMM, CMM, DMC, SD</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart2" role="tab" aria-selected="false"
+            aria-controls="panelPart2">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 2: Tạo Task</span>
+              <span class="sidebar-nav-sub">Soạn WO, kiểm tra trùng</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart3" role="tab" aria-selected="false"
+            aria-controls="panelPart3">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 3: Tra cứu PN</span>
+              <span class="sidebar-nav-sub">Vật tư, P/N, ALT P/N</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart4" role="tab" aria-selected="false"
+            aria-controls="panelPart4">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 4: DATA CONF</span>
+              <span class="sidebar-nav-sub">Cấu hình từng tàu bay</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <span>Bấm chọn để chuyển nhanh phân hệ. Dùng AI ở góc dưới khi cần hỏi nhanh.</span>
+        </div>
+      </aside>
+
+      <div class="workspace-main">
 
     <!-- PART 1: QUICK ANSWER -->
     <div id="panelPart1" role="tabpanel" aria-labelledby="tabPart1">
@@ -606,6 +660,8 @@
         </div>
       </main>
     </div>
+      </div><!-- /.workspace-main -->
+    </div><!-- /.app-body -->
   </div>
 
   <!-- Record Detail Modal / Drawer -->

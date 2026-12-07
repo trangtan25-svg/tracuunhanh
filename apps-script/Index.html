@@ -205,59 +205,202 @@ a,
   gap: var(--space-sm);
 }
 
-/* Two-Part Navigation Tabs */
-.nav-tabs-wrap {
-  border-top: 1px solid #e2e8f0;
-  padding-top: 8px;
-  padding-bottom: 0;
-}
-
-.nav-tabs {
-  display: flex;
-  gap: var(--space-sm);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.nav-tab {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: none;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--color-muted-foreground);
-  font-size: 0.9375rem;
-  font-weight: 600;
+.active-part-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
-  border-radius: 8px 8px 0 0;
+  margin-top: 3px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-.nav-tab:hover {
+.sidebar-toggle-btn {
+  flex-shrink: 0;
   color: var(--color-foreground);
+  border: 1px solid var(--color-border);
   background-color: var(--color-background);
 }
 
-.nav-tab.is-active {
-  color: var(--color-foreground);
-  border-bottom-color: var(--color-primary-strong);
-  background-color: #f0fdf4;
+/* App Body + Left Sidebar Navigation */
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
 }
 
-.nav-badge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-muted);
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+.app-sidebar {
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px;
+  gap: 10px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sidebar-heading {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-muted-foreground);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-nav-btn {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebar-nav-btn:hover {
+  background-color: var(--color-background);
+  border-color: var(--color-border);
+}
+
+.sidebar-nav-btn.is-active {
+  background-color: #ecfdf5;
+  border-color: #6ee7b7;
+  box-shadow: inset 3px 0 0 var(--color-primary-strong);
+  color: var(--color-foreground);
+}
+
+.sidebar-nav-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: var(--color-background);
+  color: var(--color-muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-nav-btn.is-active .sidebar-nav-icon {
+  background-color: var(--color-primary-strong);
+  color: #ffffff;
+}
+
+.sidebar-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.sidebar-nav-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.sidebar-nav-sub {
+  font-size: 0.75rem;
+  color: var(--color-muted-foreground);
+  line-height: 1.25;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 10px 8px 4px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-muted-foreground);
+}
+
+@media (max-width: 959px) {
+  .brand-subtitle {
+    display: none;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(296px, 84vw);
+    z-index: 75;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.22);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s ease;
+    overflow-y: auto;
+  }
+
+  .app-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+}
+
+@media (min-width: 960px) {
+  .sidebar-toggle-btn,
+  .sidebar-close-btn,
+  .active-part-badge {
+    display: none;
+  }
+
+  .app-sidebar {
+    flex: 0 0 248px;
+    width: 248px;
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .workspace-main > div > .search-section .container,
+  .workspace-main > div > .main-content .container,
+  .workspace-main > .main-content .container {
+    max-width: 1120px;
+  }
 }
 
 /* Buttons */
@@ -1729,16 +1872,6 @@ mark.search-mark {
 
 /* Responsive Breakpoints: Mobile polish, iPad (768px+) & Desktop (1024px+) */
 @media (max-width: 767px) {
-  .nav-tabs {
-    gap: 4px;
-  }
-
-  .nav-tab {
-    padding: 8px 10px;
-    font-size: 0.84375rem;
-    gap: 6px;
-  }
-
   .hide-on-mobile {
     display: none;
   }
@@ -2360,6 +2493,15 @@ mark.search-mark {
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="brand">
+          <button type="button" class="btn btn-ghost btn-icon sidebar-toggle-btn" id="sidebarToggleBtn"
+            aria-label="Mở menu chọn Phần 1, 2, 3, 4" aria-controls="appSidebar" aria-expanded="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <div class="brand-mark" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
@@ -2370,6 +2512,7 @@ mark.search-mark {
           <div class="brand-text">
             <h1 class="brand-title" id="appTitle">DATA TASK SEARCH</h1>
             <p class="brand-subtitle" id="appSubtitle">Tra cứu nhanh cấu hình tàu bay &amp; dữ liệu kỹ thuật</p>
+            <span class="active-part-badge" id="activePartLabel">Phần 1: Tra cứu Task</span>
           </div>
         </div>
 
@@ -2395,50 +2538,94 @@ mark.search-mark {
           </button>
         </div>
       </div>
+    </header>
 
-      <!-- Two-Part Navigation Tabs -->
-      <div class="container nav-tabs-wrap">
-        <div class="nav-tabs" role="tablist" aria-label="Phân hệ tra cứu">
-          <button type="button" class="nav-tab is-active" id="tabPart1" role="tab" aria-selected="true"
-            aria-controls="panelPart1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <div class="app-body">
+      <!-- Left Sidebar Navigation (Drawer trên điện thoại, cột trái trên Desktop/iPad ngang) -->
+      <aside class="app-sidebar" id="appSidebar" aria-label="Điều hướng phân hệ tra cứu">
+        <div class="sidebar-header">
+          <span class="sidebar-heading">Phân hệ tra cứu</span>
+          <button type="button" class="btn btn-ghost btn-icon sidebar-close-btn" id="sidebarCloseBtn"
+            aria-label="Đóng menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
             </svg>
-            <span>Phần 1: Tra cứu Task</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart2" role="tab" aria-selected="false"
-            aria-controls="panelPart2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14" />
-              <path d="M5 12h14" />
-            </svg>
-            <span>Phần 2: Tạo Task</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart3" role="tab" aria-selected="false"
-            aria-controls="panelPart3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path
-                d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-              <path d="m3.3 7 8.7 5 8.7-5" />
-              <path d="M12 22V12" />
-            </svg>
-            <span>Phần 3: Tra cứu PN</span>
-          </button>
-          <button type="button" class="nav-tab" id="tabPart4" role="tab" aria-selected="false"
-            aria-controls="panelPart4">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path
-                d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
-            </svg>
-            <span>Phần 4: DATA CONF</span>
           </button>
         </div>
-      </div>
-    </header>
+
+        <nav class="sidebar-nav" role="tablist" aria-label="Chọn phần tra cứu" aria-orientation="vertical">
+          <button type="button" class="sidebar-nav-btn is-active" id="tabPart1" role="tab" aria-selected="true"
+            aria-controls="panelPart1">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 1: Tra cứu Task</span>
+              <span class="sidebar-nav-sub">Tìm AMM, CMM, DMC, SD</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart2" role="tab" aria-selected="false"
+            aria-controls="panelPart2">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 2: Tạo Task</span>
+              <span class="sidebar-nav-sub">Soạn WO, kiểm tra trùng</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart3" role="tab" aria-selected="false"
+            aria-controls="panelPart3">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 3: Tra cứu PN</span>
+              <span class="sidebar-nav-sub">Vật tư, P/N, ALT P/N</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart4" role="tab" aria-selected="false"
+            aria-controls="panelPart4">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 4: DATA CONF</span>
+              <span class="sidebar-nav-sub">Cấu hình từng tàu bay</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <span>Bấm chọn để chuyển nhanh phân hệ. Dùng AI ở góc dưới khi cần hỏi nhanh.</span>
+        </div>
+      </aside>
+
+      <div class="workspace-main">
 
     <!-- PART 1: QUICK ANSWER -->
     <div id="panelPart1" role="tabpanel" aria-labelledby="tabPart1">
@@ -2939,6 +3126,8 @@ mark.search-mark {
         </div>
       </main>
     </div>
+      </div><!-- /.workspace-main -->
+    </div><!-- /.app-body -->
   </div>
 
   <!-- Record Detail Modal / Drawer -->
@@ -4884,6 +5073,11 @@ window.SHEET_PN_SAMPLE_DATA = {
   var dom = {
     appTitle: document.getElementById("appTitle"),
     appSubtitle: document.getElementById("appSubtitle"),
+    activePartLabel: document.getElementById("activePartLabel"),
+    appSidebar: document.getElementById("appSidebar"),
+    sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+    sidebarToggleBtn: document.getElementById("sidebarToggleBtn"),
+    sidebarCloseBtn: document.getElementById("sidebarCloseBtn"),
     tabPart1: document.getElementById("tabPart1"),
     tabPart2: document.getElementById("tabPart2"),
     tabPart3: document.getElementById("tabPart3"),
@@ -5369,6 +5563,23 @@ window.SHEET_PN_SAMPLE_DATA = {
       });
     }
 
+    if (dom.sidebarToggleBtn) {
+      dom.sidebarToggleBtn.addEventListener("click", function () {
+        var isOpen = dom.appSidebar && dom.appSidebar.classList.contains("is-open");
+        toggleSidebar(!isOpen);
+      });
+    }
+    if (dom.sidebarCloseBtn) {
+      dom.sidebarCloseBtn.addEventListener("click", function () {
+        toggleSidebar(false);
+      });
+    }
+    if (dom.sidebarBackdrop) {
+      dom.sidebarBackdrop.addEventListener("click", function () {
+        toggleSidebar(false);
+      });
+    }
+
     bindCreateTaskEvents();
     bindPart3Events();
     bindPart4Events();
@@ -5457,6 +5668,10 @@ window.SHEET_PN_SAMPLE_DATA = {
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.appSidebar && dom.appSidebar.classList.contains("is-open")) {
+          toggleSidebar(false);
+          return;
+        }
         if (!dom.detailModal.hidden) {
           closeDetailModal();
           return;
@@ -5494,12 +5709,39 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
   }
 
+  function toggleSidebar(open) {
+    if (!dom.appSidebar) return;
+    var shouldOpen = Boolean(open);
+    dom.appSidebar.classList.toggle("is-open", shouldOpen);
+    if (dom.sidebarBackdrop) {
+      dom.sidebarBackdrop.hidden = !shouldOpen;
+    }
+    if (dom.sidebarToggleBtn) {
+      dom.sidebarToggleBtn.setAttribute("aria-expanded", String(shouldOpen));
+    }
+    if (window.innerWidth < 960) {
+      document.body.style.overflow = shouldOpen ? "hidden" : "";
+    } else {
+      document.body.style.overflow = "";
+    }
+  }
+
   function switchPart(part) {
     state.activePart = part;
     var isPart1 = part === "part1";
     var isPart2 = part === "part2";
     var isPart3 = part === "part3";
     var isPart4 = part === "part4";
+
+    var partNames = {
+      part1: "Phần 1: Tra cứu Task",
+      part2: "Phần 2: Tạo Task",
+      part3: "Phần 3: Tra cứu PN",
+      part4: "Phần 4: DATA CONF"
+    };
+    if (dom.activePartLabel && partNames[part]) {
+      dom.activePartLabel.textContent = partNames[part];
+    }
 
     dom.tabPart1.classList.toggle("is-active", isPart1);
     dom.tabPart1.setAttribute("aria-selected", String(isPart1));
@@ -5521,6 +5763,10 @@ window.SHEET_PN_SAMPLE_DATA = {
     }
     if (dom.panelPart4) {
       dom.panelPart4.hidden = !isPart4;
+    }
+
+    if (window.innerWidth < 960) {
+      toggleSidebar(false);
     }
 
     if (isPart2) {

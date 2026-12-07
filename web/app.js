@@ -92,6 +92,11 @@
   var dom = {
     appTitle: document.getElementById("appTitle"),
     appSubtitle: document.getElementById("appSubtitle"),
+    activePartLabel: document.getElementById("activePartLabel"),
+    appSidebar: document.getElementById("appSidebar"),
+    sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+    sidebarToggleBtn: document.getElementById("sidebarToggleBtn"),
+    sidebarCloseBtn: document.getElementById("sidebarCloseBtn"),
     tabPart1: document.getElementById("tabPart1"),
     tabPart2: document.getElementById("tabPart2"),
     tabPart3: document.getElementById("tabPart3"),
@@ -577,6 +582,23 @@
       });
     }
 
+    if (dom.sidebarToggleBtn) {
+      dom.sidebarToggleBtn.addEventListener("click", function () {
+        var isOpen = dom.appSidebar && dom.appSidebar.classList.contains("is-open");
+        toggleSidebar(!isOpen);
+      });
+    }
+    if (dom.sidebarCloseBtn) {
+      dom.sidebarCloseBtn.addEventListener("click", function () {
+        toggleSidebar(false);
+      });
+    }
+    if (dom.sidebarBackdrop) {
+      dom.sidebarBackdrop.addEventListener("click", function () {
+        toggleSidebar(false);
+      });
+    }
+
     bindCreateTaskEvents();
     bindPart3Events();
     bindPart4Events();
@@ -665,6 +687,10 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.appSidebar && dom.appSidebar.classList.contains("is-open")) {
+          toggleSidebar(false);
+          return;
+        }
         if (!dom.detailModal.hidden) {
           closeDetailModal();
           return;
@@ -702,12 +728,39 @@
     });
   }
 
+  function toggleSidebar(open) {
+    if (!dom.appSidebar) return;
+    var shouldOpen = Boolean(open);
+    dom.appSidebar.classList.toggle("is-open", shouldOpen);
+    if (dom.sidebarBackdrop) {
+      dom.sidebarBackdrop.hidden = !shouldOpen;
+    }
+    if (dom.sidebarToggleBtn) {
+      dom.sidebarToggleBtn.setAttribute("aria-expanded", String(shouldOpen));
+    }
+    if (window.innerWidth < 960) {
+      document.body.style.overflow = shouldOpen ? "hidden" : "";
+    } else {
+      document.body.style.overflow = "";
+    }
+  }
+
   function switchPart(part) {
     state.activePart = part;
     var isPart1 = part === "part1";
     var isPart2 = part === "part2";
     var isPart3 = part === "part3";
     var isPart4 = part === "part4";
+
+    var partNames = {
+      part1: "Phần 1: Tra cứu Task",
+      part2: "Phần 2: Tạo Task",
+      part3: "Phần 3: Tra cứu PN",
+      part4: "Phần 4: DATA CONF"
+    };
+    if (dom.activePartLabel && partNames[part]) {
+      dom.activePartLabel.textContent = partNames[part];
+    }
 
     dom.tabPart1.classList.toggle("is-active", isPart1);
     dom.tabPart1.setAttribute("aria-selected", String(isPart1));
@@ -729,6 +782,10 @@
     }
     if (dom.panelPart4) {
       dom.panelPart4.hidden = !isPart4;
+    }
+
+    if (window.innerWidth < 960) {
+      toggleSidebar(false);
     }
 
     if (isPart2) {
