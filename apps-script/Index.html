@@ -106,6 +106,11 @@ body {
   border: 0;
 }
 
+/* Đảm bảo mọi phần tử có thuộc tính hidden luôn ẩn hoàn toàn kể cả khi có display: flex/grid */
+[hidden] {
+  display: none !important;
+}
+
 button,
 input,
 select {
@@ -358,7 +363,7 @@ a,
   z-index: 20;
   background-color: var(--color-background);
   border-bottom: 1px solid var(--color-border);
-  padding-block: 12px;
+  padding-block: 10px;
 }
 
 .search-panel {
@@ -480,6 +485,10 @@ a,
   gap: 8px;
 }
 
+.filters-stack:not(:has(.chips-row:not(:empty):not([hidden]))) {
+  display: none;
+}
+
 /* Quick Chips Row */
 .chips-row {
   display: flex;
@@ -539,7 +548,7 @@ a,
 /* Main Content */
 .main-content {
   flex: 1;
-  padding-block: var(--space-md) var(--space-xl);
+  padding-block: 10px var(--space-xl);
 }
 
 .main-content[hidden] {
@@ -734,7 +743,7 @@ a,
   justify-content: space-between;
   gap: var(--space-sm);
   flex-wrap: wrap;
-  margin-bottom: var(--space-md);
+  margin-bottom: 10px;
 }
 
 .results-meta {
@@ -807,6 +816,10 @@ a,
   background-color: var(--color-surface);
   margin-bottom: var(--space-md);
   font-size: 0.9375rem;
+}
+
+.notice-banner[hidden] {
+  display: none;
 }
 
 .notice-banner.is-error {
@@ -1838,6 +1851,10 @@ mark.search-mark {
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
+}
+
+.pn-filters-grid:not(:has(.pn-filter-field:not([hidden]))) {
+  display: none;
 }
 
 @media (min-width: 768px) {
