@@ -1,0 +1,18 @@
+{
+  "name": "DATA TASK SEARCH — Tra Cứu Nhanh Cabin",
+  "short_name": "TraCứu Cabin",
+  "description": "Tra cứu Task, P/N, cấu hình tàu bay DATA CONF và tạo Task Offline suốt ca làm việc.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

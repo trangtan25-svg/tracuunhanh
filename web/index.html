@@ -4,7 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#047857" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TraCứu Cabin" />
   <title>DATA TASK SEARCH — Tra Cứu Nhanh</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,6 +41,12 @@
         </div>
 
         <div class="topbar-actions">
+          <div class="net-pill is-online" id="networkStatusPill" role="status" aria-live="polite"
+            title="Trạng thái kết nối mạng &amp; bộ nhớ đệm trong ca">
+            <span class="net-dot" aria-hidden="true"></span>
+            <span id="networkStatusLabel">Online</span>
+          </div>
+
           <button type="button" class="status-pill" id="connectionBtn" aria-label="Cài đặt kết nối Google Sheet">
             <span class="status-dot" aria-hidden="true"></span>
             <span id="connectionLabel">Đang tải...</span>
@@ -171,6 +183,17 @@
         <div class="notice-banner" id="ctNoticeBanner" hidden>
           <div class="notice-banner-text" id="ctNoticeText"></div>
         </div>
+
+        <section class="ct-outbox-card" id="ctOutboxCard" aria-live="polite" hidden>
+          <div class="ct-outbox-head">
+            <div>
+              <strong class="ct-outbox-title">Hàng đợi chờ đồng bộ (<span id="ctOutboxCount">0</span> task)</strong>
+              <p class="ct-outbox-sub">Đã lưu an toàn trên máy lúc sóng yếu/mất mạng. Sẽ tự gửi khi có mạng hoặc bấm đồng bộ.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="ctSyncOutboxBtn">Đồng bộ ngay lên Sheet</button>
+          </div>
+          <div class="ct-outbox-list" id="ctOutboxList"></div>
+        </section>
 
         <article class="task-form-card">
           <div class="task-form-head">
@@ -707,6 +730,7 @@
 
   <script src="./config.js"></script>
   <script src="./sample-data.js"></script>
+  <script src="./offline-store.js"></script>
   <script src="./search-engine.js"></script>
   <script src="./app.js"></script>
 </body>

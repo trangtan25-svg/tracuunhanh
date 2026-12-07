@@ -2,6 +2,7 @@
   "use strict";
 
   var Engine = window.SheetSearchEngine;
+  var OfflineStore = window.SheetOfflineStore || null;
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
   var PnSampleData = window.SHEET_PN_SAMPLE_DATA;
@@ -35,6 +36,13 @@
     loading: false,
     error: "",
     bgPreloadRunning: false,
+    isOnline: typeof navigator === "undefined" ? true : navigator.onLine !== false,
+    offlineFallbackAt: 0,
+    outboxItems: [],
+    outboxSyncing: false,
+    confStaleAt: 0,
+    pnStaleAt: 0,
+    ctStaleAt: 0,
     // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA TASK SEARCH
     confRows: [],
     confLoaded: false,
@@ -207,12 +215,329 @@
     aiChatForm: document.getElementById("aiChatForm"),
     aiChatInput: document.getElementById("aiChatInput"),
     aiChatSendBtn: document.getElementById("aiChatSendBtn"),
+    networkStatusPill: document.getElementById("networkStatusPill"),
+    networkStatusLabel: document.getElementById("networkStatusLabel"),
+    ctOutboxCard: document.getElementById("ctOutboxCard"),
+    ctOutboxCount: document.getElementById("ctOutboxCount"),
+    ctSyncOutboxBtn: document.getElementById("ctSyncOutboxBtn"),
+    ctOutboxList: document.getElementById("ctOutboxList"),
     toast: document.getElementById("toast")
   };
 
   var debounceTimer = null;
+  var part2DraftTimer = null;
   var toastTimer = null;
   var lastFocusedEl = null;
+
+  function formatCacheTime(ts) {
+    if (OfflineStore && OfflineStore.formatSavedTime) {
+      return OfflineStore.formatSavedTime(ts);
+    }
+    try {
+      return ts ? new Date(Number(ts)).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function isTransientNetworkError(err) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+    if (!err) return false;
+    return Boolean(
+      err.isTimeout ||
+      err.status === 502 ||
+      err.status === 503 ||
+      err.status === 504 ||
+      /Failed to fetch|NetworkError|Load failed|Hết thời gian|Không thể kết nối|Không thể gửi/i.test(err.message || "")
+    );
+  }
+
+  function updateNetworkStatusPill() {
+    if (!dom.networkStatusPill || !dom.networkStatusLabel) return;
+    var online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+    state.isOnline = online;
+    var pendingCount = Array.isArray(state.outboxItems) ? state.outboxItems.length : 0;
+    var staleTs = state.offlineFallbackAt || state.confStaleAt || state.pnStaleAt || state.ctStaleAt || 0;
+
+    dom.networkStatusPill.classList.remove("is-online", "is-stale", "is-offline");
+    if (!online) {
+      dom.networkStatusPill.classList.add("is-offline");
+      var offText = "Offline";
+      if (pendingCount > 0) offText += " • " + pendingCount + " chờ";
+      else if (staleTs) offText += " • Bản " + formatCacheTime(staleTs);
+      dom.networkStatusLabel.textContent = offText;
+      return;
+    }
+
+    if (pendingCount > 0) {
+      dom.networkStatusPill.classList.add("is-stale");
+      dom.networkStatusLabel.textContent = "Chờ đồng bộ (" + pendingCount + ")";
+      return;
+    }
+
+    if (staleTs) {
+      dom.networkStatusPill.classList.add("is-stale");
+      dom.networkStatusLabel.textContent = "Bản lưu " + formatCacheTime(staleTs);
+      return;
+    }
+
+    dom.networkStatusPill.classList.add("is-online");
+    dom.networkStatusLabel.textContent = "Online";
+  }
+
+  function registerServiceWorker() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (window.google && window.google.script) return;
+    var proto = window.location && window.location.protocol;
+    var host = (window.location && window.location.hostname) || "";
+    var isSecureOrLocal = proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!isSecureOrLocal) return;
+    if (/script\.google\.com|googleusercontent\.com/i.test(host)) return;
+    navigator.serviceWorker.register("./sw.js").catch(function () { });
+  }
+
+  function persistOfflineTabCache(tabKey, payloadMeta) {
+    if (!OfflineStore || !OfflineStore.saveTabCache) return;
+    OfflineStore.saveTabCache(tabKey, payloadMeta).catch(function () { });
+  }
+
+  function loadOfflineTabRecord(tabKey) {
+    if (!OfflineStore || !OfflineStore.loadTabCache) return Promise.resolve(null);
+    return OfflineStore.loadTabCache(tabKey).catch(function () { return null; });
+  }
+
+  function scheduleSavePart2Draft() {
+    if (!OfflineStore || !OfflineStore.savePart2Draft) return;
+    clearTimeout(part2DraftTimer);
+    part2DraftTimer = setTimeout(function () {
+      var draft = {
+        ac: dom.ctAcInput ? dom.ctAcInput.value : "",
+        workType: dom.ctWorkTypeInput ? dom.ctWorkTypeInput.value : "",
+        location: dom.ctLocationInput ? dom.ctLocationInput.value : "",
+        woItem: dom.ctWoItemInput ? dom.ctWoItemInput.value : "",
+        woCond: dom.ctWoCondInput ? dom.ctWoCondInput.value : "",
+        wo: dom.ctWoInput ? dom.ctWoInput.value : "",
+        doc: dom.ctDocInput ? dom.ctDocInput.value : "",
+        replyDetail: dom.ctReplyDetailInput ? dom.ctReplyDetailInput.value : "",
+        rev: dom.ctRevInput ? dom.ctRevInput.value : "",
+        reply: dom.ctReplyInput ? dom.ctReplyInput.value : "",
+        woManualEdited: state.woManualEdited,
+        replyManualEdited: state.replyManualEdited,
+        replyDetailManualEdited: state.replyDetailManualEdited
+      };
+      var hasContent = Boolean(
+        draft.ac || draft.workType || draft.location || draft.woItem ||
+        draft.woCond || draft.wo || draft.doc || draft.replyDetail || draft.rev || draft.reply
+      );
+      if (hasContent) {
+        OfflineStore.savePart2Draft(draft).catch(function () { });
+      } else {
+        OfflineStore.clearPart2Draft().catch(function () { });
+      }
+    }, 250);
+  }
+
+  function clearPart2DraftStorage() {
+    clearTimeout(part2DraftTimer);
+    if (OfflineStore && OfflineStore.clearPart2Draft) {
+      OfflineStore.clearPart2Draft().catch(function () { });
+    }
+  }
+
+  function restorePart2DraftIfEmpty() {
+    if (!OfflineStore || !OfflineStore.loadPart2Draft) return Promise.resolve();
+    return OfflineStore.loadPart2Draft().then(function (draft) {
+      if (!draft || !dom.ctAcInput) return;
+      var formAlreadyHasInput = Boolean(
+        dom.ctAcInput.value.trim() || dom.ctWoInput.value.trim() || dom.ctReplyInput.value.trim()
+      );
+      if (formAlreadyHasInput) return;
+      if (draft.ac) dom.ctAcInput.value = draft.ac;
+      if (draft.workType) dom.ctWorkTypeInput.value = draft.workType;
+      if (draft.location) dom.ctLocationInput.value = draft.location;
+      if (draft.woItem) dom.ctWoItemInput.value = draft.woItem;
+      if (draft.woCond) dom.ctWoCondInput.value = draft.woCond;
+      if (draft.wo) dom.ctWoInput.value = draft.wo;
+      if (draft.doc) dom.ctDocInput.value = draft.doc;
+      if (draft.replyDetail) dom.ctReplyDetailInput.value = draft.replyDetail;
+      if (draft.rev) dom.ctRevInput.value = draft.rev;
+      if (draft.reply) dom.ctReplyInput.value = draft.reply;
+      state.woManualEdited = Boolean(draft.woManualEdited);
+      state.replyManualEdited = Boolean(draft.replyManualEdited);
+      state.replyDetailManualEdited = Boolean(draft.replyDetailManualEdited);
+      updateWorkTypeChipState();
+      updateLocationChipState();
+      updateWoBuilderChipStates();
+      updateReplyDetailChipState();
+      updateRevChipState();
+      refreshPart2Helpers();
+    }).catch(function () { });
+  }
+
+  function renderOutboxCard() {
+    if (!dom.ctOutboxCard || !dom.ctOutboxList || !dom.ctOutboxCount) return;
+    var items = Array.isArray(state.outboxItems) ? state.outboxItems : [];
+    dom.ctOutboxCount.textContent = String(items.length);
+    if (dom.ctSyncOutboxBtn) {
+      dom.ctSyncOutboxBtn.disabled = state.outboxSyncing || items.length === 0;
+      dom.ctSyncOutboxBtn.textContent = state.outboxSyncing ? "Đang đồng bộ..." : "Đồng bộ ngay lên Sheet";
+    }
+    if (items.length === 0) {
+      dom.ctOutboxCard.hidden = true;
+      dom.ctOutboxList.innerHTML = "";
+      updateNetworkStatusPill();
+      return;
+    }
+
+    dom.ctOutboxCard.hidden = false;
+    dom.ctOutboxList.innerHTML = "";
+    items.forEach(function (item) {
+      var p = item && item.payload ? item.payload : {};
+      var row = document.createElement("div");
+      row.className = "ct-outbox-item";
+
+      var meta = document.createElement("div");
+      meta.className = "ct-outbox-meta";
+      var head = document.createElement("div");
+      head.innerHTML = "";
+      var strong = document.createElement("strong");
+      strong.textContent = (p["AC"] || "N/A") + (p["Vị trí"] ? " • " + p["Vị trí"] : "");
+      head.appendChild(strong);
+      head.appendChild(document.createTextNode(" (" + formatCacheTime(item.createdAt) + ")"));
+
+      var woLine = document.createElement("div");
+      woLine.className = "ct-outbox-wo";
+      woLine.textContent = p["Nội dụng WO"] || "";
+
+      meta.appendChild(head);
+      meta.appendChild(woLine);
+
+      var rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "copy-mini-btn";
+      rmBtn.textContent = "Xóa";
+      rmBtn.addEventListener("click", function () {
+        if (!OfflineStore || !OfflineStore.removeOutboxItem) return;
+        OfflineStore.removeOutboxItem(item.localId).then(function (next) {
+          state.outboxItems = next;
+          renderOutboxCard();
+        });
+      });
+
+      row.appendChild(meta);
+      row.appendChild(rmBtn);
+      dom.ctOutboxList.appendChild(row);
+    });
+    updateNetworkStatusPill();
+  }
+
+  function syncOutboxItems(isAuto) {
+    if (state.outboxSyncing || !OfflineStore || !OfflineStore.loadOutbox) return Promise.resolve();
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (!isAuto) showToast("Thiết bị đang Offline — chưa thể đồng bộ lên Sheet");
+      return Promise.resolve();
+    }
+
+    return OfflineStore.loadOutbox().then(function (items) {
+      state.outboxItems = items;
+      if (items.length === 0) {
+        renderOutboxCard();
+        return;
+      }
+
+      state.outboxSyncing = true;
+      renderOutboxCard();
+      var syncedCount = 0;
+
+      function sendNext(index) {
+        if (index >= items.length) {
+          state.outboxSyncing = false;
+          renderOutboxCard();
+          if (syncedCount > 0) {
+            try { sessionStorage.removeItem(CACHE_KEY_DATA); } catch (_e) { }
+            populateCreatedTaskFilters();
+            renderCreatedTasksList();
+            showToast("Đã đồng bộ " + syncedCount + " task chờ lên Google Sheet");
+          }
+          return;
+        }
+
+        var current = items[index];
+        return sendCreateTaskRequest(current.payload)
+          .then(function (resData) {
+            if (!resData || resData.ok === false) {
+              throw new Error((resData && resData.error) || "Lỗi khi đồng bộ task.");
+            }
+            if (resData.row) {
+              state.ctRows.push(resData.row);
+            }
+            syncedCount += 1;
+            return OfflineStore.removeOutboxItem(current.localId).then(function (nextList) {
+              state.outboxItems = nextList;
+              persistOfflineTabCache("ct", {
+                gid: state.creatTaskGid,
+                data: { ok: true, headers: state.ctHeaders, rows: state.ctRows }
+              });
+              return sendNext(index + 1);
+            });
+          })
+          .catch(function (err) {
+            state.outboxSyncing = false;
+            renderOutboxCard();
+            if (!isAuto) {
+              showToast("Đồng bộ tạm dừng: " + (err && err.message ? err.message : "Mạng yếu"));
+            }
+          });
+      }
+
+      return sendNext(0);
+    });
+  }
+
+  function initOfflineSupport() {
+    registerServiceWorker();
+    updateNetworkStatusPill();
+
+    if (OfflineStore && OfflineStore.loadOutbox) {
+      OfflineStore.loadOutbox().then(function (items) {
+        state.outboxItems = items;
+        renderOutboxCard();
+        if ((typeof navigator === "undefined" || navigator.onLine !== false) && items.length > 0) {
+          syncOutboxItems(true);
+        }
+      });
+    }
+
+    if (dom.ctSyncOutboxBtn) {
+      dom.ctSyncOutboxBtn.addEventListener("click", function () {
+        syncOutboxItems(false);
+      });
+    }
+
+    var formDraftInputs = [
+      dom.ctAcInput, dom.ctWorkTypeInput, dom.ctLocationInput, dom.ctWoItemInput,
+      dom.ctWoCondInput, dom.ctWoInput, dom.ctDocInput, dom.ctReplyDetailInput,
+      dom.ctRevInput, dom.ctReplyInput
+    ];
+    formDraftInputs.forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("input", scheduleSavePart2Draft);
+      el.addEventListener("change", scheduleSavePart2Draft);
+    });
+
+    window.addEventListener("online", function () {
+      state.isOnline = true;
+      updateNetworkStatusPill();
+      showToast("Đã có mạng trở lại — đang kiểm tra đồng bộ...");
+      syncOutboxItems(true);
+    });
+
+    window.addEventListener("offline", function () {
+      state.isOnline = false;
+      updateNetworkStatusPill();
+      showToast("Mất kết nối mạng — vẫn tra được dữ liệu đã lưu trên máy");
+    });
+  }
 
   function init() {
     if (Config.APP_TITLE) dom.appTitle.textContent = Config.APP_TITLE;
@@ -226,6 +551,8 @@
     state.gasUrl = (Config.APPS_SCRIPT_URL || savedUrl || "").trim();
 
     bindEvents();
+    initOfflineSupport();
+    restorePart2DraftIfEmpty();
     loadData(false);
   }
 
@@ -490,49 +817,90 @@
             Date.now() - cachedObj.savedAt < ttlMs &&
             cachedObj.data
           ) {
+            state.offlineFallbackAt = 0;
             applyDataset(cachedObj.data, "live");
+            updateNetworkStatusPill();
             return;
           }
         }
       } catch (_e) { }
+
+      loadOfflineTabRecord("task").then(function (rec) {
+        if (
+          rec &&
+          rec.data &&
+          rec.gid === state.defaultGid &&
+          OfflineStore &&
+          OfflineStore.isCacheFreshForShift(rec)
+        ) {
+          state.offlineFallbackAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyDataset(rec.data, "live");
+          updateNetworkStatusPill();
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            fetchTaskRemote(false, true);
+          }
+          return;
+        }
+        fetchTaskRemote(false, false);
+      });
+      return;
     }
 
-    setLoading(true);
-    var separator = state.gasUrl.indexOf("?") === -1 ? "?" : "&";
-    var endpoint =
-      state.gasUrl +
-      separator +
-      "action=all" +
-      buildGidQuery() +
-      (forceRefresh ? "&refresh=1" : "") +
-      "&_t=" +
-      Date.now();
+    fetchTaskRemote(Boolean(forceRefresh), false);
 
-    fetchDataset(endpoint)
-      .then(function (data) {
-        if (!data || data.ok === false) {
-          throw new Error((data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.");
-        }
-        try {
-          sessionStorage.setItem(
-            CACHE_KEY_DATA,
-            JSON.stringify({ url: state.gasUrl, gid: state.defaultGid, savedAt: Date.now(), data: data })
-          );
-        } catch (_e) { }
-        applyDataset(data, "live");
-        if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất");
-      })
-      .catch(function (err) {
-        state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
-        setLoading(false);
-        if (state.rows.length === 0) applyDataset(SampleData, "demo");
-        renderNotice();
-      });
+    function fetchTaskRemote(isForce, isSilentBg) {
+      if (!isSilentBg) setLoading(true);
+      var separator = state.gasUrl.indexOf("?") === -1 ? "?" : "&";
+      var endpoint =
+        state.gasUrl +
+        separator +
+        "action=all" +
+        buildGidQuery() +
+        (isForce ? "&refresh=1" : "") +
+        "&_t=" +
+        Date.now();
+
+      fetchDataset(endpoint)
+        .then(function (data) {
+          if (!data || data.ok === false) {
+            throw new Error((data && data.error) || "Không thể đọc dữ liệu từ Google Sheet.");
+          }
+          var savedAt = Date.now();
+          state.offlineFallbackAt = 0;
+          try {
+            sessionStorage.setItem(
+              CACHE_KEY_DATA,
+              JSON.stringify({ url: state.gasUrl, gid: state.defaultGid, savedAt: savedAt, data: data })
+            );
+          } catch (_e) { }
+          persistOfflineTabCache("task", { savedAt: savedAt, url: state.gasUrl, gid: state.defaultGid, data: data });
+          applyDataset(data, "live");
+          updateNetworkStatusPill();
+          if (isForce) showToast("Đã cập nhật dữ liệu mới nhất");
+        })
+        .catch(function (err) {
+          if (isSilentBg) return;
+          loadOfflineTabRecord("task").then(function (staleRec) {
+            if (staleRec && staleRec.data && staleRec.gid === state.defaultGid) {
+              state.offlineFallbackAt = staleRec.savedAt;
+              state.error = "";
+              applyDataset(staleRec.data, "live");
+              updateNetworkStatusPill();
+              return;
+            }
+            state.error = err && err.message ? err.message : "Lỗi kết nối Google Apps Script.";
+            setLoading(false);
+            if (state.rows.length === 0) applyDataset(SampleData, "demo");
+            renderNotice();
+            updateNetworkStatusPill();
+          });
+        });
+    }
   }
 
   function tryVercelApi(apiBase, forceRefresh, attempt) {
     var tryCount = Number(attempt) || 1;
-    if (!forceRefresh) {
+    if (!forceRefresh && tryCount === 1) {
       try {
         var cachedRaw = sessionStorage.getItem(CACHE_KEY_DATA);
         if (cachedRaw) {
@@ -545,83 +913,126 @@
             Date.now() - cachedObj.savedAt < ttlMs &&
             cachedObj.data
           ) {
+            state.offlineFallbackAt = 0;
             applyDataset(cachedObj.data, "live");
+            updateNetworkStatusPill();
             return;
           }
         }
       } catch (_e) { }
+
+      loadOfflineTabRecord("task").then(function (rec) {
+        if (
+          rec &&
+          rec.data &&
+          rec.gid === state.defaultGid &&
+          OfflineStore &&
+          OfflineStore.isCacheFreshForShift(rec)
+        ) {
+          state.offlineFallbackAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyDataset(rec.data, "live");
+          updateNetworkStatusPill();
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            fetchVercelTaskRemote(false, true, 1);
+          }
+          return;
+        }
+        fetchVercelTaskRemote(false, false, 1);
+      });
+      return;
     }
 
-    setLoading(true);
-    var endpoint =
-      apiBase +
-      "?action=all" +
-      buildGidQuery() +
-      (forceRefresh ? "&refresh=1" : "") +
-      "&_t=" +
-      Date.now();
+    fetchVercelTaskRemote(Boolean(forceRefresh), false, tryCount);
 
-    fetchWithTimeout(endpoint, { method: "GET" }, 28000)
-      .then(function (res) {
-        if (res.status === 404) return { __fallbackDemo: true };
-        return res.text().then(function (txt) {
-          var parsed = null;
+    function fetchVercelTaskRemote(isForce, isSilentBg, attemptNum) {
+      if (!isSilentBg) setLoading(true);
+      var endpoint =
+        apiBase +
+        "?action=all" +
+        buildGidQuery() +
+        (isForce ? "&refresh=1" : "") +
+        "&_t=" +
+        Date.now();
+
+      fetchWithTimeout(endpoint, { method: "GET" }, 28000)
+        .then(function (res) {
+          if (res.status === 404) return { __fallbackDemo: true };
+          return res.text().then(function (txt) {
+            var parsed = null;
+            try {
+              parsed = JSON.parse(txt);
+            } catch (_parseErr) { }
+            if (!res.ok) {
+              var errMsg = (parsed && parsed.error) || ("Máy chủ trả về mã lỗi HTTP " + res.status);
+              var httpErr = new Error(errMsg);
+              httpErr.status = res.status;
+              throw httpErr;
+            }
+            if (!parsed) {
+              throw new Error("Phản hồi không hợp lệ từ /api/sheet.");
+            }
+            return { status: res.status, data: parsed };
+          });
+        })
+        .then(function (result) {
+          if (result.__fallbackDemo) {
+            if (isSilentBg) return;
+            state.apiMissing404 = true;
+            applyDataset(SampleData, "demo");
+            return;
+          }
+          state.apiMissing404 = false;
+          var data = result.data;
+          if (data && data.unconfigured) {
+            if (isSilentBg) return;
+            state.apiMissing404 = true;
+            applyDataset(SampleData, "demo");
+            return;
+          }
+          if (!data || data.ok === false) {
+            throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
+          }
+          var savedAt = Date.now();
+          state.offlineFallbackAt = 0;
           try {
-            parsed = JSON.parse(txt);
-          } catch (_parseErr) { }
-          if (!res.ok) {
-            var errMsg = (parsed && parsed.error) || ("Máy chủ trả về mã lỗi HTTP " + res.status);
-            var httpErr = new Error(errMsg);
-            httpErr.status = res.status;
-            throw httpErr;
+            sessionStorage.setItem(
+              CACHE_KEY_DATA,
+              JSON.stringify({ url: apiBase, gid: state.defaultGid, savedAt: savedAt, data: data })
+            );
+          } catch (_e) { }
+          persistOfflineTabCache("task", { savedAt: savedAt, url: apiBase, gid: state.defaultGid, data: data });
+          applyDataset(data, "live");
+          updateNetworkStatusPill();
+          if (isForce) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
+        })
+        .catch(function (err) {
+          if (isSilentBg) return;
+          var isRetryable =
+            attemptNum < 3 &&
+            (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
+          if (isRetryable && state.isOnline) {
+            var retryDelay = attemptNum === 1 ? 1500 : 2500;
+            setTimeout(function () {
+              fetchVercelTaskRemote(false, false, attemptNum + 1);
+            }, retryDelay);
+            return;
           }
-          if (!parsed) {
-            throw new Error("Phản hồi không hợp lệ từ /api/sheet.");
-          }
-          return { status: res.status, data: parsed };
+          loadOfflineTabRecord("task").then(function (staleRec) {
+            if (staleRec && staleRec.data && staleRec.gid === state.defaultGid) {
+              state.offlineFallbackAt = staleRec.savedAt;
+              state.error = "";
+              applyDataset(staleRec.data, "live");
+              updateNetworkStatusPill();
+              return;
+            }
+            state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
+            setLoading(false);
+            if (state.rows.length === 0) applyDataset(SampleData, "demo");
+            renderNotice();
+            updateNetworkStatusPill();
+          });
         });
-      })
-      .then(function (result) {
-        if (result.__fallbackDemo) {
-          state.apiMissing404 = true;
-          applyDataset(SampleData, "demo");
-          return;
-        }
-        state.apiMissing404 = false;
-        var data = result.data;
-        if (data && data.unconfigured) {
-          state.apiMissing404 = true;
-          applyDataset(SampleData, "demo");
-          return;
-        }
-        if (!data || data.ok === false) {
-          throw new Error((data && data.error) || "Không thể đọc dữ liệu từ /api/sheet.");
-        }
-        try {
-          sessionStorage.setItem(
-            CACHE_KEY_DATA,
-            JSON.stringify({ url: apiBase, gid: state.defaultGid, savedAt: Date.now(), data: data })
-          );
-        } catch (_e) { }
-        applyDataset(data, "live");
-        if (forceRefresh) showToast("Đã cập nhật dữ liệu mới nhất từ Google Sheet");
-      })
-      .catch(function (err) {
-        var isRetryable =
-          tryCount < 3 &&
-          (err.isTimeout || err.status === 502 || err.status === 504 || /Failed to fetch|NetworkError/i.test(err.message || ""));
-        if (isRetryable) {
-          var retryDelay = tryCount === 1 ? 1500 : 2500;
-          setTimeout(function () {
-            tryVercelApi(apiBase, false, tryCount + 1);
-          }, retryDelay);
-          return;
-        }
-        state.error = err && err.message ? err.message : "Lỗi kết nối /api/sheet.";
-        setLoading(false);
-        if (state.rows.length === 0) applyDataset(SampleData, "demo");
-        renderNotice();
-      });
+    }
   }
 
   function fetchWithTimeout(url, options, timeoutMs) {
@@ -929,6 +1340,18 @@
       dom.noticeText.textContent = "Lỗi kết nối Google Sheet: " + state.error + " (Đang hiển thị dữ liệu mẫu)";
       dom.noticeActionBtn.textContent = "Kiểm tra lại";
       dom.noticeActionBtn.onclick = openSettingsModal;
+      return;
+    }
+
+    if (state.offlineFallbackAt) {
+      dom.noticeBanner.hidden = false;
+      dom.noticeBanner.classList.remove("is-error");
+      dom.noticeText.textContent =
+        "Mạng yếu/mất kết nối — đang tra cứu từ bản lưu trên máy lúc " + formatCacheTime(state.offlineFallbackAt) + ".";
+      dom.noticeActionBtn.textContent = "Thử cập nhật";
+      dom.noticeActionBtn.onclick = function () {
+        loadData(true);
+      };
       return;
     }
 
@@ -1697,6 +2120,8 @@
             state.confRows = parsed.rows;
             state.confUpdatedAt = parsed.updatedAt || "";
             state.confLoaded = true;
+            state.confStaleAt = 0;
+            updateNetworkStatusPill();
             if (state.acDropdownOpen) renderAcDropdown();
             refreshPart2Helpers();
             refreshPart3ConfHelpers();
@@ -1705,39 +2130,72 @@
           }
         }
       } catch (_e) { }
+
+      return loadOfflineTabRecord("conf").then(function (rec) {
+        if (rec && rec.data && OfflineStore && OfflineStore.isCacheFreshForShift(rec)) {
+          state.confStaleAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyConfDataset(rec.data);
+          updateNetworkStatusPill();
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            return fetchConfRemote(false, true);
+          }
+          return;
+        }
+        return fetchConfRemote(false, false);
+      });
     }
 
-    state.confLoading = true;
-    renderConfNotice();
-    if (state.activePart === "part4") renderConfSkeleton();
-    if (state.acDropdownOpen) renderAcDropdown();
+    return fetchConfRemote(Boolean(forceRefresh), false);
 
-    return fetchTabByGid(state.confGid, Boolean(forceRefresh))
-      .then(function (raw) {
-        if (!raw || raw.ok === false) {
-          throw new Error((raw && raw.error) || "Không thể đọc tab DATA CONF.");
-        }
-        var norm = Engine.normalizeDataset(raw);
-        try {
-          sessionStorage.setItem(
-            CACHE_KEY_CONF,
-            JSON.stringify({
-              savedAt: Date.now(),
-              headers: norm.headers || [],
-              updatedAt: norm.updatedAt || "",
-              rows: norm.rows || []
-            })
-          );
-        } catch (_e) { }
-        applyConfDataset(norm);
-        if (forceRefresh) showToast("Đã làm mới dữ liệu DATA CONF");
-      })
-      .catch(function (err) {
-        state.confLoading = false;
-        state.confError = err && err.message ? err.message : "Lỗi tải tab DATA CONF.";
+    function fetchConfRemote(isForce, isSilentBg) {
+      if (!isSilentBg) {
+        state.confLoading = true;
+        renderConfNotice();
+        if (state.activePart === "part4") renderConfSkeleton();
         if (state.acDropdownOpen) renderAcDropdown();
-        refreshPart4ConfView();
-      });
+      }
+
+      return fetchTabByGid(state.confGid, Boolean(isForce))
+        .then(function (raw) {
+          if (!raw || raw.ok === false) {
+            throw new Error((raw && raw.error) || "Không thể đọc tab DATA CONF.");
+          }
+          var norm = Engine.normalizeDataset(raw);
+          var savedAt = Date.now();
+          state.confStaleAt = 0;
+          try {
+            sessionStorage.setItem(
+              CACHE_KEY_CONF,
+              JSON.stringify({
+                savedAt: savedAt,
+                headers: norm.headers || [],
+                updatedAt: norm.updatedAt || "",
+                rows: norm.rows || []
+              })
+            );
+          } catch (_e) { }
+          persistOfflineTabCache("conf", { savedAt: savedAt, gid: state.confGid, data: norm });
+          applyConfDataset(norm);
+          updateNetworkStatusPill();
+          if (isForce) showToast("Đã làm mới dữ liệu DATA CONF");
+        })
+        .catch(function (err) {
+          if (isSilentBg) return;
+          return loadOfflineTabRecord("conf").then(function (staleRec) {
+            if (staleRec && staleRec.data) {
+              state.confStaleAt = staleRec.savedAt;
+              state.confError = "";
+              applyConfDataset(staleRec.data);
+              updateNetworkStatusPill();
+              return;
+            }
+            state.confLoading = false;
+            state.confError = err && err.message ? err.message : "Lỗi tải tab DATA CONF.";
+            if (state.acDropdownOpen) renderAcDropdown();
+            refreshPart4ConfView();
+          });
+        });
+    }
   }
 
   function openAcDropdown() {
@@ -2019,43 +2477,117 @@
     dom.ctDupWarning.appendChild(list);
   }
 
+  function applyCtDataset(norm, isStale) {
+    if (Array.isArray(norm.headers) && norm.headers.length > 0) {
+      state.ctHeaders = norm.headers;
+    }
+    state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
+    state.ctLoaded = true;
+    if (!isStale) state.ctStaleAt = 0;
+    renderAllCtSuggestionChips();
+    populateCreatedTaskFilters();
+    renderCreatedTasksList();
+    renderDuplicateWarning();
+    updateNetworkStatusPill();
+  }
+
   function loadCreatTaskData(forceRefresh) {
     if (state.ctLoading) return Promise.resolve();
-    state.ctLoading = true;
-    dom.ctRefreshBtn.disabled = true;
-    dom.ctListContainer.setAttribute("aria-busy", "true");
-    dom.ctNoticeBanner.hidden = true;
 
-    return fetchTabByGid(state.creatTaskGid, forceRefresh)
-      .then(function (raw) {
-        state.ctLoading = false;
-        dom.ctRefreshBtn.disabled = false;
-        dom.ctListContainer.setAttribute("aria-busy", "false");
-        if (!raw || raw.ok === false) {
-          throw new Error((raw && raw.error) || "Không thể tải danh sách creat task.");
+    if (!forceRefresh && !state.ctLoaded) {
+      return loadOfflineTabRecord("ct").then(function (rec) {
+        if (rec && rec.data && OfflineStore && OfflineStore.isCacheFreshForShift(rec)) {
+          state.ctStaleAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyCtDataset(rec.data, state.ctStaleAt > 0);
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            return fetchCtRemote(false, true);
+          }
+          return;
         }
-        var norm = Engine.normalizeDataset(raw);
-        if (Array.isArray(norm.headers) && norm.headers.length > 0) {
-          state.ctHeaders = norm.headers;
-        }
-        state.ctRows = Array.isArray(norm.rows) ? norm.rows : [];
-        state.ctLoaded = true;
-        renderAllCtSuggestionChips();
-        populateCreatedTaskFilters();
-        renderCreatedTasksList();
-        renderDuplicateWarning();
-        if (forceRefresh) showToast("Đã cập nhật danh sách creat task");
-      })
-      .catch(function (err) {
-        state.ctLoading = false;
-        dom.ctRefreshBtn.disabled = false;
-        dom.ctListContainer.setAttribute("aria-busy", "false");
-        dom.ctNoticeBanner.hidden = false;
-        dom.ctNoticeBanner.classList.add("is-error");
-        dom.ctNoticeText.textContent =
-          "Chưa tải được tab 'creat task': " + (err && err.message ? err.message : "Lỗi kết nối");
-        renderCreatedTasksList();
+        return fetchCtRemote(false, false);
       });
+    }
+
+    return fetchCtRemote(Boolean(forceRefresh), false);
+
+    function fetchCtRemote(isForce, isSilentBg) {
+      if (!isSilentBg) {
+        state.ctLoading = true;
+        dom.ctRefreshBtn.disabled = true;
+        dom.ctListContainer.setAttribute("aria-busy", "true");
+        dom.ctNoticeBanner.hidden = true;
+      }
+
+      return fetchTabByGid(state.creatTaskGid, Boolean(isForce))
+        .then(function (raw) {
+          state.ctLoading = false;
+          dom.ctRefreshBtn.disabled = false;
+          dom.ctListContainer.setAttribute("aria-busy", "false");
+          if (!raw || raw.ok === false) {
+            throw new Error((raw && raw.error) || "Không thể tải danh sách creat task.");
+          }
+          var norm = Engine.normalizeDataset(raw);
+          persistOfflineTabCache("ct", { savedAt: Date.now(), gid: state.creatTaskGid, data: norm });
+          applyCtDataset(norm, false);
+          if (isForce) showToast("Đã cập nhật danh sách creat task");
+        })
+        .catch(function (err) {
+          state.ctLoading = false;
+          dom.ctRefreshBtn.disabled = false;
+          dom.ctListContainer.setAttribute("aria-busy", "false");
+          if (isSilentBg) return;
+          return loadOfflineTabRecord("ct").then(function (staleRec) {
+            if (staleRec && staleRec.data) {
+              state.ctStaleAt = staleRec.savedAt;
+              applyCtDataset(staleRec.data, true);
+              dom.ctNoticeBanner.hidden = false;
+              dom.ctNoticeBanner.classList.remove("is-error");
+              dom.ctNoticeText.textContent =
+                "Mạng yếu/mất kết nối — đang xem danh sách creat task đã lưu lúc " + formatCacheTime(staleRec.savedAt) + ".";
+              return;
+            }
+            dom.ctNoticeBanner.hidden = false;
+            dom.ctNoticeBanner.classList.add("is-error");
+            dom.ctNoticeText.textContent =
+              "Chưa tải được tab 'creat task': " + (err && err.message ? err.message : "Lỗi kết nối");
+            renderCreatedTasksList();
+          });
+        });
+    }
+  }
+
+  function finishPart2FormAfterAccept(payload) {
+    recordLocalCtHistory({
+      workTypes: payload["Loại công việc"],
+      locations: payload["Vị trí"],
+      items: dom.ctWoItemInput.value,
+      conditions: dom.ctWoCondInput.value,
+      replyDetails: dom.ctReplyDetailInput.value,
+      revs: dom.ctRevInput.value
+    });
+    clearPart2DraftStorage();
+    dom.createTaskForm.reset();
+    state.woManualEdited = false;
+    state.replyManualEdited = false;
+    state.replyDetailManualEdited = false;
+    renderAllCtSuggestionChips();
+    refreshPart2Helpers();
+  }
+
+  function queueTaskForOfflineSync(payload) {
+    if (!OfflineStore || !OfflineStore.enqueueOutboxItem) {
+      return Promise.reject(new Error("Trình duyệt không hỗ trợ hàng đợi offline."));
+    }
+    return OfflineStore.enqueueOutboxItem(payload).then(function (res) {
+      state.outboxItems = res.list;
+      finishPart2FormAfterAccept(payload);
+      renderOutboxCard();
+      dom.ctNoticeBanner.hidden = false;
+      dom.ctNoticeBanner.classList.remove("is-error");
+      dom.ctNoticeText.textContent =
+        "Mạng yếu/mất kết nối — Task cho " + payload["AC"] + " đã được lưu vào Hàng đợi trên máy và sẽ tự gửi lên Sheet khi có mạng.";
+      showToast("Đã lưu vào Hàng đợi chờ gửi khi có sóng");
+    });
   }
 
   function submitCreateTask() {
@@ -2085,6 +2617,13 @@
       if (!okConfirm) return;
     }
 
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      queueTaskForOfflineSync(payload).catch(function () {
+        showToast("Thiết bị đang Offline — không thể lưu task lúc này");
+      });
+      return;
+    }
+
     state.ctSubmitting = true;
     dom.ctSubmitBtn.disabled = true;
     dom.ctNoticeBanner.hidden = true;
@@ -2101,31 +2640,32 @@
         if (resData.row) {
           state.ctRows.push(resData.row);
         }
-        recordLocalCtHistory({
-          workTypes: payload["Loại công việc"],
-          locations: payload["Vị trí"],
-          items: dom.ctWoItemInput.value,
-          conditions: dom.ctWoCondInput.value,
-          replyDetails: dom.ctReplyDetailInput.value,
-          revs: dom.ctRevInput.value
-        });
         try {
           sessionStorage.removeItem(CACHE_KEY_DATA);
         } catch (_e) { }
+        persistOfflineTabCache("ct", {
+          savedAt: Date.now(),
+          gid: state.creatTaskGid,
+          data: { ok: true, headers: state.ctHeaders, rows: state.ctRows }
+        });
 
+        finishPart2FormAfterAccept(payload);
         populateCreatedTaskFilters();
         renderCreatedTasksList();
-        dom.createTaskForm.reset();
-        state.woManualEdited = false;
-        state.replyManualEdited = false;
-        state.replyDetailManualEdited = false;
-        renderAllCtSuggestionChips();
-        refreshPart2Helpers();
         showToast("Đã lưu Task mới vào bảng 'creat task'");
       })
       .catch(function (err) {
         state.ctSubmitting = false;
         dom.ctSubmitBtn.disabled = false;
+        if (isTransientNetworkError(err)) {
+          queueTaskForOfflineSync(payload).catch(function () {
+            dom.ctNoticeBanner.hidden = false;
+            dom.ctNoticeBanner.classList.add("is-error");
+            dom.ctNoticeText.textContent = err && err.message ? err.message : "Lỗi khi lưu task.";
+            showToast("Lưu thất bại — kiểm tra thông báo phía trên");
+          });
+          return;
+        }
         dom.ctNoticeBanner.hidden = false;
         dom.ctNoticeBanner.classList.add("is-error");
         dom.ctNoticeText.textContent = err && err.message ? err.message : "Lỗi khi lưu task.";
@@ -2159,9 +2699,15 @@
       },
       28000
     ).then(function (res) {
-      return res.json().then(function (data) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try {
+          data = JSON.parse(txt);
+        } catch (_e) { }
         if (!res.ok && (!data || data.ok === false)) {
-          throw new Error((data && data.error) || "Máy chủ trả về mã " + res.status);
+          var httpErr = new Error((data && data.error) || "Máy chủ trả về mã " + res.status);
+          httpErr.status = res.status;
+          throw httpErr;
         }
         return data;
       });
@@ -2511,65 +3057,98 @@
         if (rawCached) {
           var parsed = JSON.parse(rawCached);
           if (parsed && Date.now() - parsed.savedAt < 300000 && parsed.data) {
+            state.pnStaleAt = 0;
             applyPnDataset(parsed.data);
+            updateNetworkStatusPill();
             return Promise.resolve();
           }
         }
       } catch (_e) { }
-    }
 
-    state.pnLoading = true;
-    renderPnNotice();
-    if (state.activePart === "part3") {
-      renderPnSkeleton();
-    }
-
-    var targetGid = state.pnGid || "";
-    var targetTab = state.pnTabTarget || "search pn";
-
-    return fetchTabByGid(targetGid, Boolean(forceRefresh), targetTab)
-      .then(function (raw) {
-        if (!raw || raw.ok === false) {
-          throw new Error((raw && raw.error) || "Không thể đọc tab search pn.");
-        }
-        var discovered = Array.isArray(raw.availableTabs)
-          ? detectPnTabFromAvailableTabs(raw.availableTabs)
-          : null;
-        var normTab = Engine.normalizeVietnamese(raw.tabName || "");
-        var requestedNorm = Engine.normalizeVietnamese(targetTab);
-        if (!targetGid && normTab && normTab !== requestedNorm && (normTab.indexOf("search") === -1 || normTab.indexOf("pn") === -1)) {
-          if (discovered && discovered.gid) {
-            return fetchTabByGid(discovered.gid, Boolean(forceRefresh), discovered.name).then(function (retryRaw) {
-              if (!retryRaw || retryRaw.ok === false) {
-                throw new Error((retryRaw && retryRaw.error) || "Không thể đọc tab search pn.");
-              }
-              try {
-                sessionStorage.setItem(
-                  CACHE_KEY_PN,
-                  JSON.stringify({ savedAt: Date.now(), data: retryRaw })
-                );
-              } catch (_e) { }
-              applyPnDataset(retryRaw);
-              if (forceRefresh) showToast("Đã làm mới dữ liệu search pn");
-            });
+      return loadOfflineTabRecord("pn").then(function (rec) {
+        if (rec && rec.data && OfflineStore && OfflineStore.isCacheFreshForShift(rec)) {
+          state.pnStaleAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyPnDataset(rec.data);
+          updateNetworkStatusPill();
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            return fetchPnRemote(false, true);
           }
-          throw new Error("Không tìm thấy tab 'search pn' trong Google Sheet. Hãy kiểm tra đúng tên tab search pn.");
+          return;
         }
-        try {
-          sessionStorage.setItem(
-            CACHE_KEY_PN,
-            JSON.stringify({ savedAt: Date.now(), data: raw })
-          );
-        } catch (_e) { }
-        applyPnDataset(raw);
-        if (forceRefresh) showToast("Đã làm mới dữ liệu search pn");
-      })
-      .catch(function (err) {
-        state.pnLoading = false;
-        state.pnError = err && err.message ? err.message : "Lỗi tải tab search pn.";
-        renderPnNotice();
-        renderPnResults();
+        return fetchPnRemote(false, false);
       });
+    }
+
+    return fetchPnRemote(Boolean(forceRefresh), false);
+
+    function fetchPnRemote(isForce, isSilentBg) {
+      if (!isSilentBg) {
+        state.pnLoading = true;
+        renderPnNotice();
+        if (state.activePart === "part3") {
+          renderPnSkeleton();
+        }
+      }
+
+      var targetGid = state.pnGid || "";
+      var targetTab = state.pnTabTarget || "search pn";
+
+      return fetchTabByGid(targetGid, Boolean(isForce), targetTab)
+        .then(function (raw) {
+          if (!raw || raw.ok === false) {
+            throw new Error((raw && raw.error) || "Không thể đọc tab search pn.");
+          }
+          var discovered = Array.isArray(raw.availableTabs)
+            ? detectPnTabFromAvailableTabs(raw.availableTabs)
+            : null;
+          var normTab = Engine.normalizeVietnamese(raw.tabName || "");
+          var requestedNorm = Engine.normalizeVietnamese(targetTab);
+          if (!targetGid && normTab && normTab !== requestedNorm && (normTab.indexOf("search") === -1 || normTab.indexOf("pn") === -1)) {
+            if (discovered && discovered.gid) {
+              return fetchTabByGid(discovered.gid, Boolean(isForce), discovered.name).then(function (retryRaw) {
+                if (!retryRaw || retryRaw.ok === false) {
+                  throw new Error((retryRaw && retryRaw.error) || "Không thể đọc tab search pn.");
+                }
+                var sAt = Date.now();
+                state.pnStaleAt = 0;
+                try {
+                  sessionStorage.setItem(CACHE_KEY_PN, JSON.stringify({ savedAt: sAt, data: retryRaw }));
+                } catch (_e) { }
+                persistOfflineTabCache("pn", { savedAt: sAt, gid: discovered.gid, tabName: discovered.name, data: retryRaw });
+                applyPnDataset(retryRaw);
+                updateNetworkStatusPill();
+                if (isForce) showToast("Đã làm mới dữ liệu search pn");
+              });
+            }
+            throw new Error("Không tìm thấy tab 'search pn' trong Google Sheet. Hãy kiểm tra đúng tên tab search pn.");
+          }
+          var savedAt = Date.now();
+          state.pnStaleAt = 0;
+          try {
+            sessionStorage.setItem(CACHE_KEY_PN, JSON.stringify({ savedAt: savedAt, data: raw }));
+          } catch (_e) { }
+          persistOfflineTabCache("pn", { savedAt: savedAt, gid: targetGid, tabName: targetTab, data: raw });
+          applyPnDataset(raw);
+          updateNetworkStatusPill();
+          if (isForce) showToast("Đã làm mới dữ liệu search pn");
+        })
+        .catch(function (err) {
+          if (isSilentBg) return;
+          return loadOfflineTabRecord("pn").then(function (staleRec) {
+            if (staleRec && staleRec.data) {
+              state.pnStaleAt = staleRec.savedAt;
+              state.pnError = "";
+              applyPnDataset(staleRec.data);
+              updateNetworkStatusPill();
+              return;
+            }
+            state.pnLoading = false;
+            state.pnError = err && err.message ? err.message : "Lỗi tải tab search pn.";
+            renderPnNotice();
+            renderPnResults();
+          });
+        });
+    }
   }
 
   function isPnTableHiddenColumn(colName) {
@@ -2830,6 +3409,18 @@
       dom.pnNoticeText.appendChild(strong);
       dom.pnNoticeText.appendChild(document.createTextNode(state.pnError));
       dom.pnNoticeActionBtn.textContent = "Thử lại";
+      dom.pnNoticeActionBtn.onclick = function () {
+        loadPnData(true);
+      };
+      return;
+    }
+
+    if (state.pnStaleAt) {
+      dom.pnNoticeBanner.hidden = false;
+      dom.pnNoticeBanner.classList.remove("is-error");
+      dom.pnNoticeText.textContent =
+        "Mạng yếu/mất kết nối — đang tra P/N từ bản lưu trên máy lúc " + formatCacheTime(state.pnStaleAt) + ".";
+      dom.pnNoticeActionBtn.textContent = "Làm mới PN";
       dom.pnNoticeActionBtn.onclick = function () {
         loadPnData(true);
       };
@@ -3371,6 +3962,17 @@
       dom.confNoticeText.appendChild(strong);
       dom.confNoticeText.appendChild(document.createTextNode(state.confError));
       dom.confNoticeActionBtn.textContent = "Thử lại";
+      dom.confNoticeActionBtn.onclick = function () {
+        loadConfData(true);
+      };
+      return;
+    }
+    if (state.confStaleAt) {
+      dom.confNoticeBanner.hidden = false;
+      dom.confNoticeBanner.classList.remove("is-error");
+      dom.confNoticeText.textContent =
+        "Mạng yếu/mất kết nối — đang xem DATA CONF từ bản lưu lúc " + formatCacheTime(state.confStaleAt) + ".";
+      dom.confNoticeActionBtn.textContent = "Làm mới";
       dom.confNoticeActionBtn.onclick = function () {
         loadConfData(true);
       };

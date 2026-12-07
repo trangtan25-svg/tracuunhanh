@@ -2196,3 +2196,119 @@ mark.search-mark {
   min-height: 42px;
   padding: 0 14px;
 }
+
+/* Network & Shift Cache Status Pill + Part 2 Offline Outbox */
+.net-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid #bbf7d0;
+  background-color: #ecfdf5;
+  color: #065f46;
+  white-space: nowrap;
+}
+
+.net-pill .net-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #10b981;
+  flex-shrink: 0;
+}
+
+.net-pill.is-stale {
+  border-color: #fde68a;
+  background-color: #fffbeb;
+  color: #92400e;
+}
+
+.net-pill.is-stale .net-dot {
+  background-color: #f59e0b;
+}
+
+.net-pill.is-offline {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.net-pill.is-offline .net-dot {
+  background-color: #ef4444;
+}
+
+.ct-outbox-card {
+  margin-bottom: var(--space-md);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid #f59e0b;
+  background-color: #fffbeb;
+  box-shadow: var(--shadow-sm);
+}
+
+.ct-outbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ct-outbox-title {
+  display: block;
+  font-size: 0.9375rem;
+  color: #92400e;
+}
+
+.ct-outbox-sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: #78350f;
+}
+
+.ct-outbox-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ct-outbox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+  border: 1px solid #fde68a;
+  font-size: 0.8125rem;
+}
+
+.ct-outbox-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.ct-outbox-meta strong {
+  color: var(--color-text);
+}
+
+.ct-outbox-wo {
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 639px) {
+  .net-pill {
+    font-size: 0.7rem;
+    padding: 5px 9px;
+    min-height: 32px;
+  }
+}
