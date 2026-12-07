@@ -448,7 +448,7 @@ test("buildAiChatContext detects aircraft from DATA CONF and gathers matching ta
   assert.equal(ctx.matchedAircraft.length, 1);
   assert.equal(ctx.matchedAircraft[0].AC, "VN-A874");
   assert.equal(ctx.tasks.length, 1);
-  assert.equal(ctx.tasks[0].task, "25-21-01-01");
+  assert.equal(ctx.tasks[0].TASK, "25-21-01-01");
   assert.equal(ctx.parts.length, 1);
   assert.equal(ctx.parts[0]["P/N"], "PN-787-GEN");
   assert.equal(ctx.parts[0]["doc ref"], undefined);
@@ -468,4 +468,17 @@ test("buildAiChatContext detects aircraft from DATA CONF and gathers matching ta
   assert.equal(followUp.detectedAcCode, "VN-A874");
   assert.equal(followUp.detectedType, "B787");
   assert.equal(followUp.matchedAircraft.length, 1);
+
+  // Pure Vietnamese query must match English aviation rows via Vietnamese->English expansion
+  const viQueryCtx = Engine.buildAiChatContext({
+    query: "Tìm task khóa dây an toàn ghế bị hỏng cho tàu VN-A874",
+    taskRows,
+    pnRows,
+    confRows,
+    ctRows: []
+  });
+  assert.equal(viQueryCtx.tasks.length, 1);
+  assert.equal(viQueryCtx.tasks[0].TASK, "25-21-01-01");
+  assert.equal(viQueryCtx.parts.length, 1);
+  assert.equal(viQueryCtx.parts[0]["P/N"], "PN-787-GEN");
 });

@@ -3627,15 +3627,49 @@
     });
   }
 
+  function ensureChatDatasetsReady() {
+    var tasks = [];
+    if (!state.confLoaded && !state.confLoading && typeof loadConfData === "function") {
+      tasks.push(loadConfData(false));
+    }
+    if (!state.pnLoaded && !state.pnLoading && typeof loadPnData === "function") {
+      tasks.push(loadPnData(false));
+    }
+    if (!state.ctLoaded && !state.ctLoading && typeof loadCreatTaskData === "function") {
+      tasks.push(loadCreatTaskData(false));
+    }
+
+    var waitInFlight = new Promise(function (resolve) {
+      var started = Date.now();
+      function check() {
+        if (
+          (!state.loading && !state.confLoading && !state.pnLoading && !state.ctLoading) ||
+          Date.now() - started >= 4500
+        ) {
+          resolve();
+          return;
+        }
+        setTimeout(check, 120);
+      }
+      check();
+    });
+
+    if (tasks.length === 0) return waitInFlight;
+    var allDone = Promise.all(tasks).then(function () { return waitInFlight; });
+    var capWait = new Promise(function (resolve) {
+      setTimeout(resolve, 4500);
+    });
+    return Promise.race([allDone, capWait]);
+  }
+
   function toggleAiChatPanel(open) {
     if (!dom.aiChatPanel || !dom.aiChatFab) return;
     aiChatState.open = Boolean(open);
     dom.aiChatPanel.hidden = !aiChatState.open;
     dom.aiChatFab.setAttribute("aria-expanded", String(aiChatState.open));
     if (aiChatState.open) {
-      // Đảm bảo dữ liệu các bảng sẵn sàng cho Mini-RAG
-      if (!state.confLoaded && !state.confLoading) loadConfData(false);
-      if (!state.pnLoaded && !state.pnLoading) loadPnData(false);
+      // Đảm bảo dữ liệu cả 4 bảng sẵn sàng cho Mini-RAG
+      ensureChatDatasetsReady();
       setTimeout(function () {
         if (dom.aiChatInput) dom.aiChatInput.focus();
       }, 60);
@@ -3783,47 +3817,79 @@
 
     var loadingEl = appendAiMessageBubble("assistant", { text: "Đang tra cứu dữ liệu & soạn câu trả lời..." });
 
-    var contextData = Engine.buildAiChatContext
-      ? Engine.buildAiChatContext({
-        query: text,
-        taskRows: state.rows,
-        pnRows: state.pnRows,
-        confRows: state.confRows,
-        ctRows: state.ctRows,
-        fallbackAcCode: aiChatState.lastAcCode
-      })
-      : {};
-    if (contextData && contextData.detectedAcCode) {
-      aiChatState.lastAcCode = contextData.detectedAcCode;
-    }
+    var activeScreenAc =
+      (dom.ctAcInput && dom.ctAcInput.value.trim()) ||
+      (dom.pnAcInput && dom.pnAcInput.value.trim()) ||
+      (dom.confAcFilter && dom.confAcFilter.value.trim()) ||
+      "";
+    var fallbackAc = aiChatState.lastAcCode || activeScreenAc;
 
-    var payloadBody = JSON.stringify({
-      message: text,
-      history: aiChatState.history.slice(-4),
-      context: contextData
-    });
+    function buildPayloadAndRequest() {
+      var contextData = Engine.buildAiChatContext
+        ? Engine.buildAiChatContext({
+          query: text,
+          taskRows: state.rows,
+          pnRows: state.pnRows,
+          confRows: state.confRows,
+          ctRows: state.ctRows,
+          fallbackAcCode: fallbackAc
+        })
+        : {};
+      if (contextData && contextData.detectedAcCode) {
+        aiChatState.lastAcCode = contextData.detectedAcCode;
+      }
 
-    function requestAiOnce() {
-      return fetchWithTimeout(
-        chatEndpoint,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: payloadBody
-        },
-        26000
-      ).then(function (res) {
-        return res.text().then(function (txt) {
-          var parsed = null;
-          try {
-            parsed = JSON.parse(txt);
-          } catch (_e) { }
-          return { ok: res.ok, status: res.status, data: parsed };
+      var payloadBody = JSON.stringify({
+        message: text,
+        history: aiChatState.history.slice(-4),
+        context: contextData
+      });
+
+      function requestAiOnce() {
+        return fetchWithTimeout(
+          chatEndpoint,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payloadBody
+          },
+          26000
+        ).then(function (res) {
+          return res.text().then(function (txt) {
+            var parsed = null;
+            try {
+              parsed = JSON.parse(txt);
+            } catch (_e) { }
+            return { ok: res.ok, status: res.status, data: parsed };
+          });
         });
+      }
+
+      return requestAiOnce().then(function (result) {
+        if (result.status === 504 || result.status === 503 || result.status === 429) {
+          if (loadingEl) {
+            var b = loadingEl.querySelector(".ai-msg-bubble");
+            if (b) b.textContent = "Gemini phản hồi chậm/bận, đang tự động thử lại...";
+          }
+          return new Promise(function (resolve) {
+            setTimeout(resolve, 900);
+          }).then(requestAiOnce);
+        }
+        return result;
+      }, function (err) {
+        if (err && err.isTimeout) {
+          if (loadingEl) {
+            var b2 = loadingEl.querySelector(".ai-msg-bubble");
+            if (b2) b2.textContent = "Quá thời gian phản hồi, đang tự động thử lại...";
+          }
+          return requestAiOnce();
+        }
+        throw err;
       });
     }
 
-    requestAiOnce()
+    ensureChatDatasetsReady()
+      .then(buildPayloadAndRequest)
       .then(function (result) {
         if (result.status === 504 || result.status === 503 || result.status === 429) {
           if (loadingEl) {

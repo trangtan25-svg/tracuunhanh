@@ -133,13 +133,13 @@ test("chat handler calls Gemini Free Tier API, handles 503/404 model fallback, a
 
     assert.equal(res.statusCode, 200);
     assert.equal(requestedUrls.length, 2);
-    assert.match(requestedUrls[0].url, /gemini-3\.1-flash-lite:generateContent/);
-    assert.match(requestedUrls[1].url, /gemini-3\.5-flash-lite:generateContent/);
+    assert.match(requestedUrls[0].url, /gemini-3\.5-flash-lite:generateContent/);
+    assert.match(requestedUrls[1].url, /gemini-3\.6-flash:generateContent/);
     assert.equal(requestedUrls[0].headers["x-goog-api-key"], "test-gemini-key");
 
     const parsed = JSON.parse(res.body);
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.model, "gemini-3.5-flash-lite");
+    assert.equal(parsed.model, "gemini-3.6-flash");
     assert.equal(parsed.reply.draftTask.ac, "VN-A874");
     assert.deepEqual(parsed.reply.references, ["TASK 25-21-01-01", "P/N PN-787-GEN"]);
   } finally {

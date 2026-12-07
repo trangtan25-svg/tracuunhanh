@@ -3,6 +3,7 @@
   "framework": null,
   "buildCommand": null,
   "outputDirectory": "web",
+  "regions": ["sin1"],
   "headers": [
     {
       "source": "/(.*)",
