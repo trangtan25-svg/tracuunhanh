@@ -60,6 +60,8 @@
     woManualEdited: false,
     replyManualEdited: false,
     replyDetailManualEdited: false,
+    docSuggestCollapsed: false,
+    selectedDocCode: "",
     // Phần 3: Tra cứu PN (DATA PN)
     pnTabName: "",
     pnHeaders: [],
@@ -165,6 +167,7 @@
     ctWoCondChips: document.getElementById("ctWoCondChips"),
     ctWoInput: document.getElementById("ctWoInput"),
     ctSuggestBox: document.getElementById("ctSuggestBox"),
+    ctSuggestToggleBtn: document.getElementById("ctSuggestToggleBtn"),
     ctSuggestList: document.getElementById("ctSuggestList"),
     ctReplyDetailInput: document.getElementById("ctReplyDetailInput"),
     ctReplyDetailChips: document.getElementById("ctReplyDetailChips"),
@@ -1865,6 +1868,8 @@
       if (!state.replyDetailManualEdited) {
         dom.ctReplyDetailInput.value = dom.ctWoItemInput.value;
       }
+      state.docSuggestCollapsed = false;
+      state.selectedDocCode = "";
       updateWoBuilderChipStates();
       applyAutoWoIfAllowed(false);
       applyAutoReplyIfAllowed(false);
@@ -1941,15 +1946,26 @@
     });
 
     dom.ctDocInput.addEventListener("input", function () {
+      state.docSuggestCollapsed = false;
+      state.selectedDocCode = "";
       applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
     });
+
+    if (dom.ctSuggestToggleBtn) {
+      dom.ctSuggestToggleBtn.addEventListener("click", function () {
+        state.docSuggestCollapsed = !state.docSuggestCollapsed;
+        refreshPart2Helpers();
+      });
+    }
 
     if (dom.ctDocTypeChips) {
       dom.ctDocTypeChips.querySelectorAll("[data-doctype]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var dt = btn.getAttribute("data-doctype") || "";
           dom.ctDocInput.value = dt;
+          state.docSuggestCollapsed = false;
+          state.selectedDocCode = "";
           applyAutoReplyIfAllowed(false);
           refreshPart2Helpers();
           dom.ctDocInput.focus();
@@ -2004,6 +2020,8 @@
       state.woManualEdited = false;
       state.replyManualEdited = false;
       state.replyDetailManualEdited = false;
+      state.docSuggestCollapsed = false;
+      state.selectedDocCode = "";
       updateWorkTypeChipState();
       updateWoBuilderChipStates();
       refreshPart2Helpers();
@@ -2396,7 +2414,8 @@
     }
 
     var woQuery = (dom.ctWoInput.value + " " + dom.ctWoItemInput.value + " " + dom.ctLocationInput.value).trim();
-    var docFilter = dom.ctDocInput.value.trim();
+    var rawDocFilter = dom.ctDocInput.value.trim();
+    var docFilter = (state.selectedDocCode && rawDocFilter === state.selectedDocCode) ? "" : rawDocFilter;
     var suggestions = (woQuery || docFilter || detectedType || resolvedAc)
       ? Engine.suggestDocumentsForTask({
         taskRows: state.rows,
@@ -2408,21 +2427,54 @@
       })
       : [];
 
+    var selectedIdx = -1;
+    if (state.selectedDocCode && suggestions.length > 0) {
+      var selNorm = Engine.normalizeVietnamese(state.selectedDocCode);
+      for (var si = 0; si < suggestions.length; si++) {
+        if (Engine.normalizeVietnamese(suggestions[si].code) === selNorm) {
+          selectedIdx = si;
+          break;
+        }
+      }
+    }
+    var isCollapsed = Boolean(state.docSuggestCollapsed && selectedIdx !== -1);
+
     var suggestTitleEl = dom.ctSuggestBox.querySelector(".suggest-title");
     if (suggestTitleEl) {
       var scopeLabel = detectedType || resolvedAc;
-      suggestTitleEl.textContent = scopeLabel
-        ? "Gợi ý Tài liệu & CMM cho " + scopeLabel + " (bấm để điền):"
-        : "Gợi ý Tài liệu & CMM phù hợp (bấm để điền):";
+      if (isCollapsed) {
+        suggestTitleEl.textContent = "Đã chọn Tài liệu từ gợi ý:";
+      } else {
+        suggestTitleEl.textContent = scopeLabel
+          ? "Gợi ý Tài liệu & CMM cho " + scopeLabel + " (bấm để điền):"
+          : "Gợi ý Tài liệu & CMM phù hợp (bấm để điền):";
+      }
     }
 
+    if (dom.ctSuggestToggleBtn) {
+      if (suggestions.length > 1 && selectedIdx !== -1) {
+        dom.ctSuggestToggleBtn.hidden = false;
+        dom.ctSuggestToggleBtn.textContent = isCollapsed
+          ? "Xem gợi ý khác (" + (suggestions.length - 1) + ")"
+          : "Thu gọn gợi ý";
+      } else {
+        dom.ctSuggestToggleBtn.hidden = true;
+      }
+    }
+
+    var displayItems = isCollapsed ? [suggestions[selectedIdx]] : suggestions;
+
     dom.ctSuggestList.innerHTML = "";
-    if (suggestions.length > 0) {
+    if (displayItems.length > 0) {
       dom.ctSuggestBox.hidden = false;
-      suggestions.forEach(function (item) {
+      displayItems.forEach(function (item) {
+        var isSelected = Boolean(
+          state.selectedDocCode &&
+          Engine.normalizeVietnamese(item.code) === Engine.normalizeVietnamese(state.selectedDocCode)
+        );
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "suggest-item";
+        btn.className = "suggest-item" + (isSelected ? " is-selected" : "");
 
         var topRow = document.createElement("div");
         topRow.className = "suggest-item-top";
@@ -2438,6 +2490,13 @@
         topRow.appendChild(badge);
         topRow.appendChild(codeEl);
 
+        if (isSelected) {
+          var pickedBadge = document.createElement("span");
+          pickedBadge.className = "suggest-badge";
+          pickedBadge.textContent = "Đang chọn";
+          topRow.appendChild(pickedBadge);
+        }
+
         var descEl = document.createElement("span");
         descEl.className = "suggest-item-desc";
         descEl.textContent = item.label || "";
@@ -2446,7 +2505,11 @@
         btn.appendChild(descEl);
         btn.addEventListener("click", function () {
           dom.ctDocInput.value = item.code || "";
+          state.selectedDocCode = item.code || "";
+          state.docSuggestCollapsed = true;
           applyAutoReplyIfAllowed(false);
+          scheduleSavePart2Draft();
+          refreshPart2Helpers();
           showToast("Đã điền Tài liệu: " + (item.code || ""));
         });
         dom.ctSuggestList.appendChild(btn);
@@ -2627,6 +2690,8 @@
     state.woManualEdited = false;
     state.replyManualEdited = false;
     state.replyDetailManualEdited = false;
+    state.docSuggestCollapsed = false;
+    state.selectedDocCode = "";
     renderAllCtSuggestionChips();
     refreshPart2Helpers();
   }
@@ -4437,6 +4502,8 @@
     state.woManualEdited = false;
     state.replyManualEdited = false;
     state.replyDetailManualEdited = replyDetailVal !== "";
+    state.selectedDocCode = dom.ctDocInput.value;
+    state.docSuggestCollapsed = Boolean(dom.ctDocInput.value);
 
     if (dom.ctWoItemInput.value || dom.ctLocationInput.value || dom.ctWoCondInput.value) {
       applyAutoWoIfAllowed(true);

@@ -1725,10 +1725,24 @@ mark.search-mark {
   display: none;
 }
 
+.suggest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .suggest-title {
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-foreground);
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.suggest-toggle-btn {
+  flex-shrink: 0;
 }
 
 .suggest-list {
@@ -1754,6 +1768,11 @@ mark.search-mark {
 .suggest-item:hover {
   border-color: var(--color-primary);
   background-color: #f0fdf4;
+}
+
+.suggest-item.is-selected {
+  border: 1.5px solid var(--color-primary-strong);
+  background-color: #ecfdf5;
 }
 
 .suggest-item-top {
