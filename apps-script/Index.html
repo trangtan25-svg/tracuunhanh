@@ -9427,29 +9427,42 @@ window.SHEET_PN_SAMPLE_DATA = {
     if (!draft) return;
     switchPart("part2");
 
-    if (draft.ac) dom.ctAcInput.value = String(draft.ac).trim();
-    if (draft.workType) dom.ctWorkTypeInput.value = String(draft.workType).trim();
-    if (draft.location) dom.ctLocationInput.value = String(draft.location).trim();
-    if (draft.woItem) dom.ctWoItemInput.value = String(draft.woItem).trim();
-    if (draft.woCond) dom.ctWoCondInput.value = String(draft.woCond).trim();
-    if (draft.doc) dom.ctDocInput.value = String(draft.doc).trim();
-    if (draft.replyDetail) dom.ctReplyDetailInput.value = String(draft.replyDetail).trim();
-    if (draft.rev) dom.ctRevInput.value = String(draft.rev).trim();
+    if (dom.createTaskForm) dom.createTaskForm.reset();
 
-    if (draft.wo) {
-      dom.ctWoInput.value = String(draft.wo).trim();
-      state.woManualEdited = true;
-    } else {
-      state.woManualEdited = false;
+    dom.ctAcInput.value = draft.ac ? String(draft.ac).trim() : "";
+    dom.ctWorkTypeInput.value = draft.workType ? String(draft.workType).trim() : "";
+    dom.ctLocationInput.value = draft.location ? String(draft.location).trim() : "";
+    dom.ctWoItemInput.value = draft.woItem ? String(draft.woItem).trim() : "";
+    dom.ctWoCondInput.value = draft.woCond ? String(draft.woCond).trim() : "";
+    dom.ctDocInput.value = draft.doc ? String(draft.doc).trim() : "";
+    var replyDetailVal = draft.replyDetail
+      ? String(draft.replyDetail).trim()
+      : (draft.woItem ? String(draft.woItem).trim() : "");
+    dom.ctReplyDetailInput.value = replyDetailVal;
+    dom.ctRevInput.value = draft.rev ? String(draft.rev).trim() : "";
+
+    // Giữ trạng thái tự động đồng bộ để khi kỹ sư sửa Vị trí, REV, Loại công việc...
+    // câu Nội dụng WO và Nội dung trả lời mặc định vẫn tự cập nhật đúng mẫu chuẩn
+    state.woManualEdited = false;
+    state.replyManualEdited = false;
+    state.replyDetailManualEdited = replyDetailVal !== "";
+
+    if (dom.ctWoItemInput.value || dom.ctLocationInput.value || dom.ctWoCondInput.value) {
       applyAutoWoIfAllowed(true);
+    } else if (draft.wo) {
+      dom.ctWoInput.value = String(draft.wo).trim();
     }
 
-    if (draft.reply) {
-      dom.ctReplyInput.value = String(draft.reply).trim();
-      state.replyManualEdited = true;
-    } else {
-      state.replyManualEdited = false;
+    if (
+      dom.ctWorkTypeInput.value ||
+      dom.ctReplyDetailInput.value ||
+      dom.ctDocInput.value ||
+      dom.ctRevInput.value ||
+      dom.ctLocationInput.value
+    ) {
       applyAutoReplyIfAllowed(true);
+    } else if (draft.reply) {
+      dom.ctReplyInput.value = String(draft.reply).trim();
     }
 
     updateWorkTypeChipState();
@@ -9458,11 +9471,12 @@ window.SHEET_PN_SAMPLE_DATA = {
     updateReplyDetailChipState();
     updateRevChipState();
     refreshPart2Helpers();
+    scheduleSavePart2Draft();
 
-    if (window.innerWidth < 768) {
+    if (window.innerWidth < 960) {
       toggleAiChatPanel(false);
     }
-    showToast("Đã điền bản nháp vào Phần 2 — nhớ kiểm tra lại REV trước khi lưu");
+    showToast("Đã điền bản nháp theo mẫu Phần 2 — sửa Vị trí/REV sẽ tự cập nhật câu trả lời");
     dom.ctWoInput.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
