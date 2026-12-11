@@ -241,3 +241,22 @@ test("sanitizeGroundedReply strips fabricated doc, REV, and references not prese
   assert.equal(sanitized.draftTask.rev, "");
   assert.match(sanitized.draftTask.reply, /REV ___/);
 });
+
+test("buildContextPrompt formats tasks and parts as compact TSV tables supporting up to 160 tasks", () => {
+  const tasks = Array.from({ length: 165 }, (_, i) => ({
+    AC: "A350",
+    TASK: "AMM-25-" + i,
+    CONTENT: "CABIN CHECK ITEM " + i
+  }));
+  const prompt = chatHandler.buildContextPrompt({
+    detectedAcCode: "VN-A890",
+    detectedType: "A350-941",
+    tasks,
+    parts: [{ "A/C type": "A350", "P/N": "PN-123", DESCRIPTION: "EXTINGUISHER HALON" }],
+    recentCreatedTasks: []
+  });
+  assert.match(prompt, /AC \| TASK \| CONTENT/);
+  assert.match(prompt, /AMM-25-0/);
+  assert.match(prompt, /AMM-25-159/);
+  assert.equal(prompt.includes("AMM-25-160"), false);
+});

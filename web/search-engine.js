@@ -1214,10 +1214,10 @@
       return { pts: pts, matchedConcepts: exactCount + Math.min(2, synCount) };
     }
 
-    // 2. Top DATA TASK SEARCH — lọc NGHIÊM NGẶT theo tàu bay, KHÔNG trộn tàu khác
+    // 2. DATA TASK SEARCH — lọc NGHIÊM NGẶT theo tàu bay; gửi cả từ khóa khớp hàng đầu + toàn bộ danh mục cùng tàu (tối đa 160)
+    // để Gemini tự dịch ngữ nghĩa tiếng Việt tự nhiên sang thuật ngữ/viết tắt hàng không tiếng Anh.
     var strictTasks = [];
     var acOnlyTasks = [];
-    var hasSpecificQuery = searchKeywords.length > 0 || synonymTerms.length > 0;
 
     for (var k = 0; k < taskRows.length; k++) {
       var tr = taskRows[k];
@@ -1240,7 +1240,7 @@
           row: cleanTask,
           score: rel.pts + rel.matchedConcepts * 8 + acBoost
         });
-      } else if (!hasSpecificQuery && (detectedType || detectedAcCode)) {
+      } else {
         acOnlyTasks.push({ row: cleanTask, score: acBoost });
       }
     }
@@ -1248,11 +1248,12 @@
     strictTasks.sort(function (a, b) { return b.score - a.score; });
     acOnlyTasks.sort(function (a, b) { return b.score - a.score; });
 
-    var finalTaskRows = strictTasks.length > 0
-      ? strictTasks.slice(0, 8).map(function (x) { return x.row; })
-      : (!hasSpecificQuery ? acOnlyTasks.slice(0, 6).map(function (x) { return x.row; }) : []);
+    var finalTaskRows = strictTasks.slice(0, 160).map(function (x) { return x.row; });
+    for (var at = 0; at < acOnlyTasks.length && finalTaskRows.length < 160; at++) {
+      finalTaskRows.push(acOnlyTasks[at].row);
+    }
 
-    // 3. Top search pn — lọc NGHIÊM NGẶT theo tàu bay, KHÔNG nhồi vật tư tàu khác
+    // 3. search pn — lọc NGHIÊM NGẶT theo tàu bay; giữ ưu tiên khớp từ khóa + phần còn lại của tàu (tối đa 80)
     var strictParts = [];
     var acOnlyParts = [];
 
@@ -1279,7 +1280,7 @@
           row: pClean,
           score: pRel.pts + pRel.matchedConcepts * 6 + pAcBoost + Math.min(4, equipBoost)
         });
-      } else if (!hasSpecificQuery && (detectedType || detectedAcCode)) {
+      } else {
         acOnlyParts.push({ row: pClean, score: pAcBoost + Math.min(4, equipBoost) });
       }
     }
@@ -1287,9 +1288,12 @@
     strictParts.sort(function (a, b) { return b.score - a.score; });
     acOnlyParts.sort(function (a, b) { return b.score - a.score; });
 
-    var finalPartRows = strictParts.length > 0
-      ? strictParts.slice(0, 6).map(function (x) { return x.row; })
-      : (!hasSpecificQuery ? acOnlyParts.slice(0, 5).map(function (x) { return x.row; }) : []);
+    var finalPartRows = strictParts.slice(0, 80).map(function (x) { return x.row; });
+    for (var ap = 0; ap < acOnlyParts.length && finalPartRows.length < 80; ap++) {
+      finalPartRows.push(acOnlyParts[ap].row);
+    }
+
+    var hasSpecificQuery = searchKeywords.length > 0 || synonymTerms.length > 0;
 
     // 4. Task đã tạo gần đây (creat task) — CHỈ giữ dòng thực sự liên quan (không nhồi dòng rác của tàu khác)
     var scoredCt = [];

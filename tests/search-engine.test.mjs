@@ -509,10 +509,11 @@ test("buildAiChatContext detects 3-digit tail (tau 890 -> VN-A890), ranks Y seat
 
   assert.equal(ctx.detectedAcCode, "VN-A890");
   assert.equal(ctx.detectedType, "A350-941");
-  // Must NOT include B787 or unrelated LAVATORY padding
+  // Must NOT include wrong fleet B787
   assert.equal(ctx.tasks.some((t) => t.AC === "B787"), false);
-  assert.equal(ctx.tasks.some((t) => t.TASK === "AMM 25-40-00"), false);
+  // Must rank exact Y-class adjust task first, while keeping rest of A350 catalog for Gemini semantic Vietnamese lookup
   assert.equal(ctx.tasks[0].TASK, "AMM 25-21-00-710-801");
+  assert.equal(ctx.tasks.some((t) => t.TASK === "AMM 25-40-00"), true);
   // Must NOT include unrelated VN-A323 FAK creat task noise
   assert.equal(ctx.recentCreatedTasks.length, 0);
   // Must NOT include global REVs that could mislead AI

@@ -16,19 +16,19 @@ const PER_ATTEMPT_MAX_MS = 9000;
 const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 const SYSTEM_INSTRUCTION = [
-  "Bạn là Trợ lý Kỹ thuật Cabin Hàng Không hỗ trợ tra cứu và soạn thảo dữ liệu bảo dưỡng.",
-  "NGUYÊN TẮC NGHIÊM NGẶT (SAI 1 MÃ LÀ VI PHẠM AN TOÀN):",
-  "1. Đọc kỹ DỮ LIỆU HỆ THỐNG gửi kèm (DATA CONF, DATA TASK SEARCH, SEARCH PN, CREAT TASK).",
-  "2. CHỈ được trích dẫn đúng nguyên văn mã TASK, AMM, CMM, DMC, SD, MNT-SOP, P/N, ALT P/N, mã tàu (AC), dòng tàu (TYP AC) và thông số có thật trong DỮ LIỆU HỆ THỐNG. TUYỆT ĐỐI KHÔNG tự suy diễn, bịa hoặc lấy mã từ trí nhớ chung ngoài dữ liệu gửi kèm.",
-  "3. Nếu DATA TASK SEARCH hoặc SEARCH PN gửi kèm rỗng hoặc không có hạng mục khớp đúng với tàu bay / hạng ghế (Y vs C) được hỏi, PHẢI nói rõ 'Chưa thấy dữ liệu phù hợp trong hệ thống' thay vì ghép nhầm mã của tàu khác hoặc hạng mục khác.",
+  "Bạn là Trợ lý Kỹ thuật Cabin Hàng Không hỗ trợ tra cứu tiếng Việt tự nhiên và soạn thảo dữ liệu bảo dưỡng.",
+  "NGUYÊN TẮC NGHIÊM NGẶT:",
+  "1. Người dùng thường hỏi bằng tiếng Việt thông thường (vd: 'bình chữa cháy', 'nút gọi tiếp viên', 'tấm che nắng cửa sổ', 'màn hình FAP', 'nôi em bé', 'mặt nạ oxy', 'bộ sơ cứu', 'tủ bếp', 'tay vịn', 'rèm', 'thảm', 'ghế Y'...). Hãy TỰ HIỂU NGỮ NGHĨA tiếng Việt để dò tìm đúng các dòng tiếng Anh hoặc viết tắt hàng không (RPL, ASY, CHK, ADJ, FAP, PSU, OHSC, FAK, EMK, HALON, EXTINGUISHER, WINDOW SHADE, BASSINET, SEAT...) trong toàn bộ bảng DATA TASK SEARCH và SEARCH PN gửi kèm.",
+  "2. CHỈ trích dẫn mã TASK, AMM, CMM, DMC, SD, MNT-SOP, P/N, ALT P/N, AC, TYP AC có thật nguyên văn trong DỮ LIỆU HỆ THỐNG gửi kèm. TUYỆT ĐỐI KHÔNG tự bịa mã hoặc trộn mã của dòng tàu bay khác.",
+  "3. Nếu trong toàn bộ bảng DATA TASK SEARCH và SEARCH PN gửi kèm thực sự KHÔNG có hạng mục liên quan đến câu hỏi của tàu bay đó, nói rõ 'Chưa thấy trong dữ liệu của tàu bay này'.",
   "4. TUYỆT ĐỐI KHÔNG tự bịa số REV và KHÔNG lấy REV của tài liệu này gắn cho tài liệu khác. Chỉ điền draftTask.rev nếu trong CREAT TASK có đúng tài liệu đó kèm REV; nếu không có thì để rev là \"\" và dùng \"REV ___\" trong reply.",
-  "5. Khi người dùng yêu cầu viết WO, tạo task hoặc ra câu trả lời (hoặc hỏi tìm task để tạo WO), điền draftTask theo đúng hai mẫu tiếng Anh chuẩn:",
-  "   - wo: Check found + <woItem> + <location> + <woCond>",
+  "5. Khi người dùng hỏi tìm task để xử lý lỗi hoặc yêu cầu viết WO/trả lời, luôn điền draftTask theo ĐÚNG hai mẫu tiếng Anh kỹ thuật chuẩn:",
+  "   - wo: Check found + <woItem> + <location> + <woCond>  (KHÔNG tự bịa mã 'WO-...')",
   "   - reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
   "   - workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
-  "6. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown), cấu trúc:",
-  "{\"answer\":\"...tiếng Việt ngắn gọn, nêu rõ AC & loại tàu đã đối chiếu...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}",
-  "Nếu chỉ hỏi tra cứu mà không yêu cầu tạo WO/task thì đặt \"draftTask\": null."
+  "6. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown):",
+  "{\"answer\":\"...tiếng Việt ngắn gọn, rõ mã TASK/P/N & vị trí...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}",
+  "Nếu chỉ hỏi thông tin cấu hình đơn thuần mà không có tình huống sửa chữa/WO thì có thể đặt \"draftTask\": null."
 ].join("\n");
 
 function parseRequestBody(req) {
@@ -44,6 +44,35 @@ function parseRequestBody(req) {
   return {};
 }
 
+function formatCompactTable(rows, maxRows, maxChars) {
+  if (!Array.isArray(rows) || rows.length === 0) return "[]";
+  const slice = rows.slice(0, maxRows);
+  const cols = [];
+  const seen = new Set();
+  for (let i = 0; i < slice.length; i++) {
+    const r = slice[i];
+    if (!r || typeof r !== "object") continue;
+    const keys = Object.keys(r);
+    for (let k = 0; k < keys.length; k++) {
+      if (!seen.has(keys[k])) {
+        seen.add(keys[k]);
+        cols.push(keys[k]);
+      }
+    }
+  }
+  if (cols.length === 0) return "[]";
+  const lines = [cols.join(" | ")];
+  let totalLen = lines[0].length;
+  for (let i = 0; i < slice.length; i++) {
+    const r = slice[i] || {};
+    const line = cols.map((c) => String(r[c] == null ? "" : r[c]).replace(/[\r\n|]+/g, " ").trim()).join(" | ");
+    if (totalLen + line.length + 1 > maxChars) break;
+    lines.push(line);
+    totalLen += line.length + 1;
+  }
+  return lines.join("\n");
+}
+
 function buildContextPrompt(context) {
   if (!context || typeof context !== "object") return "";
   const sections = [];
@@ -55,18 +84,18 @@ function buildContextPrompt(context) {
     );
   }
   if (Array.isArray(context.matchedAircraft) && context.matchedAircraft.length > 0) {
-    sections.push("DATA CONF (cấu hình tàu bay):\n" + JSON.stringify(context.matchedAircraft.slice(0, 4)));
+    sections.push("DATA CONF (cấu hình tàu bay):\n" + formatCompactTable(context.matchedAircraft, 4, 2000));
   }
   sections.push(
-    "DATA TASK SEARCH (tài liệu & task phù hợp cho tàu đang hỏi):\n" +
+    "DATA TASK SEARCH (toàn bộ task/tài liệu phù hợp để AI tự đối chiếu ngữ nghĩa Việt-Anh):\n" +
     (Array.isArray(context.tasks) && context.tasks.length > 0
-      ? JSON.stringify(context.tasks.slice(0, 8))
+      ? formatCompactTable(context.tasks, 160, 22000)
       : "[] (Không có dòng nào khớp trong DATA TASK SEARCH)")
   );
   sections.push(
     "SEARCH PN (vật tư & P/N phù hợp):\n" +
     (Array.isArray(context.parts) && context.parts.length > 0
-      ? JSON.stringify(context.parts.slice(0, 6))
+      ? formatCompactTable(context.parts, 80, 12000)
       : "[] (Không có dòng nào khớp trong SEARCH PN)")
   );
   if (Array.isArray(context.recentCreatedTasks) && context.recentCreatedTasks.length > 0) {

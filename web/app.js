@@ -4664,7 +4664,7 @@
             ? g.detectedAcCode + (g.detectedType ? " (" + g.detectedType + ")" : "")
             : (g.detectedType || "Toàn bộ tàu");
           groundingLabel =
-            "Đã lọc từ Sheet: " + acInfo +
+            "Đang rà soát trên: " + acInfo +
             " • " + (g.taskCount || 0) + " Task" +
             " • " + (g.partCount || 0) + " P/N" +
             (g.ctCount ? " • " + g.ctCount + " mẫu cũ" : "");
