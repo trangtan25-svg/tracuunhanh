@@ -4411,6 +4411,69 @@
     }
   }
 
+  function renderAiInlineContent(parent, text, refCodes) {
+    var segments = Engine.parseAiInlineSegments
+      ? Engine.parseAiInlineSegments(text, refCodes)
+      : [{ type: "text", value: String(text || "") }];
+
+    segments.forEach(function (seg) {
+      if (!seg || !seg.value) return;
+      if (seg.type === "code") {
+        var codeBtn = document.createElement("button");
+        codeBtn.type = "button";
+        codeBtn.className = "ai-inline-code" + (seg.bold ? " is-bold" : "");
+        codeBtn.title = "Bấm để sao chép mã";
+        codeBtn.textContent = seg.value;
+        codeBtn.addEventListener("click", function () {
+          copyToClipboard(seg.value, "Mã");
+        });
+        parent.appendChild(codeBtn);
+      } else if (seg.type === "bold") {
+        var strong = document.createElement("strong");
+        strong.textContent = seg.value;
+        parent.appendChild(strong);
+      } else {
+        parent.appendChild(document.createTextNode(seg.value));
+      }
+    });
+  }
+
+  function renderAiFormattedBubble(bubble, text, references) {
+    var blocks = Engine.parseAiAnswerBlocks ? Engine.parseAiAnswerBlocks(text) : [];
+    if (!blocks || blocks.length === 0) {
+      bubble.textContent = text;
+      return;
+    }
+
+    var refCodes = Array.isArray(references)
+      ? references.map(function (r) { return r && r.code ? String(r.code).trim() : ""; }).filter(Boolean)
+      : [];
+
+    bubble.classList.add("is-rich");
+    blocks.forEach(function (block) {
+      if (block.type === "heading") {
+        var h = document.createElement("div");
+        h.className = "ai-msg-heading";
+        renderAiInlineContent(h, block.text, refCodes);
+        bubble.appendChild(h);
+      } else if (block.type === "list") {
+        var listEl = document.createElement(block.ordered ? "ol" : "ul");
+        listEl.className = "ai-msg-list" + (block.ordered ? " is-ordered" : "");
+        (block.items || []).forEach(function (itemText) {
+          var li = document.createElement("li");
+          renderAiInlineContent(li, itemText, refCodes);
+          listEl.appendChild(li);
+        });
+        bubble.appendChild(listEl);
+      } else {
+        var p = document.createElement("p");
+        p.className = "ai-msg-p";
+        renderAiInlineContent(p, block.text, refCodes);
+        bubble.appendChild(p);
+      }
+    });
+  }
+
   function appendAiMessageBubble(role, opts) {
     if (!dom.aiChatMessages) return null;
     if (dom.aiChatWelcome) dom.aiChatWelcome.hidden = true;
@@ -4420,7 +4483,12 @@
 
     var bubble = document.createElement("div");
     bubble.className = "ai-msg-bubble";
-    bubble.textContent = (opts && opts.text) || "";
+    var msgText = (opts && opts.text) || "";
+    if (role === "assistant" && !(opts && opts.isError) && Engine.parseAiAnswerBlocks) {
+      renderAiFormattedBubble(bubble, msgText, opts && opts.references);
+    } else {
+      bubble.textContent = msgText;
+    }
     wrap.appendChild(bubble);
 
     if (opts && opts.groundingLabel) {

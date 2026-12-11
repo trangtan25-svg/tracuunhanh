@@ -582,3 +582,39 @@ test("buildAiChatContext expands VI<->EN bidirectionally and prioritizes bilingu
     assert.ok(enTasks.includes(expectedTask), `EN query missing ${expectedTask}`);
   }
 });
+
+test("parseAiAnswerBlocks splits structured and inline-packed AI replies into readable blocks", () => {
+  const structured = [
+    "Tìm thấy các task ghế cho tàu A350:",
+    "",
+    "**Nhóm Đệm & Bọc ghế:**",
+    "- **AMM 25-20-00** — Thay thế đệm ghế Y/C",
+    "- **AMM 25-21-00** — Thay thế bọc ghế thương gia",
+    "",
+    "Hãy cho biết vị trí ghế cụ thể nếu muốn soạn WO."
+  ].join("\n");
+
+  const blocks = Engine.parseAiAnswerBlocks(structured);
+  assert.deepEqual(blocks.map((b) => b.type), ["paragraph", "heading", "list", "paragraph"]);
+  assert.equal(blocks[1].text, "Nhóm Đệm & Bọc ghế:");
+  assert.equal(blocks[2].ordered, false);
+  assert.equal(blocks[2].items.length, 2);
+
+  // Legacy single-line packed output gets automatically split into list items
+  const packed = "Tìm thấy các task cho VN-A890: - AMM 25-20-00 thay đệm ghế; CMM 25-21-99 sửa tựa lưng; TASK 25-29-00 thay dây đai";
+  const packedBlocks = Engine.parseAiAnswerBlocks(packed);
+  assert.equal(packedBlocks[0].type, "heading");
+  assert.equal(packedBlocks[1].type, "list");
+  assert.equal(packedBlocks[1].items.length, 3);
+});
+
+test("parseAiInlineSegments extracts bold spans and highlights aviation codes", () => {
+  const segs = Engine.parseAiInlineSegments(
+    "**AMM 25-20-00** — Thay đệm ghế cho VN-A890 dùng P/N ABC-123",
+    ["ABC-123"]
+  );
+  const codes = segs.filter((s) => s.type === "code").map((s) => s.value);
+  assert.ok(codes.includes("AMM 25-20-00"));
+  assert.ok(codes.includes("VN-A890"));
+  assert.ok(codes.some((c) => c.includes("ABC-123")));
+});

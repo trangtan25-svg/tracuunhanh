@@ -1386,6 +1386,205 @@
     return out;
   }
 
+  function expandInlineListBreaks(text) {
+    var s = String(text == null ? "" : text).replace(/\r\n?/g, "\n").trim();
+    if (!s) return "";
+
+    var rawLines = s.split("\n");
+    var outLines = [];
+    for (var i = 0; i < rawLines.length; i++) {
+      var line = rawLines[i];
+      // Chỉ tự ngắt dòng thông minh nếu một dòng dài bị gom nhiều mục kỹ thuật trên cùng 1 dòng
+      if (line.length > 70 && line.indexOf("\n") === -1) {
+        line = line
+          .replace(/\s*[•●]\s+/g, "\n- ")
+          .replace(/;\s*(?=[-*•]?\s*(?:\*\*)?(?:AMM|CMM|DMC|TASK|MNT-SOP|SD|SRM|IPC|P\/N|PN|AC|VN-))/gi, "\n- ")
+          .replace(/:\s+-\s+/g, ":\n- ")
+          .replace(/(?:^|[.;])\s*(\d{1,2})\.\s+(?=[A-ZÀ-ỸĐ*]|(?:AMM|CMM|DMC|TASK|P\/N))/g, function (m, num) {
+            return (m.charAt(0) === "." || m.charAt(0) === ";" ? m.charAt(0) : "") + "\n" + num + ". ";
+          });
+      }
+      outLines.push(line);
+    }
+    return outLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function parseAiAnswerBlocks(rawText) {
+    var normalized = expandInlineListBreaks(rawText);
+    if (!normalized) return [];
+
+    var lines = normalized.split("\n");
+    var blocks = [];
+    var currentPara = [];
+    var currentList = null;
+
+    function flushPara() {
+      if (currentPara.length === 0) return;
+      blocks.push({ type: "paragraph", text: currentPara.join(" ").trim() });
+      currentPara = [];
+    }
+
+    function flushList() {
+      if (!currentList || currentList.items.length === 0) {
+        currentList = null;
+        return;
+      }
+      blocks.push(currentList);
+      currentList = null;
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var trimmed = lines[i].trim();
+      if (!trimmed) {
+        flushPara();
+        flushList();
+        continue;
+      }
+
+      var bulletMatch = trimmed.match(/^[-*•+]\s+(.+)$/);
+      if (bulletMatch) {
+        flushPara();
+        if (!currentList || currentList.ordered) {
+          flushList();
+          currentList = { type: "list", ordered: false, items: [] };
+        }
+        currentList.items.push(bulletMatch[1].trim());
+        continue;
+      }
+
+      var orderedMatch = trimmed.match(/^(\d{1,2})[.)]\s+(.+)$/);
+      if (orderedMatch) {
+        flushPara();
+        if (!currentList || !currentList.ordered) {
+          flushList();
+          currentList = { type: "list", ordered: true, items: [] };
+        }
+        currentList.items.push(orderedMatch[2].trim());
+        continue;
+      }
+
+      var mdHeadingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (mdHeadingMatch) {
+        flushPara();
+        flushList();
+        blocks.push({ type: "heading", text: mdHeadingMatch[1].trim() });
+        continue;
+      }
+
+      var boldHeadingMatch = trimmed.match(/^\*\*([^*]{2,70})\*\*\s*:?$/);
+      if (boldHeadingMatch) {
+        flushPara();
+        flushList();
+        blocks.push({ type: "heading", text: boldHeadingMatch[1].trim().replace(/:$/, "") + ":" });
+        continue;
+      }
+
+      var colonHeading =
+        trimmed.length <= 72 &&
+        /:$/.test(trimmed) &&
+        !/[.!?]\s+/.test(trimmed.slice(0, -1)) &&
+        !/^(?:lưu ý|gợi ý)\b/i.test(trimmed) &&
+        i + 1 < lines.length &&
+        /^[-*•+\d]/.test(lines[i + 1].trim());
+      if (colonHeading) {
+        flushPara();
+        flushList();
+        blocks.push({ type: "heading", text: trimmed });
+        continue;
+      }
+
+      flushList();
+      currentPara.push(trimmed);
+    }
+
+    flushPara();
+    flushList();
+    return blocks;
+  }
+
+  function escapeRegexLiteral(str) {
+    return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function parseAiInlineSegments(text, extraCodes) {
+    var src = String(text == null ? "" : text);
+    if (!src) return [];
+
+    // Tách bold **...** trước, sau đó highlight mã kỹ thuật bên trong từng phần
+    var boldSplit = [];
+    var boldRegex = /\*\*([^*]+)\*\*/g;
+    var lastIdx = 0;
+    var bm;
+    while ((bm = boldRegex.exec(src)) !== null) {
+      if (bm.index > lastIdx) {
+        boldSplit.push({ bold: false, value: src.slice(lastIdx, bm.index) });
+      }
+      boldSplit.push({ bold: true, value: bm[1] });
+      lastIdx = boldRegex.lastIndex;
+    }
+    if (lastIdx < src.length) {
+      boldSplit.push({ bold: false, value: src.slice(lastIdx) });
+    }
+
+    var codePatterns = [
+      "(?:AMM|CMM|DMC|MNT-SOP|TASK|SRM|IPC)\\s+[A-Z0-9][A-Z0-9./-]{2,}",
+      "P\\/N\\s*:?\\s*[A-Z0-9][A-Z0-9./-]{2,}",
+      "VN-[A-Z0-9]{2,5}",
+      "\\d{2}-\\d{2}-\\d{2}(?:-\\d{2,3})*"
+    ];
+
+    if (Array.isArray(extraCodes) && extraCodes.length > 0) {
+      var seenCode = {};
+      var cleanExtra = [];
+      for (var c = 0; c < extraCodes.length; c++) {
+        var codeVal = String(extraCodes[c] || "").trim();
+        if (codeVal.length < 3) continue;
+        var key = codeVal.toLowerCase();
+        if (!seenCode[key]) {
+          seenCode[key] = true;
+          cleanExtra.push(codeVal);
+        }
+      }
+      cleanExtra.sort(function (a, b) { return b.length - a.length; });
+      for (var ec = 0; ec < cleanExtra.length; ec++) {
+        codePatterns.unshift(escapeRegexLiteral(cleanExtra[ec]));
+      }
+    }
+
+    var codeRegex = new RegExp("(" + codePatterns.join("|") + ")", "g");
+    var segments = [];
+
+    for (var s = 0; s < boldSplit.length; s++) {
+      var chunk = boldSplit[s];
+      var str = chunk.value;
+      var pos = 0;
+      var cm;
+      codeRegex.lastIndex = 0;
+      while ((cm = codeRegex.exec(str)) !== null) {
+        if (cm.index > pos) {
+          segments.push({
+            type: chunk.bold ? "bold" : "text",
+            value: str.slice(pos, cm.index)
+          });
+        }
+        segments.push({
+          type: "code",
+          bold: chunk.bold,
+          value: cm[0]
+        });
+        pos = codeRegex.lastIndex;
+      }
+      if (pos < str.length) {
+        segments.push({
+          type: chunk.bold ? "bold" : "text",
+          value: str.slice(pos)
+        });
+      }
+    }
+
+    return segments;
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -1407,6 +1606,8 @@
     extractConfEquipSpecs: extractConfEquipSpecs,
     filterPnRowsByAircraft: filterPnRowsByAircraft,
     buildAiChatContext: buildAiChatContext,
+    parseAiAnswerBlocks: parseAiAnswerBlocks,
+    parseAiInlineSegments: parseAiInlineSegments,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions

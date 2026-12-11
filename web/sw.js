@@ -2,7 +2,7 @@
  * Service Worker cho phép mở ứng dụng tra cứu khi mạng yếu hoặc 0 vạch sóng ở sân đỗ / khoang tàu.
  * Chỉ cache app shell tĩnh; tuyệt đối không chặn hay cache /api/sheet, /api/chat hoặc POST.
  */
-const SHELL_CACHE = "tracuunhanh-shell-v11";
+const SHELL_CACHE = "tracuunhanh-shell-v12";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

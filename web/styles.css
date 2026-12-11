@@ -2347,6 +2347,71 @@ mark.search-mark {
   border-bottom-left-radius: 4px;
 }
 
+.ai-msg-bubble.is-rich {
+  white-space: normal;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.5;
+  padding: 12px 13px;
+}
+
+.ai-msg-p {
+  margin: 0;
+}
+
+.ai-msg-heading {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #065f46;
+  margin-top: 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px dashed #bbf7d0;
+}
+
+.ai-msg-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-msg-list li {
+  line-height: 1.48;
+  padding-left: 2px;
+}
+
+.ai-msg-list li::marker {
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+.ai-inline-code {
+  display: inline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.83em;
+  font-weight: 600;
+  color: #065f46;
+  background-color: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin: 0 1px;
+  cursor: pointer;
+  line-height: 1.3;
+  vertical-align: baseline;
+}
+
+.ai-inline-code.is-bold {
+  font-weight: 700;
+}
+
+.ai-inline-code:hover {
+  border-color: var(--color-primary-strong);
+  background-color: #d1fae5;
+}
+
 .ai-msg.is-error .ai-msg-bubble {
   background-color: var(--color-destructive-bg);
   color: var(--color-destructive);

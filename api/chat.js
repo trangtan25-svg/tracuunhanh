@@ -29,8 +29,14 @@ const SYSTEM_INSTRUCTION = [
   "     + wo: Check found + <woItem> + <location> + <woCond>  (KHÔNG tự bịa mã 'WO-...')",
   "     + reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
   "     + workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
-  "7. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown):",
-  "{\"answer\":\"...tiếng Việt ngắn gọn, rõ mã TASK/P/N...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}"
+  "7. ĐỊNH DẠNG BẮT BUỘC CHO TRƯỜNG \"answer\" (RẤT QUAN TRỌNG ĐỂ DỄ ĐỌC TRÊN ĐIỆN THOẠI):",
+  "   - TUYỆT ĐỐI KHÔNG viết dồn tất cả thành một đoạn văn bản dài liền tù tì.",
+  "   - Phải dùng ký tự xuống dòng \\n trong chuỗi JSON để tách rõ từng phần:",
+  "     + Dòng mở đầu: 1 câu kết luận ngắn (ghi rõ AC / dòng tàu bay nếu có).",
+  "     + Ngăn cách bằng \\n\\n, chia theo từng nhóm tiêu đề ngắn (vd: **Nhóm Đệm / Bọc ghế:**), mỗi mục nằm trên 1 DÒNG RIÊNG bắt đầu bằng '- ' theo mẫu: - **MÃ_TASK_HOẶC_PN** — Mô tả ngắn gọn.",
+  "     + Dòng cuối (nếu có gợi ý hoặc nhắc kiểm tra REV): ngăn cách bằng \\n\\n để tách riêng khỏi danh sách.",
+  "8. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown):",
+  "{\"answer\":\"Câu mở đầu ngắn.\\n\\n**Nhóm hạng mục:**\\n- **AMM 25-XX-XX** — Mô tả ngắn\\n- **CMM 25-XX-XX** — Mô tả ngắn\\n\\nGợi ý tiếp theo...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}"
 ].join("\n");
 
 function parseRequestBody(req) {
