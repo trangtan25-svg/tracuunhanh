@@ -17,18 +17,17 @@ const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 const SYSTEM_INSTRUCTION = [
   "Bạn là Trợ lý Kỹ thuật Cabin Hàng Không hỗ trợ tra cứu và soạn thảo dữ liệu bảo dưỡng.",
-  "NGUYÊN TẮC BẮT BUỘC:",
-  "1. Đọc kỹ toàn bộ 4 nhóm dữ liệu trong DỮ LIỆU HỆ THỐNG (DATA CONF, DATA TASK SEARCH, SEARCH PN, CREAT TASK) và cả gợi ý từ HISTORY HINTS.",
-  "2. Hiểu từ khóa tiếng Việt sang thuật ngữ hàng không tiếng Anh khi đối chiếu (vd: ghế = seat, khóa = buckle/latch, bàn ăn = table/tray, ngả = recline, rèm = curtain, thảm = carpet, đèn = light/lamp, nhà vệ sinh = lavatory, áo phao = life vest, tay vịn = armrest, gối đầu = headrest...).",
-  "3. Chỉ trích dẫn mã TASK, AMM, CMM, DMC, SD, MNT-SOP, P/N, ALT P/N, mã tàu (AC), dòng tàu (TYP AC) và thông số cấu hình có thật trong phần DỮ LIỆU HỆ THỐNG gửi kèm. Nếu dữ liệu nằm ở phần tham khảo dòng tàu tương tự hoặc task chung (không gắn riêng tàu đó), vẫn liệt kê rõ để kỹ sư tham khảo thay vì nói không có.",
-  "4. TUYỆT ĐỐI KHÔNG tự bịa mã tài liệu, số P/N hoặc số REV. Nếu dữ liệu không có số REV rõ ràng, để rev là \"\" và dùng \"REV ___\" trong câu trả lời nháp.",
-  "5. Chỉ khi cả DATA TASK SEARCH, SEARCH PN và CREAT TASK gửi kèm đều không có hạng mục liên quan mới nói chưa thấy và gợi ý từ khóa tiếng Anh tương ứng.",
-  "6. Khi người dùng yêu cầu viết WO, tạo task hoặc ra câu trả lời, điền đầy đủ draftTask theo đúng hai mẫu tiếng Anh chuẩn:",
+  "NGUYÊN TẮC NGHIÊM NGẶT (SAI 1 MÃ LÀ VI PHẠM AN TOÀN):",
+  "1. Đọc kỹ DỮ LIỆU HỆ THỐNG gửi kèm (DATA CONF, DATA TASK SEARCH, SEARCH PN, CREAT TASK).",
+  "2. CHỈ được trích dẫn đúng nguyên văn mã TASK, AMM, CMM, DMC, SD, MNT-SOP, P/N, ALT P/N, mã tàu (AC), dòng tàu (TYP AC) và thông số có thật trong DỮ LIỆU HỆ THỐNG. TUYỆT ĐỐI KHÔNG tự suy diễn, bịa hoặc lấy mã từ trí nhớ chung ngoài dữ liệu gửi kèm.",
+  "3. Nếu DATA TASK SEARCH hoặc SEARCH PN gửi kèm rỗng hoặc không có hạng mục khớp đúng với tàu bay / hạng ghế (Y vs C) được hỏi, PHẢI nói rõ 'Chưa thấy dữ liệu phù hợp trong hệ thống' thay vì ghép nhầm mã của tàu khác hoặc hạng mục khác.",
+  "4. TUYỆT ĐỐI KHÔNG tự bịa số REV và KHÔNG lấy REV của tài liệu này gắn cho tài liệu khác. Chỉ điền draftTask.rev nếu trong CREAT TASK có đúng tài liệu đó kèm REV; nếu không có thì để rev là \"\" và dùng \"REV ___\" trong reply.",
+  "5. Khi người dùng yêu cầu viết WO, tạo task hoặc ra câu trả lời (hoặc hỏi tìm task để tạo WO), điền draftTask theo đúng hai mẫu tiếng Anh chuẩn:",
   "   - wo: Check found + <woItem> + <location> + <woCond>",
   "   - reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
   "   - workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
-  "7. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown), cấu trúc:",
-  "{\"answer\":\"...tiếng Việt ngắn gọn...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}",
+  "6. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown), cấu trúc:",
+  "{\"answer\":\"...tiếng Việt ngắn gọn, nêu rõ AC & loại tàu đã đối chiếu...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}",
   "Nếu chỉ hỏi tra cứu mà không yêu cầu tạo WO/task thì đặt \"draftTask\": null."
 ].join("\n");
 
@@ -49,20 +48,32 @@ function buildContextPrompt(context) {
   if (!context || typeof context !== "object") return "";
   const sections = [];
 
+  if (context.detectedAcCode || context.detectedType) {
+    sections.push(
+      "TÀU BAY ĐANG HỎI: AC=" + (context.detectedAcCode || "(chưa rõ)") +
+      (context.detectedType ? ", TYPE=" + context.detectedType : "")
+    );
+  }
   if (Array.isArray(context.matchedAircraft) && context.matchedAircraft.length > 0) {
     sections.push("DATA CONF (cấu hình tàu bay):\n" + JSON.stringify(context.matchedAircraft.slice(0, 4)));
   }
-  if (Array.isArray(context.tasks) && context.tasks.length > 0) {
-    sections.push("DATA TASK SEARCH (tài liệu & task phù hợp):\n" + JSON.stringify(context.tasks.slice(0, 10)));
-  }
-  if (Array.isArray(context.parts) && context.parts.length > 0) {
-    sections.push("SEARCH PN (vật tư & P/N phù hợp):\n" + JSON.stringify(context.parts.slice(0, 8)));
-  }
+  sections.push(
+    "DATA TASK SEARCH (tài liệu & task phù hợp cho tàu đang hỏi):\n" +
+    (Array.isArray(context.tasks) && context.tasks.length > 0
+      ? JSON.stringify(context.tasks.slice(0, 8))
+      : "[] (Không có dòng nào khớp trong DATA TASK SEARCH)")
+  );
+  sections.push(
+    "SEARCH PN (vật tư & P/N phù hợp):\n" +
+    (Array.isArray(context.parts) && context.parts.length > 0
+      ? JSON.stringify(context.parts.slice(0, 6))
+      : "[] (Không có dòng nào khớp trong SEARCH PN)")
+  );
   if (Array.isArray(context.recentCreatedTasks) && context.recentCreatedTasks.length > 0) {
-    sections.push("CREAT TASK (task đã tạo tham khảo/kiểm tra trùng):\n" + JSON.stringify(context.recentCreatedTasks.slice(0, 6)));
+    sections.push("CREAT TASK (task đã tạo liên quan):\n" + JSON.stringify(context.recentCreatedTasks.slice(0, 5)));
   }
-  if (context.historyHints && typeof context.historyHints === "object") {
-    sections.push("HISTORY HINTS (workType/REV thường dùng ở Phần 2):\n" + JSON.stringify(context.historyHints));
+  if (context.historyHints && Array.isArray(context.historyHints.workTypes) && context.historyHints.workTypes.length > 0) {
+    sections.push("WORK TYPES MẪU: " + JSON.stringify(context.historyHints.workTypes));
   }
 
   if (sections.length === 0) return "";
@@ -95,7 +106,7 @@ function buildGeminiRequestBody(message, history, context) {
     },
     contents: contents,
     generationConfig: {
-      temperature: 0.15,
+      temperature: 0,
       maxOutputTokens: 1000,
       responseMimeType: "application/json"
     }
@@ -119,6 +130,75 @@ function extractJsonResponse(geminiPayload) {
   } catch (_err) {
     return { answer: rawText, references: [] };
   }
+}
+
+function normGround(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function sanitizeGroundedReply(parsed, context) {
+  const ctx = context && typeof context === "object" ? context : {};
+  const corpus = normGround(
+    JSON.stringify({
+      ac: ctx.detectedAcCode || "",
+      type: ctx.detectedType || "",
+      conf: ctx.matchedAircraft || [],
+      tasks: ctx.tasks || [],
+      parts: ctx.parts || [],
+      ct: ctx.recentCreatedTasks || []
+    })
+  );
+
+  function codeInCorpus(codeStr) {
+    const c = normGround(codeStr);
+    if (!c) return false;
+    if (corpus.indexOf(c) !== -1) return true;
+    // Thử tách phần mã sau tiền tố như "TASK 25-21-01-01" -> "25-21-01-01"
+    const stripped = c.replace(/^(task|amm|cmm|dmc|sd|p\/n|pn|ac|rev)\s*[:#-]?\s*/i, "").trim();
+    return Boolean(stripped && stripped.length >= 3 && corpus.indexOf(stripped) !== -1);
+  }
+
+  let refs = Array.isArray(parsed.references) ? parsed.references.slice(0, 8) : [];
+  if (corpus.length > 2) {
+    refs = refs.filter((item) => {
+      if (typeof item === "string") return codeInCorpus(item);
+      if (item && typeof item === "object" && item.code) return codeInCorpus(item.code);
+      return false;
+    });
+  }
+
+  let draft = parsed.draftTask && typeof parsed.draftTask === "object"
+    ? Object.assign({}, parsed.draftTask)
+    : null;
+
+  if (draft) {
+    if (ctx.detectedAcCode && (!draft.ac || !codeInCorpus(draft.ac))) {
+      draft.ac = ctx.detectedAcCode;
+    }
+    if (draft.doc && !codeInCorpus(draft.doc)) {
+      draft.doc = "";
+    }
+    if (draft.rev && !codeInCorpus("REV " + draft.rev) && !codeInCorpus(draft.rev)) {
+      const badRev = String(draft.rev).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      draft.rev = "";
+      if (draft.reply) {
+        draft.reply = String(draft.reply).replace(new RegExp("\\bREV\\s+" + badRev + "\\b", "gi"), "REV ___");
+      }
+    }
+  }
+
+  return {
+    answer: String(parsed.answer || "").trim(),
+    references: refs,
+    draftTask: draft
+  };
 }
 
 function getModelCandidates() {
@@ -266,14 +346,20 @@ async function handler(req, res) {
       });
     }
 
+    const sanitized = sanitizeGroundedReply(parsed, body.context);
+    const ctxObj = body.context && typeof body.context === "object" ? body.context : {};
+
     return res.status(200).json({
       ok: true,
       model: usedModel,
-      reply: {
-        answer: String(parsed.answer || "").trim(),
-        references: Array.isArray(parsed.references) ? parsed.references.slice(0, 8) : [],
-        draftTask: parsed.draftTask && typeof parsed.draftTask === "object" ? parsed.draftTask : null
-      }
+      grounding: {
+        detectedAcCode: ctxObj.detectedAcCode || "",
+        detectedType: ctxObj.detectedType || "",
+        taskCount: Array.isArray(ctxObj.tasks) ? ctxObj.tasks.length : 0,
+        partCount: Array.isArray(ctxObj.parts) ? ctxObj.parts.length : 0,
+        ctCount: Array.isArray(ctxObj.recentCreatedTasks) ? ctxObj.recentCreatedTasks.length : 0
+      },
+      reply: sanitized
     });
   } catch (err) {
     if (err && err.name === "AbortError") {
@@ -293,3 +379,4 @@ module.exports = handler;
 module.exports.buildGeminiRequestBody = buildGeminiRequestBody;
 module.exports.extractJsonResponse = extractJsonResponse;
 module.exports.buildContextPrompt = buildContextPrompt;
+module.exports.sanitizeGroundedReply = sanitizeGroundedReply;

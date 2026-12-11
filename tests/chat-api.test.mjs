@@ -207,3 +207,37 @@ test("chat handler returns 503 transientOverload when all fallback models return
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test("sanitizeGroundedReply strips fabricated doc, REV, and references not present in Mini-RAG context", () => {
+  const sanitized = chatHandler.sanitizeGroundedReply(
+    {
+      answer: "Đã tìm thấy task cho VN-A890.",
+      references: [
+        { kind: "TASK", code: "AMM 25-21-00-710-801", summary: "Real task" },
+        { kind: "TASK", code: "AMM 99-99-99-FAKE", summary: "Hallucinated task" }
+      ],
+      draftTask: {
+        ac: "VN-A874",
+        workType: "adjusted",
+        location: "34C",
+        doc: "CMM FAKE-999",
+        rev: "99",
+        reply: "adjusted seat 34C IAW CMM FAKE-999 REV 99 Check satis"
+      }
+    },
+    {
+      detectedAcCode: "VN-A890",
+      detectedType: "A350-941",
+      tasks: [{ TASK: "AMM 25-21-00-710-801", AC: "A350" }],
+      parts: [],
+      recentCreatedTasks: []
+    }
+  );
+
+  assert.equal(sanitized.references.length, 1);
+  assert.equal(sanitized.references[0].code, "AMM 25-21-00-710-801");
+  assert.equal(sanitized.draftTask.ac, "VN-A890");
+  assert.equal(sanitized.draftTask.doc, "");
+  assert.equal(sanitized.draftTask.rev, "");
+  assert.match(sanitized.draftTask.reply, /REV ___/);
+});

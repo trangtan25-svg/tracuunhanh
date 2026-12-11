@@ -482,3 +482,50 @@ test("buildAiChatContext detects aircraft from DATA CONF and gathers matching ta
   assert.equal(viQueryCtx.parts.length, 1);
   assert.equal(viQueryCtx.parts[0]["P/N"], "PN-787-GEN");
 });
+
+test("buildAiChatContext detects 3-digit tail (tau 890 -> VN-A890), ranks Y seat above C seat, and avoids unrelated padding", () => {
+  const confRows = [
+    { "A/C": "VN-A890", "TYPE A/C": "A350-941", MSN: "205" },
+    { "A/C": "VN-A874", "TYPE A/C": "B787-10", MSN: "60290" }
+  ];
+  const taskRows = [
+    { AC: "A350", TYPE2: "PAX SEAT Y", CONTENT: "ADJUST Y CLASS PASSENGER SEAT RECLINE", TASK: "AMM 25-21-00-710-801", CAT: "CAB" },
+    { AC: "A350", TYPE2: "PAX SEAT C", CONTENT: "ADJUST BUSINESS CLASS C SEAT ACTUATOR", TASK: "AMM 25-21-05-710-802", CAT: "CAB" },
+    { AC: "A350", TYPE2: "LAVATORY", CONTENT: "CHECK LAVATORY FAUCET", TASK: "AMM 25-40-00", CAT: "CAB" },
+    { AC: "B787", TYPE2: "PAX SEAT", CONTENT: "ADJUST Y SEAT BACKREST", TASK: "DMC-B787-25-21-01", CAT: "CAB" }
+  ];
+  const ctRows = [
+    { AC: "VN-A323", "Tài liệu": "CMM 25-20-99", "Loại công việc": "replaced", "Vị trí": "12A", "Nội dụng WO": "Check found fak", "Nội dung trả lời": "replaced fak IAW CMM 25-20-99 REV 48 Check satis" }
+  ];
+
+  const ctx = Engine.buildAiChatContext({
+    query: "Tìm giúp task adjust ghế y trên tàu 890",
+    taskRows,
+    pnRows: [],
+    confRows,
+    ctRows,
+    fallbackAcCode: "VN-A874"
+  });
+
+  assert.equal(ctx.detectedAcCode, "VN-A890");
+  assert.equal(ctx.detectedType, "A350-941");
+  // Must NOT include B787 or unrelated LAVATORY padding
+  assert.equal(ctx.tasks.some((t) => t.AC === "B787"), false);
+  assert.equal(ctx.tasks.some((t) => t.TASK === "AMM 25-40-00"), false);
+  assert.equal(ctx.tasks[0].TASK, "AMM 25-21-00-710-801");
+  // Must NOT include unrelated VN-A323 FAK creat task noise
+  assert.equal(ctx.recentCreatedTasks.length, 0);
+  // Must NOT include global REVs that could mislead AI
+  assert.equal(ctx.historyHints.revs, undefined);
+
+  // Unknown explicit tail (tau 999) must NOT silently fall back to VN-A874
+  const unknownCtx = Engine.buildAiChatContext({
+    query: "Tìm task ghế trên tàu 999",
+    taskRows,
+    pnRows: [],
+    confRows,
+    ctRows,
+    fallbackAcCode: "VN-A874"
+  });
+  assert.equal(unknownCtx.detectedAcCode, "");
+});

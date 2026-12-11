@@ -4423,6 +4423,13 @@
     bubble.textContent = (opts && opts.text) || "";
     wrap.appendChild(bubble);
 
+    if (opts && opts.groundingLabel) {
+      var groundEl = document.createElement("div");
+      groundEl.className = "ai-grounding-note";
+      groundEl.textContent = opts.groundingLabel;
+      wrap.appendChild(groundEl);
+    }
+
     if (opts && Array.isArray(opts.references) && opts.references.length > 0) {
       var refRow = document.createElement("div");
       refRow.className = "ai-ref-list";
@@ -4631,27 +4638,6 @@
     ensureChatDatasetsReady()
       .then(buildPayloadAndRequest)
       .then(function (result) {
-        if (result.status === 504 || result.status === 503 || result.status === 429) {
-          if (loadingEl) {
-            var b = loadingEl.querySelector(".ai-msg-bubble");
-            if (b) b.textContent = "Gemini phản hồi chậm/bận, đang tự động thử lại...";
-          }
-          return new Promise(function (resolve) {
-            setTimeout(resolve, 900);
-          }).then(requestAiOnce);
-        }
-        return result;
-      }, function (err) {
-        if (err && err.isTimeout) {
-          if (loadingEl) {
-            var b2 = loadingEl.querySelector(".ai-msg-bubble");
-            if (b2) b2.textContent = "Quá thời gian phản hồi, đang tự động thử lại...";
-          }
-          return requestAiOnce();
-        }
-        throw err;
-      })
-      .then(function (result) {
         if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
         var data = result.data || {};
         if (!result.ok || !data.ok) {
@@ -4671,12 +4657,25 @@
         if (reply.draftTask && reply.draftTask.ac) {
           aiChatState.lastAcCode = String(reply.draftTask.ac).trim();
         }
+        var g = data.grounding || null;
+        var groundingLabel = "";
+        if (g) {
+          var acInfo = g.detectedAcCode
+            ? g.detectedAcCode + (g.detectedType ? " (" + g.detectedType + ")" : "")
+            : (g.detectedType || "Toàn bộ tàu");
+          groundingLabel =
+            "Đã lọc từ Sheet: " + acInfo +
+            " • " + (g.taskCount || 0) + " Task" +
+            " • " + (g.partCount || 0) + " P/N" +
+            (g.ctCount ? " • " + g.ctCount + " mẫu cũ" : "");
+        }
         var answerText = reply.answer || "Đã xử lý xong.";
         aiChatState.history.push({ role: "user", text: text });
         aiChatState.history.push({ role: "assistant", text: answerText });
 
         appendAiMessageBubble("assistant", {
           text: answerText,
+          groundingLabel: groundingLabel,
           references: reply.references || [],
           draftTask: reply.draftTask || null
         });

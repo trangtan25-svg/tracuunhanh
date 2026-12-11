@@ -2353,6 +2353,12 @@ mark.search-mark {
   border-color: #fecaca;
 }
 
+.ai-grounding-note {
+  font-size: 0.72rem;
+  color: var(--color-muted-foreground);
+  padding: 2px 6px;
+}
+
 .ai-ref-list {
   display: flex;
   flex-wrap: wrap;
