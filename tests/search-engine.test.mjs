@@ -530,3 +530,55 @@ test("buildAiChatContext detects 3-digit tail (tau 890 -> VN-A890), ranks Y seat
   });
   assert.equal(unknownCtx.detectedAcCode, "");
 });
+
+test("buildAiChatContext expands VI<->EN bidirectionally and prioritizes bilingual matches on short broad queries", () => {
+  const seatRows = [
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "REPLACE SEAT CUSHION Y/C", TASK: "AMM 25-20-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "GHẾ KHÁCH", CONTENT: "THAY THẾ BỌC GHẾ HẠNG THƯƠNG GIA", TASK: "AMM 25-21-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "ADJUST RECLINE BACKREST", TASK: "AMM 25-22-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "GHẾ KHÁCH", CONTENT: "SỬA CHỮA TỰA LƯNG GHẾ BỊ KẸT", TASK: "AMM 25-23-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "REPAIR ARMREST LID J/C", TASK: "AMM 25-24-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "GHẾ KHÁCH", CONTENT: "BÔI TRƠN RAY TRƯỢT TÌ TAY", TASK: "AMM 25-25-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "REPLACE TRAY TABLE LATCH", TASK: "AMM 25-26-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "GHẾ KHÁCH", CONTENT: "KIỂM TRA BÀN ĂN KHÁCH", TASK: "AMM 25-27-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "REPAIR FOOTREST DAMPER", TASK: "AMM 25-28-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "GHẾ KHÁCH", CONTENT: "THAY DÂY ĐAI AN TOÀN GHẾ", TASK: "AMM 25-29-00", CAT: "CAB" },
+    { AC: "A350", TYPE2: "IFE", CONTENT: "IFE MONITOR SCREEN BLANK", TASK: "AMM 23-30-00", CAT: "IFE" },
+    { AC: "A350", TYPE2: "PAX SEAT", CONTENT: "REPLACE SEATBELT BUCKLE", TASK: "AMM 25-30-00", CAT: "CAB" }
+  ];
+  const noiseRows = Array.from({ length: 180 }, (_, idx) => ({
+    AC: "A350",
+    TYPE2: "LAVATORY",
+    CONTENT: `LAVATORY FAUCET VALVE REPAIR ${idx}`,
+    TASK: `AMM 38-10-${String(idx).padStart(2, "0")}`,
+    CAT: "CAB"
+  }));
+  const allRows = [...noiseRows, ...seatRows];
+
+  const viQueryCtx = Engine.buildAiChatContext({
+    query: "task ghế A350",
+    taskRows: allRows,
+    pnRows: [],
+    confRows: [],
+    ctRows: []
+  });
+  const enQueryCtx = Engine.buildAiChatContext({
+    query: "seat A350",
+    taskRows: allRows,
+    pnRows: [],
+    confRows: [],
+    ctRows: []
+  });
+
+  // 10+ strict seat matches trigger taskMaxTotal = 80 cap instead of 160 padding
+  assert.ok(viQueryCtx.tasks.length <= 80);
+  assert.ok(enQueryCtx.tasks.length <= 80);
+
+  const viTasks = viQueryCtx.tasks.slice(0, 11).map((r) => r.TASK);
+  const enTasks = enQueryCtx.tasks.slice(0, 11).map((r) => r.TASK);
+  // Both VI ("THAY THẾ BỌC GHẾ...") and EN ("REPLACE SEAT CUSHION...") rows appear for either query
+  for (const expectedTask of ["AMM 25-20-00", "AMM 25-21-00", "AMM 25-22-00", "AMM 25-23-00", "AMM 25-29-00", "AMM 25-30-00"]) {
+    assert.ok(viTasks.includes(expectedTask), `VI query missing ${expectedTask}`);
+    assert.ok(enTasks.includes(expectedTask), `EN query missing ${expectedTask}`);
+  }
+});

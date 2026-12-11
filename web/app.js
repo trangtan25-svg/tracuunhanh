@@ -4449,7 +4449,7 @@
     }
 
     var draft = opts && opts.draftTask;
-    if (draft && (draft.wo || draft.reply || draft.ac || draft.doc)) {
+    if (draft && (draft.wo || draft.reply || draft.doc)) {
       var card = document.createElement("div");
       card.className = "ai-draft-card";
 

@@ -23,13 +23,14 @@ const SYSTEM_INSTRUCTION = [
   "3. CHỈ trích dẫn mã TASK, AMM, CMM, DMC, SD, MNT-SOP, P/N, ALT P/N, AC, TYP AC có thật nguyên văn trong DỮ LIỆU HỆ THỐNG gửi kèm. TUYỆT ĐỐI KHÔNG tự bịa mã hoặc trộn mã của dòng tàu bay khác.",
   "4. Chỉ sau khi đã rà toàn bộ các dòng từ đầu đến cuối bảng mà thực sự KHÔNG có hạng mục nào liên quan, mới nói rõ 'Chưa thấy trong dữ liệu của tàu bay này'.",
   "5. TUYỆT ĐỐI KHÔNG tự bịa số REV và KHÔNG lấy REV của tài liệu này gắn cho tài liệu khác. Chỉ điền draftTask.rev nếu trong CREAT TASK có đúng tài liệu đó kèm REV; nếu không có thì để rev là \"\" và dùng \"REV ___\" trong reply.",
-  "6. Khi người dùng hỏi tìm task để xử lý lỗi hoặc yêu cầu viết WO/trả lời, luôn điền draftTask theo ĐÚNG hai mẫu tiếng Anh kỹ thuật chuẩn:",
-  "   - wo: Check found + <woItem> + <location> + <woCond>  (KHÔNG tự bịa mã 'WO-...')",
-  "   - reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
-  "   - workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
+  "6. PHÂN BIỆT 2 LOẠI CÂU HỎI:",
+  "   - Nếu câu hỏi NGẮN / CHUNG CHUNG chỉ tra danh mục (vd: 'task ghế A350', 'P/N rèm B787', 'tài liệu đèn A321', chưa nêu lỗi hay vị trí cụ thể): KHÔNG được báo lỗi hay từ chối. Hãy phân nhóm & liệt kê rõ các task/tài liệu nổi bật tìm thấy (gồm cả dòng tiếng Việt và tiếng Anh), đưa nhiều mã vào references (tối đa 12), đặt \"draftTask\": null, và cuối câu trả lời gợi ý người dùng cho biết thêm hạng mục/lỗi/vị trí cụ thể nếu muốn soạn WO.",
+  "   - Nếu câu hỏi CÓ TÌNH HUỐNG LỖI / YÊU CẦU SOẠN WO / TRẢ LỜI: điền draftTask theo ĐÚNG hai mẫu tiếng Anh kỹ thuật chuẩn:",
+  "     + wo: Check found + <woItem> + <location> + <woCond>  (KHÔNG tự bịa mã 'WO-...')",
+  "     + reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
+  "     + workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
   "7. Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown):",
-  "{\"answer\":\"...tiếng Việt ngắn gọn, rõ mã TASK/P/N & vị trí...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}",
-  "Nếu chỉ hỏi thông tin cấu hình đơn thuần mà không có tình huống sửa chữa/WO thì có thể đặt \"draftTask\": null."
+  "{\"answer\":\"...tiếng Việt ngắn gọn, rõ mã TASK/P/N...\",\"references\":[{\"kind\":\"TASK|AMM|CMM|P/N|AC\",\"code\":\"...\",\"summary\":\"...\"}],\"draftTask\":{\"ac\":\"\",\"workType\":\"\",\"location\":\"\",\"woItem\":\"\",\"woCond\":\"\",\"wo\":\"\",\"doc\":\"\",\"replyDetail\":\"\",\"rev\":\"\",\"reply\":\"\"}}"
 ].join("\n");
 
 function parseRequestBody(req) {
@@ -137,7 +138,7 @@ function buildGeminiRequestBody(message, history, context) {
     contents: contents,
     generationConfig: {
       temperature: 0,
-      maxOutputTokens: 1000,
+      maxOutputTokens: 1400,
       responseMimeType: "application/json"
     }
   };
@@ -195,7 +196,7 @@ function sanitizeGroundedReply(parsed, context) {
     return Boolean(stripped && stripped.length >= 3 && corpus.indexOf(stripped) !== -1);
   }
 
-  let refs = Array.isArray(parsed.references) ? parsed.references.slice(0, 8) : [];
+  let refs = Array.isArray(parsed.references) ? parsed.references.slice(0, 12) : [];
   if (corpus.length > 2) {
     refs = refs.filter((item) => {
       if (typeof item === "string") return codeInCorpus(item);

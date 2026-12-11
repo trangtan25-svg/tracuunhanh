@@ -937,50 +937,53 @@
   }
 
   /**
-   * Mở rộng từ khóa tiếng Việt -> thuật ngữ hàng không tiếng Anh để Mini-RAG tìm trúng task/P/N
-   * ngay cả khi người dùng chat hoàn toàn bằng tiếng Việt còn dữ liệu gốc là tiếng Anh.
+   * Mở rộng từ khóa HAI CHIỀU (Việt <-> Anh + viết tắt hàng không) để Mini-RAG tìm trúng
+   * cả dòng tiếng Anh lẫn dòng tiếng Việt trong DATA TASK SEARCH và search pn.
    */
   function expandChatKeywords(normQuery, keywords) {
     var synonymGroups = [
-      { triggers: ["ghey", "hangy", "khoangy", "yclass", "yc"], terms: ["y class", "y/c", "economy", "ey", "y seat", "seat y", "pax seat"] },
-      { triggers: ["ghec", "hangc", "khoangc", "cclass", "cc", "thuonggia"], terms: ["c class", "c/c", "business", "bc", "c seat", "seat c"] },
-      { triggers: ["ghe", "choghe", "ngoi"], terms: ["seat", "cushion", "pax", "dress cover"] },
-      { triggers: ["boc", "voghe", "aoghe"], terms: ["cover", "dress cover", "cushion"] },
-      { triggers: ["khoa", "chot", "cai"], terms: ["buckle", "latch", "lock", "catch", "striker"] },
-      { triggers: ["day", "dayantoan", "antoan"], terms: ["belt", "seatbelt", "seat belt", "buckle", "restraint"] },
-      { triggers: ["tayvin", "tuatay", "gactay", "tay"], terms: ["armrest", "armcap", "arm cap"] },
-      { triggers: ["ban", "banan", "khay"], terms: ["table", "tray", "tray table"] },
-      { triggers: ["nga", "ngaghe", "bat", "ket"], terms: ["recline", "actuator", "cable", "control"] },
-      { triggers: ["goidau", "tua", "lung"], terms: ["headrest", "backrest", "recline"] },
-      { triggers: ["rem", "man"], terms: ["curtain", "track", "hook", "tieback"] },
-      { triggers: ["tham", "san"], terms: ["carpet", "floor"] },
-      { triggers: ["den", "bong", "chieusang"], terms: ["light", "lamp", "reading", "led", "ballast", "psu"] },
-      { triggers: ["nhavesinh", "toilet", "boncau", "bonrua", "lav"], terms: ["lavatory", "lav", "toilet", "faucet", "flush", "sink"] },
-      { triggers: ["bep", "tubep", "lo", "xe"], terms: ["galley", "oven", "cart", "trolley", "brew", "water"] },
-      { triggers: ["aophao", "phao"], terms: ["life vest", "lifevest", "vest"] },
-      { triggers: ["hanhly", "hoc", "bin", "ngan"], terms: ["bin", "stowage", "overhead", "ohsc", "hinge"] },
-      { triggers: ["manhinh", "tivi", "giac", "ocam", "sac", "usb"], terms: ["ife", "screen", "monitor", "video", "handset", "usb", "empower", "outlet", "jack"] },
-      { triggers: ["cuaso", "cua", "tamche"], terms: ["window", "shade", "door"] },
-      { triggers: ["bienbao", "nhan", "tem", "chu"], terms: ["placard", "sign", "marking"] },
-      { triggers: ["gattan", "tanthuoc"], terms: ["ash tray", "ashtray"] },
-      { triggers: ["tuigiuong", "tui", "tapchi"], terms: ["pocket", "literature"] },
-      { triggers: ["binhchuachay", "chuachay", "cuuhoa", "halon"], terms: ["extinguisher", "halon", "fire"] },
-      { triggers: ["matna", "oxy", "duongkhi"], terms: ["oxygen", "mask", "o2", "psu"] },
-      { triggers: ["nutgoi", "goitiepvien", "nut"], terms: ["call", "attnd", "psu", "fap"] },
-      { triggers: ["bangdieukhien", "fap", "ptp", "camung"], terms: ["fap", "panel", "ptp", "cids"] },
-      { triggers: ["noi", "noiembe", "embe", "basinet"], terms: ["bassinet", "cot", "infant", "noi"] },
-      { triggers: ["thungrac", "rac"], terms: ["waste", "trash", "disposal"] },
-      { triggers: ["guong", "kinh"], terms: ["mirror", "glass"] },
-      { triggers: ["voinuoc", "voirua", "nuocnong"], terms: ["faucet", "tap", "heater", "water"] },
-      { triggers: ["buathoathiem", "bua"], terms: ["crash axe", "axe"] },
-      { triggers: ["loa", "micro"], terms: ["megaphone", "handset", "pa"] },
-      { triggers: ["thoat", "truot", "raft"], terms: ["slide", "raft", "escape"] },
-      { triggers: ["vachngan", "vach"], terms: ["partition", "bulkhead", "divider"] },
-      { triggers: ["thay", "thaythe"], terms: ["replace", "replacement", "rpl", "install"] },
-      { triggers: ["kiemtra", "ktra", "xem"], terms: ["check", "inspect", "inspection", "test"] },
-      { triggers: ["sua", "suachua", "chinh", "adjust"], terms: ["adjust", "adjustment", "repair", "reset"] },
-      { triggers: ["vesinh", "lamsach"], terms: ["clean", "cleaning", "lavatory"] },
-      { triggers: ["hong", "rach", "gay", "vo", "nut", "bung", "long", "mat"], terms: ["broken", "torn", "damaged", "cracked", "loose", "missing", "inop", "worn"] }
+      { triggers: ["ghey", "hangy", "khoangy", "yclass", "yc", "economy"], terms: ["y class", "y/c", "economy", "ey", "y seat", "seat y", "pax seat", "ghe y", "hang y"] },
+      { triggers: ["ghec", "hangc", "khoangc", "cclass", "cc", "thuonggia", "business"], terms: ["c class", "c/c", "business", "bc", "c seat", "seat c", "ghe c", "hang c"] },
+      { triggers: ["ghe", "choghe", "ngoi", "seat", "pax"], terms: ["seat", "cushion", "pax", "dress cover", "att seat", "ghe", "dem ghe"] },
+      { triggers: ["dem", "demghe", "nem", "cushion"], terms: ["cushion", "foam", "bottom", "backrest", "dem", "ghe"] },
+      { triggers: ["boc", "voghe", "aoghe", "cover", "dress"], terms: ["cover", "dress cover", "cushion", "boc ghe", "ao ghe", "vo ghe"] },
+      { triggers: ["khoa", "chot", "cai", "buckle", "latch"], terms: ["buckle", "latch", "lock", "catch", "striker", "khoa", "chot"] },
+      { triggers: ["day", "dayantoan", "antoan", "belt", "seatbelt"], terms: ["belt", "seatbelt", "seat belt", "buckle", "restraint", "day an toan", "day dai"] },
+      { triggers: ["tayvin", "tuatay", "gactay", "tay", "armrest", "armcap"], terms: ["armrest", "armcap", "arm cap", "tay vin", "tua tay"] },
+      { triggers: ["gacchan", "chan", "dechan", "footrest", "legrest"], terms: ["footrest", "legrest", "foot rest", "leg rest", "gac chan"] },
+      { triggers: ["ban", "banan", "khay", "table", "tray"], terms: ["table", "tray", "tray table", "ban an", "khay"] },
+      { triggers: ["nga", "ngaghe", "bat", "ket", "recline", "actuator"], terms: ["recline", "actuator", "cable", "control", "nga ghe"] },
+      { triggers: ["goidau", "tua", "lung", "headrest", "backrest"], terms: ["headrest", "backrest", "recline", "goi dau", "tua lung"] },
+      { triggers: ["rem", "man", "curtain"], terms: ["curtain", "track", "hook", "tieback", "rem"] },
+      { triggers: ["tham", "san", "carpet", "floor"], terms: ["carpet", "floor", "tham", "san"] },
+      { triggers: ["den", "bong", "chieusang", "light", "lamp", "reading"], terms: ["light", "lamp", "reading", "led", "ballast", "psu", "den"] },
+      { triggers: ["nhavesinh", "toilet", "boncau", "bonrua", "lavatory", "lav"], terms: ["lavatory", "lav", "toilet", "faucet", "flush", "sink", "ve sinh", "bon cau"] },
+      { triggers: ["bep", "tubep", "lo", "xe", "galley", "oven", "cart", "trolley"], terms: ["galley", "oven", "cart", "trolley", "brew", "water", "bep", "lo nuong"] },
+      { triggers: ["aophao", "phao", "vest", "lifevest"], terms: ["life vest", "lifevest", "vest", "ao phao"] },
+      { triggers: ["hanhly", "hoc", "bin", "ngan", "overhead", "ohsc", "stowage"], terms: ["bin", "stowage", "overhead", "ohsc", "hinge", "hoc hanh ly"] },
+      { triggers: ["manhinh", "tivi", "giac", "ocam", "sac", "usb", "ife", "monitor", "empower"], terms: ["ife", "screen", "monitor", "video", "handset", "usb", "empower", "outlet", "jack", "man hinh", "o cam"] },
+      { triggers: ["cuaso", "cua", "tamche", "window", "shade", "door"], terms: ["window", "shade", "door", "cua so", "cua"] },
+      { triggers: ["bienbao", "nhan", "tem", "chu", "placard"], terms: ["placard", "sign", "marking", "bien bao", "nhan"] },
+      { triggers: ["gattan", "tanthuoc", "ashtray"], terms: ["ash tray", "ashtray", "gat tan"] },
+      { triggers: ["tuigiuong", "tui", "tapchi", "pocket"], terms: ["pocket", "literature", "tui"] },
+      { triggers: ["binhchuachay", "chuachay", "cuuhoa", "halon", "extinguisher"], terms: ["extinguisher", "halon", "fire", "binh chua chay", "cuu hoa"] },
+      { triggers: ["matna", "oxy", "duongkhi", "oxygen", "mask"], terms: ["oxygen", "mask", "o2", "psu", "mat na", "oxy"] },
+      { triggers: ["nutgoi", "goitiepvien", "nut", "call"], terms: ["call", "attnd", "psu", "fap", "nut goi"] },
+      { triggers: ["bangdieukhien", "fap", "ptp", "camung"], terms: ["fap", "panel", "ptp", "cids", "man hinh"] },
+      { triggers: ["noi", "noiembe", "embe", "basinet", "bassinet", "cot"], terms: ["bassinet", "cot", "infant", "noi"] },
+      { triggers: ["thungrac", "rac", "waste", "trash"], terms: ["waste", "trash", "disposal", "thung rac"] },
+      { triggers: ["guong", "kinh", "mirror"], terms: ["mirror", "glass", "guong"] },
+      { triggers: ["voinuoc", "voirua", "nuocnong", "faucet"], terms: ["faucet", "tap", "heater", "water", "voi nuoc"] },
+      { triggers: ["buathoathiem", "bua", "axe"], terms: ["crash axe", "axe", "bua"] },
+      { triggers: ["loa", "micro", "megaphone", "handset"], terms: ["megaphone", "handset", "pa", "loa"] },
+      { triggers: ["thoat", "truot", "raft", "slide"], terms: ["slide", "raft", "escape", "thoat hiem"] },
+      { triggers: ["vachngan", "vach", "partition", "bulkhead"], terms: ["partition", "bulkhead", "divider", "vach"] },
+      { triggers: ["socuu", "yte", "thuoc", "fak", "emk"], terms: ["fak", "first aid", "emk", "medical kit", "upk", "so cuu", "y te"] },
+      { triggers: ["thay", "thaythe", "replace", "rpl", "install"], terms: ["replace", "replacement", "rpl", "install", "thay", "thay the"] },
+      { triggers: ["kiemtra", "ktra", "xem", "check", "inspect", "tst"], terms: ["check", "inspect", "inspection", "test", "chk", "kiem tra"] },
+      { triggers: ["sua", "suachua", "chinh", "adjust", "repair"], terms: ["adjust", "adjustment", "adj", "repair", "reset", "sua", "chinh"] },
+      { triggers: ["vesinh", "lamsach", "clean"], terms: ["clean", "cleaning", "lavatory", "ve sinh", "lam sach"] },
+      { triggers: ["hong", "rach", "gay", "vo", "nut", "bung", "long", "mat", "broken", "torn", "damaged"], terms: ["broken", "torn", "damaged", "cracked", "loose", "missing", "inop", "worn", "hong", "rach"] }
     ];
 
     var expanded = [];
@@ -1260,8 +1263,9 @@
     strictTasks.sort(function (a, b) { return b.score - a.score; });
     acOnlyTasks.sort(function (a, b) { return b.score - a.score; });
 
-    var finalTaskRows = strictTasks.slice(0, 160).map(function (x) { return x.row; });
-    for (var at = 0; at < acOnlyTasks.length && finalTaskRows.length < 160; at++) {
+    var taskMaxTotal = strictTasks.length >= 10 ? 80 : 160;
+    var finalTaskRows = strictTasks.slice(0, taskMaxTotal).map(function (x) { return x.row; });
+    for (var at = 0; at < acOnlyTasks.length && finalTaskRows.length < taskMaxTotal; at++) {
       finalTaskRows.push(acOnlyTasks[at].row);
     }
 
