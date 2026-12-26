@@ -587,9 +587,7 @@
     parts.push(rev || "___");
     parts.push("Check satis");
 
-    var baseLine = parts.join(" ");
-    var cleanerBlock = fields && fields.cleanerSpecs ? formatUsedCleanerBlock(fields.cleanerSpecs) : "";
-    return cleanerBlock ? baseLine + "\n" + cleanerBlock : baseLine;
+    return parts.join(" ");
   }
 
   /**
@@ -2260,20 +2258,44 @@
     };
   }
 
-  function formatUsedCleanerBlock(specs) {
-    if (!specs || typeof specs !== "object") return "";
-    var dc = String(specs.dc || "").trim();
-    var pn = String(specs.pn || "").trim();
-    var batch = String(specs.batch || "").trim();
-    var psl = String(specs.psl || "").trim();
-    if (!dc && !pn && !batch && !psl) return "";
-    return (
-      "used cleaner:\n" +
-      "D/C: " + (dc || "___") +
-      " P/N: " + (pn || "___") +
-      " SN/BATCHNO: " + (batch || "___") +
-      " PSL: " + (psl || "___")
-    );
+  function formatUsedCleanerBlock(specsOrList) {
+    var list = Array.isArray(specsOrList) ? specsOrList : [specsOrList];
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      var specs = list[i];
+      if (!specs || typeof specs !== "object") continue;
+      var dc = String(specs.dc || "").trim();
+      var pn = String(specs.pn || "").trim();
+      var batch = String(specs.batch || "").trim();
+      var psl = String(specs.psl || "").trim();
+      if (!dc && !pn && !batch && !psl) continue;
+      lines.push(
+        "D/C: " + (dc || "___") +
+        " P/N: " + (pn || "___") +
+        " SN/BATCHNO: " + (batch || "___") +
+        " PSL: " + (psl || "___")
+      );
+    }
+    if (lines.length === 0) return "";
+    return "used cleaner:\n" + lines.join("\n");
+  }
+
+  function parseChemicalCodesList(rawValue) {
+    var raw = String(rawValue == null ? "" : rawValue).trim();
+    if (!raw || raw === "—") return [];
+    var parts = raw.split(/[,;\r\n|]+/);
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p || p === "—") continue;
+      var k = normalizeVietnamese(p);
+      if (k && !seen[k]) {
+        seen[k] = true;
+        out.push(p);
+      }
+    }
+    return out;
   }
 
   function getTaskRowChemicalLink(taskRow) {
@@ -2289,95 +2311,115 @@
   }
 
   function isCleanOrChemicalTaskRow(taskRow) {
-    if (!taskRow || typeof taskRow !== "object") return false;
-    if (getTaskRowChemicalLink(taskRow)) return true;
-    var text = normalizeVietnamese(
-      (taskRow["CONTENT"] || "") + " " +
-      (taskRow["TYPE2"] || "") + " " +
-      (taskRow["TASK"] || "")
-    );
-    return /\b(clean|cleaner|cleaning|wash|ve sinh|lam sach|tay|lau|solvent|adhesive|sealant|glue|keo|lubricat|grease|boi tron|paint|son)\b/.test(text);
+    return Boolean(getTaskRowChemicalLink(taskRow));
   }
 
   /**
-   * Kết hợp Cách 1 + Cách 2 cho Phần 1:
-   * - Nếu cột "hoa chat" trên dòng task có giá trị -> lọc chính xác các lô khớp trong chemRows
-   * - Nếu cột "hoa chat" trống nhưng task thuộc nhóm clean/hóa chất -> gợi ý các hóa chất liên quan
-   * - Sắp xếp ưu tiên: còn hạn -> không rõ ngày -> sắp hết hạn -> đã hết hạn
+   * Liên kết cột "hóa chất" / "hoa chat" từ Phần 1 (DATA TASK SEARCH) sang Phần 5 (hoa chat):
+   * - CHỈ hoạt động khi cột hóa chất của dòng task có dữ liệu (cột trống -> không gợi ý).
+   * - Hỗ trợ 1 hoặc nhiều P/N (ngăn cách bằng dấu phẩy, chấm phẩy hoặc xuống dòng).
+   * - Ưu tiên so khớp chính xác theo P/N / MÃ, sau đó tới tên hóa chất; xếp còn hạn lên đầu.
    */
   function findChemicalsForTaskRow(taskRow, chemRows, nowInput) {
-    if (!taskRow || !Array.isArray(chemRows) || chemRows.length === 0) {
-      return { linkedValue: "", isCleanTask: false, items: [] };
-    }
-
     var linkedValue = getTaskRowChemicalLink(taskRow);
-    var isClean = isCleanOrChemicalTaskRow(taskRow);
-    if (!linkedValue && !isClean) {
-      return { linkedValue: "", isCleanTask: false, items: [] };
+    if (!linkedValue) {
+      return { linkedValue: "", hasChemical: false, codes: [], groups: [], items: [] };
     }
 
-    var queryTokens = linkedValue
-      ? tokenizeQuery(linkedValue)
-      : tokenizeQuery((taskRow["CONTENT"] || "") + " " + (taskRow["TYPE2"] || ""));
-    var expanded = queryTokens.length > 0
-      ? expandChatKeywords(normalizeVietnamese(linkedValue || taskRow["CONTENT"] || ""), queryTokens)
-      : [];
-
+    var codes = parseChemicalCodesList(linkedValue);
     var statusOrder = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
-    var candidates = [];
+    var allChem = Array.isArray(chemRows) ? chemRows : [];
 
-    for (var i = 0; i < chemRows.length; i++) {
-      var cr = chemRows[i];
-      if (!cr || typeof cr !== "object") continue;
-      var specs = extractChemicalSpecs(cr, nowInput);
-      var hay = normalizeVietnamese(Object.keys(cr).filter(function (k) { return k !== "_row"; }).map(function (k) { return cr[k]; }).join(" "));
+    function matchSingleCode(codeStr) {
+      var codeNorm = normalizeVietnamese(codeStr);
+      var codeComp = codeNorm.replace(/[^a-z0-9]/g, "");
+      var matched = [];
 
-      var relevance = 0;
-      if (linkedValue) {
-        var normLink = normalizeVietnamese(linkedValue);
-        if (hay.indexOf(normLink) !== -1) relevance += 20;
-        for (var t = 0; t < queryTokens.length; t++) {
-          if (queryTokens[t].length >= 2 && hay.indexOf(queryTokens[t]) !== -1) {
-            relevance += 8;
-          }
+      for (var i = 0; i < allChem.length; i++) {
+        var cr = allChem[i];
+        if (!cr || typeof cr !== "object") continue;
+        var specs = extractChemicalSpecs(cr, nowInput);
+        var pnNorm = normalizeVietnamese(specs.pn);
+        var pnComp = pnNorm.replace(/[^a-z0-9]/g, "");
+        var nameNorm = normalizeVietnamese(specs.name);
+
+        var score = 0;
+        if (pnNorm && pnNorm === codeNorm) score = 100;
+        else if (pnComp && codeComp && pnComp === codeComp) score = 95;
+        else if (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) score = 70;
+        else if (nameNorm && nameNorm === codeNorm) score = 60;
+        else if (nameNorm && codeNorm.length >= 3 && nameNorm.indexOf(codeNorm) !== -1) score = 40;
+        else {
+          var hay = normalizeVietnamese(Object.keys(cr).filter(function (k) { return k !== "_row"; }).map(function (k) { return cr[k]; }).join(" "));
+          if (codeNorm.length >= 3 && hay.indexOf(codeNorm) !== -1) score = 20;
         }
-        if (relevance === 0) continue;
-      } else {
-        for (var t2 = 0; t2 < queryTokens.length; t2++) {
-          if (queryTokens[t2].length >= 3 && hay.indexOf(queryTokens[t2]) !== -1) {
-            relevance += 4;
-          }
-        }
-        for (var e = 0; e < expanded.length; e++) {
-          if (hay.indexOf(normalizeVietnamese(expanded[e])) !== -1) {
-            relevance += 2;
-          }
-        }
-        if (relevance === 0 && /\b(cleaner|clean|wash|ve sinh|lam sach)\b/.test(normalizeVietnamese(taskRow["CONTENT"] || ""))) {
-          if (/(clean|cleaner|solvent|tay|lau|isopropyl|celeste|wash)/.test(hay)) {
-            relevance += 3;
-          }
+
+        if (score > 0) {
+          matched.push({
+            specs: specs,
+            score: score,
+            statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+          });
         }
       }
 
-      candidates.push({
-        specs: specs,
-        relevance: relevance,
-        statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+      matched.sort(function (a, b) {
+        if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
+        if (b.score !== a.score) return b.score - a.score;
+        return a.specs.name.localeCompare(b.specs.name);
       });
+
+      return matched.map(function (m) { return m.specs; });
     }
 
-    candidates.sort(function (a, b) {
-      if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
-      if (b.relevance !== a.relevance) return b.relevance - a.relevance;
-      return a.specs.name.localeCompare(b.specs.name);
-    });
+    var groups = [];
+    var combinedItems = [];
+    var seenRows = [];
+
+    for (var c = 0; c < codes.length; c++) {
+      var codeItems = matchSingleCode(codes[c]);
+      groups.push({ code: codes[c], items: codeItems });
+      for (var k = 0; k < codeItems.length; k++) {
+        if (seenRows.indexOf(codeItems[k].row) === -1) {
+          seenRows.push(codeItems[k].row);
+          combinedItems.push(codeItems[k]);
+        }
+      }
+    }
 
     return {
       linkedValue: linkedValue,
-      isCleanTask: isClean,
-      items: candidates.map(function (c) { return c.specs; })
+      hasChemical: true,
+      codes: codes,
+      groups: groups,
+      items: combinedItems
     };
+  }
+
+  /**
+   * Lọc Phần 5 hỗ trợ thêm toán tử OR bằng dấu "|" khi liên kết từ task có nhiều P/N (vd: "EC-1300L | CEL-100").
+   */
+  function filterChemicalRowsOr(rows, visibleHeaders, query, column) {
+    var qStr = String(query == null ? "" : query).trim();
+    if (!qStr || qStr.indexOf("|") === -1 || (column && column !== "all")) {
+      return filterRows(rows, visibleHeaders, qStr, column);
+    }
+    var branches = qStr.split("|").map(function (b) { return b.trim(); }).filter(Boolean);
+    if (branches.length <= 1) {
+      return filterRows(rows, visibleHeaders, branches[0] || "", column);
+    }
+    var result = [];
+    var seen = [];
+    for (var b = 0; b < branches.length; b++) {
+      var matched = filterRows(rows, visibleHeaders, branches[b], "all");
+      for (var m = 0; m < matched.length; m++) {
+        if (seen.indexOf(matched[m]) === -1) {
+          seen.push(matched[m]);
+          result.push(matched[m]);
+        }
+      }
+    }
+    return result;
   }
 
   return {
@@ -2412,11 +2454,13 @@
     parseFlexibleDate: parseFlexibleDate,
     getChemicalExpiryStatus: getChemicalExpiryStatus,
     isChemicalLinkColumn: isChemicalLinkColumn,
+    parseChemicalCodesList: parseChemicalCodesList,
     extractChemicalSpecs: extractChemicalSpecs,
     formatUsedCleanerBlock: formatUsedCleanerBlock,
     getTaskRowChemicalLink: getTaskRowChemicalLink,
     isCleanOrChemicalTaskRow: isCleanOrChemicalTaskRow,
     findChemicalsForTaskRow: findChemicalsForTaskRow,
+    filterChemicalRowsOr: filterChemicalRowsOr,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions

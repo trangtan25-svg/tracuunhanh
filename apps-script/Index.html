@@ -3001,33 +3001,62 @@ mark.search-mark {
   margin-top: 2px;
 }
 
-.ct-cleaner-toggle-row {
-  margin-bottom: 6px;
+.detail-chem-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.ct-cleaner-switch {
+.detail-chem-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #047857;
+  margin-top: 4px;
+}
+
+.detail-chem-syntax {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: #ffffff;
+  border: 1px dashed #a7f3d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #0f172a;
+}
+
+.record-multi-chips {
+  margin-top: 6px;
+  gap: 5px;
+}
+
+.record-multi-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
-  font-weight: 600;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: #ecfdf5;
+  border: 1px solid #6ee7b7;
   color: #065f46;
+  font-size: 0.76rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.ct-cleaner-box {
-  margin-bottom: 8px;
-  border-color: #6ee7b7;
-  background-color: #f0fdf4;
-}
-
-.ct-cleaner-grid {
-  margin-top: 8px;
-  gap: 8px;
+.record-multi-chip:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
 }
 
 .ct-cleaner-hint {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 0.78rem;
   color: #b91c1c;
   font-weight: 600;
@@ -3443,41 +3472,6 @@ mark.search-mark {
                     <div class="chips-row" id="ctRevChips" aria-label="Số REV đã dùng trước đó" hidden></div>
                   </div>
                 </div>
-              </div>
-
-              <div class="ct-cleaner-toggle-row">
-                <label class="ct-cleaner-switch" for="ctCleanerToggle">
-                  <input type="checkbox" id="ctCleanerToggle" />
-                  <span>Kèm hóa chất (<code>used cleaner</code>) — tự bật khi chọn <code>cleaned</code></span>
-                </label>
-              </div>
-
-              <div class="builder-box ct-cleaner-box" id="ctCleanerBox" hidden>
-                <div class="form-group">
-                  <label class="form-label-sm ct-sub-label" for="ctCleanerSelect">Chọn nhanh từ Phần 5 (hoa chat)</label>
-                  <select id="ctCleanerSelect" class="form-input">
-                    <option value="">-- Chọn hóa chất còn hạn từ hoa chat (hoặc tự nhập bên dưới) --</option>
-                  </select>
-                </div>
-                <div class="form-grid-2 ct-cleaner-grid">
-                  <div class="form-group">
-                    <label class="form-label-sm" for="ctCleanerDcInput">D/C</label>
-                    <input type="text" id="ctCleanerDcInput" class="form-input" placeholder="D/C..." autocomplete="off" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label-sm" for="ctCleanerPnInput">P/N</label>
-                    <input type="text" id="ctCleanerPnInput" class="form-input" placeholder="P/N..." autocomplete="off" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label-sm" for="ctCleanerBatchInput">SN/BATCHNO</label>
-                    <input type="text" id="ctCleanerBatchInput" class="form-input" placeholder="SN/BATCHNO..." autocomplete="off" />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label-sm" for="ctCleanerPslInput">PSL</label>
-                    <input type="text" id="ctCleanerPslInput" class="form-input" placeholder="PSL..." autocomplete="off" />
-                  </div>
-                </div>
-                <p class="ct-cleaner-hint" id="ctCleanerStatusHint" hidden></p>
               </div>
 
               <textarea id="ctReplyInput" class="form-textarea" rows="3"
@@ -4995,9 +4989,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     parts.push(rev || "___");
     parts.push("Check satis");
 
-    var baseLine = parts.join(" ");
-    var cleanerBlock = fields && fields.cleanerSpecs ? formatUsedCleanerBlock(fields.cleanerSpecs) : "";
-    return cleanerBlock ? baseLine + "\n" + cleanerBlock : baseLine;
+    return parts.join(" ");
   }
 
   /**
@@ -6668,20 +6660,44 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     };
   }
 
-  function formatUsedCleanerBlock(specs) {
-    if (!specs || typeof specs !== "object") return "";
-    var dc = String(specs.dc || "").trim();
-    var pn = String(specs.pn || "").trim();
-    var batch = String(specs.batch || "").trim();
-    var psl = String(specs.psl || "").trim();
-    if (!dc && !pn && !batch && !psl) return "";
-    return (
-      "used cleaner:\n" +
-      "D/C: " + (dc || "___") +
-      " P/N: " + (pn || "___") +
-      " SN/BATCHNO: " + (batch || "___") +
-      " PSL: " + (psl || "___")
-    );
+  function formatUsedCleanerBlock(specsOrList) {
+    var list = Array.isArray(specsOrList) ? specsOrList : [specsOrList];
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      var specs = list[i];
+      if (!specs || typeof specs !== "object") continue;
+      var dc = String(specs.dc || "").trim();
+      var pn = String(specs.pn || "").trim();
+      var batch = String(specs.batch || "").trim();
+      var psl = String(specs.psl || "").trim();
+      if (!dc && !pn && !batch && !psl) continue;
+      lines.push(
+        "D/C: " + (dc || "___") +
+        " P/N: " + (pn || "___") +
+        " SN/BATCHNO: " + (batch || "___") +
+        " PSL: " + (psl || "___")
+      );
+    }
+    if (lines.length === 0) return "";
+    return "used cleaner:\n" + lines.join("\n");
+  }
+
+  function parseChemicalCodesList(rawValue) {
+    var raw = String(rawValue == null ? "" : rawValue).trim();
+    if (!raw || raw === "—") return [];
+    var parts = raw.split(/[,;\r\n|]+/);
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p || p === "—") continue;
+      var k = normalizeVietnamese(p);
+      if (k && !seen[k]) {
+        seen[k] = true;
+        out.push(p);
+      }
+    }
+    return out;
   }
 
   function getTaskRowChemicalLink(taskRow) {
@@ -6697,95 +6713,115 @@ window.SHEET_CHEM_SAMPLE_DATA = {
   }
 
   function isCleanOrChemicalTaskRow(taskRow) {
-    if (!taskRow || typeof taskRow !== "object") return false;
-    if (getTaskRowChemicalLink(taskRow)) return true;
-    var text = normalizeVietnamese(
-      (taskRow["CONTENT"] || "") + " " +
-      (taskRow["TYPE2"] || "") + " " +
-      (taskRow["TASK"] || "")
-    );
-    return /\b(clean|cleaner|cleaning|wash|ve sinh|lam sach|tay|lau|solvent|adhesive|sealant|glue|keo|lubricat|grease|boi tron|paint|son)\b/.test(text);
+    return Boolean(getTaskRowChemicalLink(taskRow));
   }
 
   /**
-   * Kết hợp Cách 1 + Cách 2 cho Phần 1:
-   * - Nếu cột "hoa chat" trên dòng task có giá trị -> lọc chính xác các lô khớp trong chemRows
-   * - Nếu cột "hoa chat" trống nhưng task thuộc nhóm clean/hóa chất -> gợi ý các hóa chất liên quan
-   * - Sắp xếp ưu tiên: còn hạn -> không rõ ngày -> sắp hết hạn -> đã hết hạn
+   * Liên kết cột "hóa chất" / "hoa chat" từ Phần 1 (DATA TASK SEARCH) sang Phần 5 (hoa chat):
+   * - CHỈ hoạt động khi cột hóa chất của dòng task có dữ liệu (cột trống -> không gợi ý).
+   * - Hỗ trợ 1 hoặc nhiều P/N (ngăn cách bằng dấu phẩy, chấm phẩy hoặc xuống dòng).
+   * - Ưu tiên so khớp chính xác theo P/N / MÃ, sau đó tới tên hóa chất; xếp còn hạn lên đầu.
    */
   function findChemicalsForTaskRow(taskRow, chemRows, nowInput) {
-    if (!taskRow || !Array.isArray(chemRows) || chemRows.length === 0) {
-      return { linkedValue: "", isCleanTask: false, items: [] };
-    }
-
     var linkedValue = getTaskRowChemicalLink(taskRow);
-    var isClean = isCleanOrChemicalTaskRow(taskRow);
-    if (!linkedValue && !isClean) {
-      return { linkedValue: "", isCleanTask: false, items: [] };
+    if (!linkedValue) {
+      return { linkedValue: "", hasChemical: false, codes: [], groups: [], items: [] };
     }
 
-    var queryTokens = linkedValue
-      ? tokenizeQuery(linkedValue)
-      : tokenizeQuery((taskRow["CONTENT"] || "") + " " + (taskRow["TYPE2"] || ""));
-    var expanded = queryTokens.length > 0
-      ? expandChatKeywords(normalizeVietnamese(linkedValue || taskRow["CONTENT"] || ""), queryTokens)
-      : [];
-
+    var codes = parseChemicalCodesList(linkedValue);
     var statusOrder = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
-    var candidates = [];
+    var allChem = Array.isArray(chemRows) ? chemRows : [];
 
-    for (var i = 0; i < chemRows.length; i++) {
-      var cr = chemRows[i];
-      if (!cr || typeof cr !== "object") continue;
-      var specs = extractChemicalSpecs(cr, nowInput);
-      var hay = normalizeVietnamese(Object.keys(cr).filter(function (k) { return k !== "_row"; }).map(function (k) { return cr[k]; }).join(" "));
+    function matchSingleCode(codeStr) {
+      var codeNorm = normalizeVietnamese(codeStr);
+      var codeComp = codeNorm.replace(/[^a-z0-9]/g, "");
+      var matched = [];
 
-      var relevance = 0;
-      if (linkedValue) {
-        var normLink = normalizeVietnamese(linkedValue);
-        if (hay.indexOf(normLink) !== -1) relevance += 20;
-        for (var t = 0; t < queryTokens.length; t++) {
-          if (queryTokens[t].length >= 2 && hay.indexOf(queryTokens[t]) !== -1) {
-            relevance += 8;
-          }
+      for (var i = 0; i < allChem.length; i++) {
+        var cr = allChem[i];
+        if (!cr || typeof cr !== "object") continue;
+        var specs = extractChemicalSpecs(cr, nowInput);
+        var pnNorm = normalizeVietnamese(specs.pn);
+        var pnComp = pnNorm.replace(/[^a-z0-9]/g, "");
+        var nameNorm = normalizeVietnamese(specs.name);
+
+        var score = 0;
+        if (pnNorm && pnNorm === codeNorm) score = 100;
+        else if (pnComp && codeComp && pnComp === codeComp) score = 95;
+        else if (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) score = 70;
+        else if (nameNorm && nameNorm === codeNorm) score = 60;
+        else if (nameNorm && codeNorm.length >= 3 && nameNorm.indexOf(codeNorm) !== -1) score = 40;
+        else {
+          var hay = normalizeVietnamese(Object.keys(cr).filter(function (k) { return k !== "_row"; }).map(function (k) { return cr[k]; }).join(" "));
+          if (codeNorm.length >= 3 && hay.indexOf(codeNorm) !== -1) score = 20;
         }
-        if (relevance === 0) continue;
-      } else {
-        for (var t2 = 0; t2 < queryTokens.length; t2++) {
-          if (queryTokens[t2].length >= 3 && hay.indexOf(queryTokens[t2]) !== -1) {
-            relevance += 4;
-          }
-        }
-        for (var e = 0; e < expanded.length; e++) {
-          if (hay.indexOf(normalizeVietnamese(expanded[e])) !== -1) {
-            relevance += 2;
-          }
-        }
-        if (relevance === 0 && /\b(cleaner|clean|wash|ve sinh|lam sach)\b/.test(normalizeVietnamese(taskRow["CONTENT"] || ""))) {
-          if (/(clean|cleaner|solvent|tay|lau|isopropyl|celeste|wash)/.test(hay)) {
-            relevance += 3;
-          }
+
+        if (score > 0) {
+          matched.push({
+            specs: specs,
+            score: score,
+            statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+          });
         }
       }
 
-      candidates.push({
-        specs: specs,
-        relevance: relevance,
-        statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+      matched.sort(function (a, b) {
+        if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
+        if (b.score !== a.score) return b.score - a.score;
+        return a.specs.name.localeCompare(b.specs.name);
       });
+
+      return matched.map(function (m) { return m.specs; });
     }
 
-    candidates.sort(function (a, b) {
-      if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
-      if (b.relevance !== a.relevance) return b.relevance - a.relevance;
-      return a.specs.name.localeCompare(b.specs.name);
-    });
+    var groups = [];
+    var combinedItems = [];
+    var seenRows = [];
+
+    for (var c = 0; c < codes.length; c++) {
+      var codeItems = matchSingleCode(codes[c]);
+      groups.push({ code: codes[c], items: codeItems });
+      for (var k = 0; k < codeItems.length; k++) {
+        if (seenRows.indexOf(codeItems[k].row) === -1) {
+          seenRows.push(codeItems[k].row);
+          combinedItems.push(codeItems[k]);
+        }
+      }
+    }
 
     return {
       linkedValue: linkedValue,
-      isCleanTask: isClean,
-      items: candidates.map(function (c) { return c.specs; })
+      hasChemical: true,
+      codes: codes,
+      groups: groups,
+      items: combinedItems
     };
+  }
+
+  /**
+   * Lọc Phần 5 hỗ trợ thêm toán tử OR bằng dấu "|" khi liên kết từ task có nhiều P/N (vd: "EC-1300L | CEL-100").
+   */
+  function filterChemicalRowsOr(rows, visibleHeaders, query, column) {
+    var qStr = String(query == null ? "" : query).trim();
+    if (!qStr || qStr.indexOf("|") === -1 || (column && column !== "all")) {
+      return filterRows(rows, visibleHeaders, qStr, column);
+    }
+    var branches = qStr.split("|").map(function (b) { return b.trim(); }).filter(Boolean);
+    if (branches.length <= 1) {
+      return filterRows(rows, visibleHeaders, branches[0] || "", column);
+    }
+    var result = [];
+    var seen = [];
+    for (var b = 0; b < branches.length; b++) {
+      var matched = filterRows(rows, visibleHeaders, branches[b], "all");
+      for (var m = 0; m < matched.length; m++) {
+        if (seen.indexOf(matched[m]) === -1) {
+          seen.push(matched[m]);
+          result.push(matched[m]);
+        }
+      }
+    }
+    return result;
   }
 
   return {
@@ -6820,11 +6856,13 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     parseFlexibleDate: parseFlexibleDate,
     getChemicalExpiryStatus: getChemicalExpiryStatus,
     isChemicalLinkColumn: isChemicalLinkColumn,
+    parseChemicalCodesList: parseChemicalCodesList,
     extractChemicalSpecs: extractChemicalSpecs,
     formatUsedCleanerBlock: formatUsedCleanerBlock,
     getTaskRowChemicalLink: getTaskRowChemicalLink,
     isCleanOrChemicalTaskRow: isCleanOrChemicalTaskRow,
     findChemicalsForTaskRow: findChemicalsForTaskRow,
+    filterChemicalRowsOr: filterChemicalRowsOr,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
@@ -6903,7 +6941,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     replyDetailManualEdited: false,
     docSuggestCollapsed: false,
     selectedDocCode: "",
-    ctCleanerManualToggled: false,
     // Phần 3: Tra cứu PN (DATA PN)
     pnTabName: "",
     pnHeaders: [],
@@ -7054,14 +7091,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     ctReplyDetailChips: document.getElementById("ctReplyDetailChips"),
     ctRevInput: document.getElementById("ctRevInput"),
     ctRevChips: document.getElementById("ctRevChips"),
-    ctCleanerToggle: document.getElementById("ctCleanerToggle"),
-    ctCleanerBox: document.getElementById("ctCleanerBox"),
-    ctCleanerSelect: document.getElementById("ctCleanerSelect"),
-    ctCleanerDcInput: document.getElementById("ctCleanerDcInput"),
-    ctCleanerPnInput: document.getElementById("ctCleanerPnInput"),
-    ctCleanerBatchInput: document.getElementById("ctCleanerBatchInput"),
-    ctCleanerPslInput: document.getElementById("ctCleanerPslInput"),
-    ctCleanerStatusHint: document.getElementById("ctCleanerStatusHint"),
     ctReplyInput: document.getElementById("ctReplyInput"),
     ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
@@ -7231,13 +7260,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         replyDetail: dom.ctReplyDetailInput ? dom.ctReplyDetailInput.value : "",
         rev: dom.ctRevInput ? dom.ctRevInput.value : "",
         reply: dom.ctReplyInput ? dom.ctReplyInput.value : "",
-        cleanerEnabled: Boolean(dom.ctCleanerToggle && dom.ctCleanerToggle.checked),
-        cleanerSelect: dom.ctCleanerSelect ? dom.ctCleanerSelect.value : "",
-        cleanerDc: dom.ctCleanerDcInput ? dom.ctCleanerDcInput.value : "",
-        cleanerPn: dom.ctCleanerPnInput ? dom.ctCleanerPnInput.value : "",
-        cleanerBatch: dom.ctCleanerBatchInput ? dom.ctCleanerBatchInput.value : "",
-        cleanerPsl: dom.ctCleanerPslInput ? dom.ctCleanerPslInput.value : "",
-        ctCleanerManualToggled: state.ctCleanerManualToggled,
         woManualEdited: state.woManualEdited,
         replyManualEdited: state.replyManualEdited,
         replyDetailManualEdited: state.replyDetailManualEdited
@@ -7279,16 +7301,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       if (draft.replyDetail) dom.ctReplyDetailInput.value = draft.replyDetail;
       if (draft.rev) dom.ctRevInput.value = draft.rev;
       if (draft.reply) dom.ctReplyInput.value = draft.reply;
-      if (dom.ctCleanerToggle) {
-        dom.ctCleanerToggle.checked = Boolean(draft.cleanerEnabled);
-        if (dom.ctCleanerBox) dom.ctCleanerBox.hidden = !dom.ctCleanerToggle.checked;
-      }
-      if (dom.ctCleanerSelect && draft.cleanerSelect) dom.ctCleanerSelect.value = draft.cleanerSelect;
-      if (dom.ctCleanerDcInput && draft.cleanerDc) dom.ctCleanerDcInput.value = draft.cleanerDc;
-      if (dom.ctCleanerPnInput && draft.cleanerPn) dom.ctCleanerPnInput.value = draft.cleanerPn;
-      if (dom.ctCleanerBatchInput && draft.cleanerBatch) dom.ctCleanerBatchInput.value = draft.cleanerBatch;
-      if (dom.ctCleanerPslInput && draft.cleanerPsl) dom.ctCleanerPslInput.value = draft.cleanerPsl;
-      state.ctCleanerManualToggled = Boolean(draft.ctCleanerManualToggled);
       state.woManualEdited = Boolean(draft.woManualEdited);
       state.replyManualEdited = Boolean(draft.replyManualEdited);
       state.replyDetailManualEdited = Boolean(draft.replyDetailManualEdited);
@@ -8483,7 +8495,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
 
       var chemMatch = Engine.findChemicalsForTaskRow
         ? Engine.findChemicalsForTaskRow(row, state.chemRows)
-        : { linkedValue: "", isCleanTask: false, items: [] };
+        : { linkedValue: "", hasChemical: false, codes: [], groups: [], items: [] };
 
       visibleHeaders.forEach(function (h) {
         var td = document.createElement("td");
@@ -8496,17 +8508,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
           clampDiv.className = "cell-content-clamp";
           appendHighlightedText(clampDiv, cellText, state.query);
           td.appendChild(clampDiv);
-
-          if ((chemMatch.linkedValue || chemMatch.isCleanTask) && !visibleHeaders.some(function (hdr) { return Engine.isChemicalLinkColumn && Engine.isChemicalLinkColumn(hdr) && row[hdr]; })) {
-            var chemBadge = document.createElement("span");
-            var topItem = chemMatch.items[0];
-            var st = topItem && topItem.expiryInfo ? topItem.expiryInfo.status : "none";
-            chemBadge.className = "task-chem-badge" + (st === "expiring_soon" ? " is-expiring" : (st === "expired" ? " is-expired" : ""));
-            chemBadge.textContent = chemMatch.linkedValue
-              ? chemMatch.linkedValue
-              : (topItem ? "Cleaner: " + topItem.name : "Có cleaner");
-            td.appendChild(chemBadge);
-          }
         } else {
           if (h === "A/C") {
             td.className = "cell-compact cell-primary";
@@ -8520,7 +8521,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
             td.className = "col-cat hide-on-mobile";
           }
           appendHighlightedText(td, cellText, state.query);
-          if (Engine.isChemicalLinkColumn && Engine.isChemicalLinkColumn(h) && row[h] && chemMatch.items.length > 0) {
+          if (chemMatch.hasChemical && Engine.isChemicalLinkColumn && Engine.isChemicalLinkColumn(h) && row[h] && chemMatch.items.length > 0) {
             var linkTop = chemMatch.items[0];
             var linkSt = linkTop.expiryInfo ? linkTop.expiryInfo.status : "none";
             var stTag = document.createElement("span");
@@ -8701,86 +8702,138 @@ window.SHEET_CHEM_SAMPLE_DATA = {
 
     if (resolvedPartKey === "part1" && Engine.findChemicalsForTaskRow) {
       var taskChem = Engine.findChemicalsForTaskRow(row, state.chemRows);
-      if (taskChem.isCleanTask || taskChem.linkedValue || taskChem.items.length > 0) {
+      if (taskChem.hasChemical) {
         var sec = document.createElement("div");
         sec.className = "detail-chem-section";
+
+        var headRow = document.createElement("div");
+        headRow.className = "detail-chem-head-row";
         var hDiv = document.createElement("div");
         hDiv.className = "detail-chem-heading";
-        hDiv.textContent = taskChem.linkedValue
-          ? "Hóa chất quy định (" + taskChem.linkedValue + ") — lấy trực tiếp từ hoa chat:"
-          : "Hóa chất gợi ý từ Phần 5 (hoa chat):";
-        sec.appendChild(hDiv);
+        hDiv.textContent = "Liên kết Hóa chất (Phần 5 • " + taskChem.codes.length + " mã):";
+        headRow.appendChild(hDiv);
 
-        if (taskChem.items.length === 0) {
-          var noChem = document.createElement("p");
-          noChem.className = "ct-cleaner-hint";
-          noChem.textContent = state.chemLoaded
-            ? "Chưa thấy hóa chất khớp trong sheet 'hoa chat'. Hãy kiểm tra Phần 5."
-            : "Đang tải dữ liệu từ sheet 'hoa chat'...";
-          sec.appendChild(noChem);
+        var headBtns = document.createElement("div");
+        headBtns.className = "inline-actions";
+
+        var openAllP5Btn = document.createElement("button");
+        openAllP5Btn.type = "button";
+        openAllP5Btn.className = "btn btn-secondary btn-sm";
+        openAllP5Btn.textContent = taskChem.codes.length > 1
+          ? "Mở Phần 5 (Xem tất cả " + taskChem.codes.length + ")"
+          : "Mở Phần 5: " + taskChem.codes[0];
+        openAllP5Btn.addEventListener("click", function () {
+          closeDetailModal();
+          openPart5ForChemicalCodes(taskChem.codes);
+        });
+        headBtns.appendChild(openAllP5Btn);
+
+        if (taskChem.codes.length > 1) {
+          var bestSpecsPerCode = [];
+          taskChem.groups.forEach(function (grp) {
+            var usable = grp.items.find(function (sp) {
+              return !sp.expiryInfo || sp.expiryInfo.status !== "expired";
+            });
+            if (usable) bestSpecsPerCode.push(usable);
+          });
+          if (bestSpecsPerCode.length > 1) {
+            var copyAllBtn = document.createElement("button");
+            copyAllBtn.type = "button";
+            copyAllBtn.className = "btn btn-primary btn-sm";
+            copyAllBtn.textContent = "Chép tất cả used cleaner (" + bestSpecsPerCode.length + ")";
+            copyAllBtn.addEventListener("click", function () {
+              var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
+              if (fullBlock) copyToClipboard(fullBlock, "used cleaner (" + bestSpecsPerCode.length + " hóa chất)");
+            });
+            headBtns.appendChild(copyAllBtn);
+          }
+        }
+
+        headRow.appendChild(headBtns);
+        sec.appendChild(headRow);
+
+        if (!state.chemLoaded && state.chemRows.length === 0) {
+          var loadingHint = document.createElement("p");
+          loadingHint.className = "ct-cleaner-hint";
+          loadingHint.textContent = "Đang tải dữ liệu từ Phần 5 (hoa chat)...";
+          sec.appendChild(loadingHint);
         } else {
-          taskChem.items.slice(0, 5).forEach(function (spec) {
-            var expSt = spec.expiryInfo ? spec.expiryInfo.status : "none";
-            var card = document.createElement("div");
-            card.className = "detail-chem-card" + (expSt === "expiring_soon" ? " is-expiring" : (expSt === "expired" ? " is-expired" : ""));
+          taskChem.groups.forEach(function (grp) {
+            if (taskChem.groups.length > 1) {
+              var grpRow = document.createElement("div");
+              grpRow.className = "detail-chem-head-row";
+              var grpLbl = document.createElement("span");
+              grpLbl.className = "detail-chem-group-label";
+              grpLbl.textContent = "P/N: " + grp.code;
+              grpRow.appendChild(grpLbl);
 
-            var top = document.createElement("div");
-            top.className = "detail-chem-top";
-            var nameEl = document.createElement("span");
-            nameEl.className = "detail-chem-name";
-            nameEl.textContent = spec.name || spec.pn || "Hóa chất";
-            top.appendChild(nameEl);
-
-            if (spec.expiryDate) {
-              var expTag = document.createElement("span");
-              expTag.className = "chem-exp-badge " + (expSt === "expired" ? "is-expired" : (expSt === "expiring_soon" ? "is-expiring" : ""));
-              expTag.textContent = "EXP: " + spec.expiryDate + (expSt === "expired" ? " (Hết hạn)" : (expSt === "expiring_soon" ? " (Còn " + spec.expiryInfo.daysRemaining + " ngày)" : ""));
-              top.appendChild(expTag);
+              var openOneBtn = document.createElement("button");
+              openOneBtn.type = "button";
+              openOneBtn.className = "copy-mini-btn";
+              openOneBtn.textContent = "Xem ở Phần 5";
+              openOneBtn.addEventListener("click", function () {
+                closeDetailModal();
+                openPart5ForChemicalCodes([grp.code]);
+              });
+              grpRow.appendChild(openOneBtn);
+              sec.appendChild(grpRow);
             }
-            card.appendChild(top);
 
-            var specLine = document.createElement("div");
-            specLine.className = "detail-chem-specs";
-            specLine.textContent =
-              "D/C: " + (spec.dc || "___") +
-              "  |  P/N: " + (spec.pn || "___") +
-              "  |  SN/BATCHNO: " + (spec.batch || "___") +
-              "  |  PSL: " + (spec.psl || "___");
-            card.appendChild(specLine);
+            if (grp.items.length === 0) {
+              var missEl = document.createElement("p");
+              missEl.className = "ct-cleaner-hint";
+              missEl.textContent = "Chưa tìm thấy '" + grp.code + "' trong bảng hoa chat (Phần 5).";
+              sec.appendChild(missEl);
+              return;
+            }
 
-            var acts = document.createElement("div");
-            acts.className = "detail-chem-actions";
+            grp.items.slice(0, 3).forEach(function (spec) {
+              var expSt = spec.expiryInfo ? spec.expiryInfo.status : "none";
+              var card = document.createElement("div");
+              card.className = "detail-chem-card" + (expSt === "expiring_soon" ? " is-expiring" : (expSt === "expired" ? " is-expired" : ""));
 
-            var copyCleanerBtn = document.createElement("button");
-            copyCleanerBtn.type = "button";
-            copyCleanerBtn.className = "copy-mini-btn";
-            copyCleanerBtn.textContent = expSt === "expired" ? "Đã hết hạn (không nên dùng)" : "Chép used cleaner";
-            copyCleanerBtn.disabled = expSt === "expired";
-            copyCleanerBtn.addEventListener("click", function () {
-              var block = Engine.formatUsedCleanerBlock({
+              var top = document.createElement("div");
+              top.className = "detail-chem-top";
+              var nameEl = document.createElement("span");
+              nameEl.className = "detail-chem-name";
+              nameEl.textContent = spec.name + (spec.pn && spec.pn !== spec.name ? " • P/N: " + spec.pn : "");
+              top.appendChild(nameEl);
+
+              if (spec.expiryDate) {
+                var expTag = document.createElement("span");
+                expTag.className = "chem-exp-badge " + (expSt === "expired" ? "is-expired" : (expSt === "expiring_soon" ? "is-expiring" : ""));
+                expTag.textContent = "EXP: " + spec.expiryDate + (expSt === "expired" ? " (Hết hạn)" : (expSt === "expiring_soon" ? " (Còn " + spec.expiryInfo.daysRemaining + " ngày)" : ""));
+                top.appendChild(expTag);
+              }
+              card.appendChild(top);
+
+              var formattedSyntax = Engine.formatUsedCleanerBlock({
                 dc: spec.dc || "",
-                pn: spec.pn || "",
+                pn: spec.pn || grp.code,
                 batch: spec.batch || "",
                 psl: spec.psl || ""
-              }) || ("used cleaner:\nD/C: ___ P/N: ___ SN/BATCHNO: ___ PSL: ___");
-              copyToClipboard(block, "used cleaner");
-            });
-            acts.appendChild(copyCleanerBtn);
-
-            if (expSt !== "expired") {
-              var usePart2Btn = document.createElement("button");
-              usePart2Btn.type = "button";
-              usePart2Btn.className = "btn btn-primary btn-sm";
-              usePart2Btn.textContent = "Tạo Task ở Phần 2 kèm hóa chất này";
-              usePart2Btn.addEventListener("click", function () {
-                closeDetailModal();
-                applyPart1TaskToPart2WithCleaner(row, spec);
               });
-              acts.appendChild(usePart2Btn);
-            }
+              var preEl = document.createElement("pre");
+              preEl.className = "detail-chem-syntax";
+              preEl.textContent = formattedSyntax;
+              card.appendChild(preEl);
 
-            card.appendChild(acts);
-            sec.appendChild(card);
+              var acts = document.createElement("div");
+              acts.className = "detail-chem-actions";
+
+              var copyCleanerBtn = document.createElement("button");
+              copyCleanerBtn.type = "button";
+              copyCleanerBtn.className = expSt === "expired" ? "copy-mini-btn" : "btn btn-primary btn-sm";
+              copyCleanerBtn.textContent = expSt === "expired" ? "Đã hết hạn (không nên dùng)" : "Chép cú pháp used cleaner";
+              copyCleanerBtn.disabled = expSt === "expired";
+              copyCleanerBtn.addEventListener("click", function () {
+                copyToClipboard(formattedSyntax, "used cleaner");
+              });
+              acts.appendChild(copyCleanerBtn);
+
+              card.appendChild(acts);
+              sec.appendChild(card);
+            });
           });
         }
         dom.detailModalBody.appendChild(sec);
@@ -8911,7 +8964,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     renderDynamicChipBar(dom.ctWorkTypeChips, workTypes, dom.ctWorkTypeInput.value, function (val) {
       dom.ctWorkTypeInput.value = val;
       updateWorkTypeChipState();
-      syncPart2CleanerToggleFromWorkType();
       applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
     }, false);
@@ -8986,33 +9038,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
 
     dom.ctWorkTypeInput.addEventListener("input", function () {
       updateWorkTypeChipState();
-      syncPart2CleanerToggleFromWorkType();
       applyAutoReplyIfAllowed(false);
       refreshPart2Helpers();
-    });
-
-    if (dom.ctCleanerToggle) {
-      dom.ctCleanerToggle.addEventListener("change", function () {
-        state.ctCleanerManualToggled = true;
-        if (dom.ctCleanerBox) dom.ctCleanerBox.hidden = !dom.ctCleanerToggle.checked;
-        if (dom.ctCleanerToggle.checked) populatePart2CleanerSelect();
-        applyAutoReplyIfAllowed(false);
-        scheduleSavePart2Draft();
-      });
-    }
-
-    if (dom.ctCleanerSelect) {
-      dom.ctCleanerSelect.addEventListener("change", function () {
-        applySelectedCleanerRowToPart2();
-      });
-    }
-
-    [dom.ctCleanerDcInput, dom.ctCleanerPnInput, dom.ctCleanerBatchInput, dom.ctCleanerPslInput].forEach(function (inp) {
-      if (!inp) return;
-      inp.addEventListener("input", function () {
-        updatePart2CleanerHint();
-        applyAutoReplyIfAllowed(false);
-      });
     });
 
     dom.ctAcInput.addEventListener("focus", function () {
@@ -9149,10 +9176,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       state.replyDetailManualEdited = false;
       state.docSuggestCollapsed = false;
       state.selectedDocCode = "";
-      state.ctCleanerManualToggled = false;
-      if (dom.ctCleanerToggle) dom.ctCleanerToggle.checked = false;
-      if (dom.ctCleanerBox) dom.ctCleanerBox.hidden = true;
-      if (dom.ctCleanerStatusHint) dom.ctCleanerStatusHint.hidden = true;
       updateWorkTypeChipState();
       updateWoBuilderChipStates();
       refreshPart2Helpers();
@@ -9189,154 +9212,22 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     });
   }
 
-  function getPart2CleanerSpecs() {
-    if (!dom.ctCleanerToggle || !dom.ctCleanerToggle.checked) return null;
-    var dc = dom.ctCleanerDcInput ? dom.ctCleanerDcInput.value.trim() : "";
-    var pn = dom.ctCleanerPnInput ? dom.ctCleanerPnInput.value.trim() : "";
-    var batch = dom.ctCleanerBatchInput ? dom.ctCleanerBatchInput.value.trim() : "";
-    var psl = dom.ctCleanerPslInput ? dom.ctCleanerPslInput.value.trim() : "";
-    if (!dc && !pn && !batch && !psl) return null;
-    return { dc: dc, pn: pn, batch: batch, psl: psl };
-  }
-
-  function syncPart2CleanerToggleFromWorkType() {
-    if (!dom.ctCleanerToggle || !dom.ctCleanerBox) return;
-    if (state.ctCleanerManualToggled) return;
-    var isClean = /\bclean/i.test(dom.ctWorkTypeInput.value || "");
-    dom.ctCleanerToggle.checked = isClean;
-    dom.ctCleanerBox.hidden = !isClean;
-    if (isClean) {
-      populatePart2CleanerSelect();
-      updatePart2CleanerHint();
+  function openPart5ForChemicalCodes(codes) {
+    var list = Array.isArray(codes) ? codes.filter(Boolean) : [String(codes || "").trim()].filter(Boolean);
+    var queryStr = list.length > 1 ? list.join(" | ") : (list[0] || "");
+    switchPart("part5");
+    state.chemColumn = "all";
+    state.chemFilterValue = "all";
+    state.chemQuery = queryStr;
+    state.chemPage = 1;
+    if (dom.chemColumnSelect) dom.chemColumnSelect.value = "all";
+    if (dom.chemFilterSelect) dom.chemFilterSelect.value = "all";
+    if (dom.chemSearchInput) dom.chemSearchInput.value = queryStr;
+    if (dom.chemClearSearchBtn) dom.chemClearSearchBtn.hidden = queryStr.length === 0;
+    if (state.chemLoaded) {
+      applyChemFilterAndRender();
     }
-  }
-
-  function populatePart2CleanerSelect() {
-    if (!dom.ctCleanerSelect || !Engine.extractChemicalSpecs) return;
-    var prev = dom.ctCleanerSelect.value;
-    dom.ctCleanerSelect.innerHTML = "";
-    var placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = state.chemRows.length > 0
-      ? "-- Chọn hóa chất từ Phần 5 (hoa chat) --"
-      : "-- Chưa có dữ liệu hoa chat (có thể tự nhập bên dưới) --";
-    dom.ctCleanerSelect.appendChild(placeholder);
-
-    var ranked = state.chemRows.map(function (cr, idx) {
-      var spec = Engine.extractChemicalSpecs(cr);
-      var st = spec.expiryInfo ? spec.expiryInfo.status : "none";
-      var rank = st === "valid" ? 0 : (st === "none" ? 1 : (st === "expiring_soon" ? 2 : 3));
-      return { idx: idx, spec: spec, st: st, rank: rank };
-    });
-    ranked.sort(function (a, b) {
-      if (a.rank !== b.rank) return a.rank - b.rank;
-      return a.spec.name.localeCompare(b.spec.name);
-    });
-
-    ranked.forEach(function (entry) {
-      var opt = document.createElement("option");
-      opt.value = String(entry.idx);
-      var label = entry.spec.name + (entry.spec.pn && entry.spec.pn !== entry.spec.name ? " (" + entry.spec.pn + ")" : "");
-      if (entry.spec.batch) label += " • Lot: " + entry.spec.batch;
-      if (entry.st === "expired") {
-        label += " [ĐÃ HẾT HẠN - KHÔNG CHỌN]";
-        opt.disabled = true;
-      } else if (entry.st === "expiring_soon") {
-        label += " ⚠ Sắp hết hạn (" + entry.spec.expiryDate + ")";
-      } else if (entry.spec.expiryDate) {
-        label += " • EXP: " + entry.spec.expiryDate;
-      }
-      opt.textContent = label;
-      dom.ctCleanerSelect.appendChild(opt);
-    });
-
-    if (prev !== "" && dom.ctCleanerSelect.querySelector('option[value="' + prev + '"]')) {
-      dom.ctCleanerSelect.value = prev;
-    }
-  }
-
-  function applySelectedCleanerRowToPart2() {
-    if (!dom.ctCleanerSelect || !Engine.extractChemicalSpecs) return;
-    var rawIdx = dom.ctCleanerSelect.value;
-    if (rawIdx === "") {
-      updatePart2CleanerHint();
-      return;
-    }
-    var row = state.chemRows[parseInt(rawIdx, 10)];
-    if (!row) return;
-    var spec = Engine.extractChemicalSpecs(row);
-    if (dom.ctCleanerDcInput) dom.ctCleanerDcInput.value = spec.dc || "";
-    if (dom.ctCleanerPnInput) dom.ctCleanerPnInput.value = spec.pn || "";
-    if (dom.ctCleanerBatchInput) dom.ctCleanerBatchInput.value = spec.batch || "";
-    if (dom.ctCleanerPslInput) dom.ctCleanerPslInput.value = spec.psl || "";
-    updatePart2CleanerHint(spec);
-    applyAutoReplyIfAllowed(false);
-    scheduleSavePart2Draft();
-  }
-
-  function updatePart2CleanerHint(specOverride) {
-    if (!dom.ctCleanerStatusHint) return;
-    var specs = getPart2CleanerSpecs();
-    var msgs = [];
-    if (specOverride && specOverride.expiryInfo && specOverride.expiryInfo.status === "expiring_soon") {
-      msgs.push("Cảnh báo: Hóa chất này sắp hết hạn (" + specOverride.expiryDate + ", còn " + specOverride.expiryInfo.daysRemaining + " ngày).");
-    }
-    if (dom.ctCleanerToggle && dom.ctCleanerToggle.checked && specs) {
-      var missing = [];
-      if (!specs.dc) missing.push("D/C");
-      if (!specs.pn) missing.push("P/N");
-      if (!specs.batch) missing.push("SN/BATCHNO");
-      if (!specs.psl) missing.push("PSL");
-      if (missing.length > 0) {
-        msgs.push("Đang trống: " + missing.join(", ") + " (sẽ điền ___ để bạn bổ sung).");
-      }
-    }
-    if (msgs.length > 0) {
-      dom.ctCleanerStatusHint.hidden = false;
-      dom.ctCleanerStatusHint.textContent = msgs.join(" ");
-    } else {
-      dom.ctCleanerStatusHint.hidden = true;
-      dom.ctCleanerStatusHint.textContent = "";
-    }
-  }
-
-  function applyPart1TaskToPart2WithCleaner(taskRow, chemSpec) {
-    clearPart2DraftStorage();
-    switchPart("part2");
-    if (dom.createTaskForm) dom.createTaskForm.reset();
-
-    var isClean = Engine.isCleanOrChemicalTaskRow ? Engine.isCleanOrChemicalTaskRow(taskRow) : false;
-    dom.ctWorkTypeInput.value = isClean ? "cleaned" : "";
-    dom.ctDocInput.value = String(taskRow["TASK"] || "").trim();
-    dom.ctReplyDetailInput.value = "";
-    state.woManualEdited = false;
-    state.replyManualEdited = false;
-    state.replyDetailManualEdited = false;
-    state.selectedDocCode = dom.ctDocInput.value;
-    state.docSuggestCollapsed = Boolean(dom.ctDocInput.value);
-    state.ctCleanerManualToggled = true;
-
-    if (dom.ctCleanerToggle && dom.ctCleanerBox) {
-      dom.ctCleanerToggle.checked = true;
-      dom.ctCleanerBox.hidden = false;
-    }
-    populatePart2CleanerSelect();
-    if (chemSpec && chemSpec.row && dom.ctCleanerSelect) {
-      var idx = state.chemRows.indexOf(chemSpec.row);
-      if (idx !== -1) dom.ctCleanerSelect.value = String(idx);
-    }
-    if (dom.ctCleanerDcInput) dom.ctCleanerDcInput.value = (chemSpec && chemSpec.dc) || "";
-    if (dom.ctCleanerPnInput) dom.ctCleanerPnInput.value = (chemSpec && chemSpec.pn) || "";
-    if (dom.ctCleanerBatchInput) dom.ctCleanerBatchInput.value = (chemSpec && chemSpec.batch) || "";
-    if (dom.ctCleanerPslInput) dom.ctCleanerPslInput.value = (chemSpec && chemSpec.psl) || "";
-
-    updateWorkTypeChipState();
-    updatePart2CleanerHint(chemSpec);
-    applyAutoReplyIfAllowed(true);
-    refreshPart2Helpers();
-    scheduleSavePart2Draft();
-    showToast("Đã chuyển sang Phần 2 kèm hóa chất — nhập AC & Vị trí");
-    dom.ctAcInput.focus();
+    scrollToTopSmooth();
   }
 
   function applyAutoWoIfAllowed(force) {
@@ -9359,15 +9250,13 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     var loc = dom.ctLocationInput.value.trim();
     var doc = dom.ctDocInput.value.trim();
     var rev = dom.ctRevInput.value.trim();
-    var cleanerSpecs = getPart2CleanerSpecs();
-    if (!force && !wt && !detail && !doc && !rev && !cleanerSpecs) return;
+    if (!force && !wt && !detail && !doc && !rev) return;
     dom.ctReplyInput.value = Engine.composeDraftReply({
       "Loại công việc": wt,
       detail: detail,
       "Vị trí": loc,
       "Tài liệu": doc,
-      rev: rev,
-      cleanerSpecs: cleanerSpecs
+      rev: rev
     });
   }
 
@@ -9407,11 +9296,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     }
     if (!state.ctLoaded) {
       loadCreatTaskData(false);
-    }
-    if (!state.chemLoaded && !state.chemLoading) {
-      loadChemData(false);
-    } else if (state.chemLoaded) {
-      populatePart2CleanerSelect();
     }
   }
 
@@ -9980,10 +9864,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     state.replyDetailManualEdited = false;
     state.docSuggestCollapsed = false;
     state.selectedDocCode = "";
-    state.ctCleanerManualToggled = false;
-    if (dom.ctCleanerToggle) dom.ctCleanerToggle.checked = false;
-    if (dom.ctCleanerBox) dom.ctCleanerBox.hidden = true;
-    if (dom.ctCleanerStatusHint) dom.ctCleanerStatusHint.hidden = true;
     renderAllCtSuggestionChips();
     refreshPart2Helpers();
   }
@@ -11734,7 +11614,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     populateChemFilterSelect();
     renderChemNotice();
     applyChemFilterAndRender();
-    populatePart2CleanerSelect();
     if (state.rows.length > 0 && !state.loading) {
       renderResults();
     }
@@ -11908,7 +11787,9 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       });
     }
     var visibleHeaders = getChemDisplayHeaders();
-    state.chemFilteredRows = Engine.filterRows(base, visibleHeaders, state.chemQuery, state.chemColumn);
+    state.chemFilteredRows = Engine.filterChemicalRowsOr
+      ? Engine.filterChemicalRowsOr(base, visibleHeaders, state.chemQuery, state.chemColumn)
+      : Engine.filterRows(base, visibleHeaders, state.chemQuery, state.chemColumn);
 
     if (dom.chemResetFiltersWrap) {
       dom.chemResetFiltersWrap.hidden = !(state.chemQuery || state.chemColumn !== "all" || state.chemFilterValue !== "all");
@@ -12487,7 +12368,88 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       var inputId = "recField_" + idx;
       var val = row && row[col] != null ? String(row[col]) : "";
 
-      if (fieldMode === "select") {
+      if (isPart1Modal && Engine.isChemicalLinkColumn && Engine.isChemicalLinkColumn(col)) {
+        var labelChem = document.createElement("label");
+        labelChem.className = "form-label";
+        labelChem.setAttribute("for", inputId);
+        labelChem.textContent = col + " (chọn 1 hoặc nhiều P/N từ Phần 5)";
+        wrap.appendChild(labelChem);
+
+        var pickerSel = document.createElement("select");
+        pickerSel.className = "form-input record-select";
+        var phOpt = document.createElement("option");
+        phOpt.value = "";
+        phOpt.textContent = "-- Chọn thêm P/N hóa chất từ Phần 5 --";
+        pickerSel.appendChild(phOpt);
+
+        var seenPick = {};
+        if (Engine.extractChemicalSpecs) {
+          state.chemRows.forEach(function (chr) {
+            var sp = Engine.extractChemicalSpecs(chr);
+            var codePick = sp.pn || sp.name;
+            if (!codePick) return;
+            var pKey = Engine.normalizeVietnamese(codePick);
+            if (seenPick[pKey]) return;
+            seenPick[pKey] = true;
+            var opt = document.createElement("option");
+            opt.value = codePick;
+            opt.textContent = sp.pn && sp.name && sp.pn !== sp.name
+              ? sp.pn + " — " + sp.name
+              : codePick;
+            pickerSel.appendChild(opt);
+          });
+        }
+
+        var chemInp = document.createElement("input");
+        chemInp.type = "text";
+        chemInp.id = inputId;
+        chemInp.name = col;
+        chemInp.className = "form-input record-custom-input";
+        chemInp.setAttribute("data-field-input", "1");
+        chemInp.placeholder = "Điền P/N hóa chất (nhiều P/N cách nhau bằng dấu phẩy ,)...";
+        chemInp.value = val;
+
+        var multiChipsRow = document.createElement("div");
+        multiChipsRow.className = "chips-row record-multi-chips";
+
+        function renderMultiChemChips() {
+          multiChipsRow.innerHTML = "";
+          var codes = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          multiChipsRow.hidden = codes.length === 0;
+          codes.forEach(function (codeStr) {
+            var chipBtn = document.createElement("button");
+            chipBtn.type = "button";
+            chipBtn.className = "record-multi-chip";
+            chipBtn.title = "Bấm để bỏ " + codeStr;
+            chipBtn.textContent = codeStr + " ×";
+            chipBtn.addEventListener("click", function () {
+              var next = codes.filter(function (c) { return Engine.normalizeVietnamese(c) !== Engine.normalizeVietnamese(codeStr); });
+              chemInp.value = next.join(", ");
+              renderMultiChemChips();
+            });
+            multiChipsRow.appendChild(chipBtn);
+          });
+        }
+
+        pickerSel.addEventListener("change", function () {
+          var picked = pickerSel.value.trim();
+          if (!picked) return;
+          var cur = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          if (cur.every(function (c) { return Engine.normalizeVietnamese(c) !== Engine.normalizeVietnamese(picked); })) {
+            cur.push(picked);
+            chemInp.value = cur.join(", ");
+          }
+          pickerSel.value = "";
+          renderMultiChemChips();
+        });
+        chemInp.addEventListener("input", renderMultiChemChips);
+
+        renderMultiChemChips();
+        wrap.appendChild(pickerSel);
+        wrap.appendChild(chemInp);
+        wrap.appendChild(multiChipsRow);
+        if (!firstEditable) firstEditable = chemInp;
+      } else if (fieldMode === "select") {
         var labelSel = document.createElement("label");
         labelSel.className = "form-label";
         labelSel.setAttribute("for", inputId);
@@ -13151,8 +13113,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     state.replyDetailManualEdited = Boolean(dom.ctReplyDetailInput.value);
     state.selectedDocCode = dom.ctDocInput.value;
     state.docSuggestCollapsed = Boolean(dom.ctDocInput.value);
-    state.ctCleanerManualToggled = false;
-    syncPart2CleanerToggleFromWorkType();
 
     updateWorkTypeChipState();
     updateLocationChipState();

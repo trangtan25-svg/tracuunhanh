@@ -778,7 +778,7 @@ test("getChemicalExpiryStatus classifies expired (<today), expiring_soon (<=1 mo
   assert.equal(Engine.getRecordFieldMode([], "EXPIRES DATE", "part5"), "free");
 });
 
-test("findChemicalsForTaskRow links Part 1 'hoa chat' column & clean keywords with Part 5 expiry sorting and formats used cleaner", () => {
+test("findChemicalsForTaskRow only links rows with chemical column, supports multiple P/Ns and OR filtering", () => {
   const refNow = new Date(2026, 11, 26, 15, 0, 0);
   const chemRows = [
     { "TÊN HÓA CHẤT": "Celeste Sani", "D/C": "2024-01", "P/N": "CEL-100", "SN/BATCHNO": "OLD-01", PSL: "PSL-09", "EXPIRES DATE": "01/12/2026" },
@@ -786,38 +786,44 @@ test("findChemicalsForTaskRow links Part 1 'hoa chat' column & clean keywords wi
     { "TÊN HÓA CHẤT": "3M EC-1300L", "D/C": "2026-02", "P/N": "EC-1300L", "SN/BATCHNO": "B99", PSL: "PSL-03", "EXPIRES DATE": "15/01/2027" }
   ];
 
-  // Cách 2: có cột "hoa chat" chỉ định đích danh Celeste Sani -> ưu tiên lô còn hạn (NEW-02) lên trước lô hết hạn (OLD-01)
-  const linkedRes = Engine.findChemicalsForTaskRow(
-    { CONTENT: "Vệ sinh bồn rửa", TASK: "AMM 38-10-00", "hoa chat": "Celeste Sani" },
-    chemRows,
-    refNow
-  );
-  assert.equal(linkedRes.linkedValue, "Celeste Sani");
-  assert.equal(linkedRes.items.length, 2);
-  assert.equal(linkedRes.items[0].batch, "NEW-02");
-  assert.equal(linkedRes.items[1].batch, "OLD-01");
-  assert.equal(linkedRes.items[1].expiryInfo.status, "expired");
-
-  // Cách 1: không có cột "hoa chat" nhưng CONTENT là clean -> tự tìm các cleaner liên quan
-  const cleanRes = Engine.findChemicalsForTaskRow(
+  // Cột hóa chất trống -> KHÔNG gợi ý liên kết (dù CONTENT có chữ clean)
+  const emptyColRes = Engine.findChemicalsForTaskRow(
     { CONTENT: "Clean cabin carpet stain", TASK: "AMM 25-20-00" },
     chemRows,
     refNow
   );
-  assert.equal(cleanRes.isCleanTask, true);
-  assert.ok(cleanRes.items.length >= 1);
+  assert.equal(emptyColRes.hasChemical, false);
+  assert.equal(emptyColRes.items.length, 0);
 
-  // Kiểm tra composeDraftReply tự nối dòng used cleaner khi truyền cleanerSpecs
-  const reply = Engine.composeDraftReply({
-    "Loại công việc": "cleaned",
-    detail: "galley floor",
-    "Vị trí": "galley 1",
-    "Tài liệu": "AMM 25-30-00",
-    rev: "48",
-    cleanerSpecs: { dc: "2026-08", pn: "CEL-100", batch: "NEW-02", psl: "PSL-12" }
-  });
+  // Có nhiều P/N phân cách bằng dấu phẩy trong cột "hóa chất" -> tách từng nhóm và ưu tiên còn hạn
+  const multiRes = Engine.findChemicalsForTaskRow(
+    { CONTENT: "Vệ sinh và dán thảm", TASK: "AMM 25-20-00", "hóa chất": "CEL-100, EC-1300L" },
+    chemRows,
+    refNow
+  );
+  assert.equal(multiRes.hasChemical, true);
+  assert.deepEqual(multiRes.codes, ["CEL-100", "EC-1300L"]);
+  assert.equal(multiRes.groups.length, 2);
+  assert.equal(multiRes.groups[0].items[0].batch, "NEW-02");
+  assert.equal(multiRes.groups[0].items[1].expiryInfo.status, "expired");
+  assert.equal(multiRes.groups[1].items[0].pn, "EC-1300L");
+
+  // Lọc OR khi mở Phần 5 từ task có nhiều P/N
+  const orFiltered = Engine.filterChemicalRowsOr(
+    chemRows,
+    ["TÊN HÓA CHẤT", "P/N", "SN/BATCHNO"],
+    "CEL-100 | EC-1300L",
+    "all"
+  );
+  assert.equal(orFiltered.length, 3);
+
+  // Format nhiều hóa chất trong cú pháp used cleaner
+  const multiBlock = Engine.formatUsedCleanerBlock([
+    { dc: "2026-08", pn: "CEL-100", batch: "NEW-02", psl: "PSL-12" },
+    { dc: "2026-02", pn: "EC-1300L", batch: "B99", psl: "PSL-03" }
+  ]);
   assert.equal(
-    reply,
-    "cleaned galley floor galley 1 IAW AMM 25-30-00 REV 48 Check satis\nused cleaner:\nD/C: 2026-08 P/N: CEL-100 SN/BATCHNO: NEW-02 PSL: PSL-12"
+    multiBlock,
+    "used cleaner:\nD/C: 2026-08 P/N: CEL-100 SN/BATCHNO: NEW-02 PSL: PSL-12\nD/C: 2026-02 P/N: EC-1300L SN/BATCHNO: B99 PSL: PSL-03"
   );
 });
