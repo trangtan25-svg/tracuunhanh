@@ -117,16 +117,15 @@ window.SHEET_CHEM_SAMPLE_DATA = {
   ok: true,
   mode: "demo",
   tabName: "hoa chat",
-  headers: ["ID", "TÊN HÓA CHẤT", "D/C", "P/N", "SN/BATCHNO", "PSL", "EXPIRES DATE", "GHI CHÚ"],
+  headers: ["ID", "TÊN HÓA CHẤT", "P/N", "SN/BN", "PICKLIP", "EXPIRES DATE", "GHI CHÚ"],
   rows: [
     {
       _row: 2,
       "ID": "1",
       "TÊN HÓA CHẤT": "3M Scotch-Weld EC-1300L",
-      "D/C": "2025-11",
       "P/N": "EC-1300L",
-      "SN/BATCHNO": "B251109",
-      "PSL": "PSL-01",
+      "SN/BN": "B251109",
+      "PICKLIP": "PSL-01",
       "EXPIRES DATE": "15/06/2027",
       "GHI CHÚ": "Keo dán cao su, thảm (Mẫu ngoại tuyến)"
     }

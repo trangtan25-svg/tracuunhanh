@@ -2220,16 +2220,16 @@
       var norm = normalizeVietnamese(k);
       var comp = norm.replace(/[^a-z0-9]/g, "");
 
-      if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
-        dc = val;
-      } else if (!psl && (comp === "psl" || comp === "pslno")) {
+      if (!name && /(ten hoa chat|hoa chat|chemical|cleaner|ten|name|description|desc)/.test(norm)) {
+        name = val;
+      } else if (!psl && (comp === "picklip" || comp === "pickslip" || comp === "psl" || comp === "pslno")) {
         psl = val;
-      } else if (!batch && (comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
+      } else if (!batch && (comp === "snbn" || comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
         batch = val;
       } else if (!pn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
         pn = val;
-      } else if (!name && /(ten hoa chat|hoa chat|chemical|cleaner|ten|name|description|desc)/.test(norm)) {
-        name = val;
+      } else if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
+        dc = val;
       }
     }
 
@@ -2237,8 +2237,16 @@
       for (var j = 0; j < keys.length; j++) {
         var k2 = keys[j];
         if (k2 === "_row" || String(k2).trim().toUpperCase() === "ID") continue;
+        var norm2 = normalizeVietnamese(k2);
+        var comp2 = norm2.replace(/[^a-z0-9]/g, "");
+        if (
+          isChemicalExpiryHeader(k2) ||
+          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2)
+        ) {
+          continue;
+        }
         var v2 = String(chemRow[k2] == null ? "" : chemRow[k2]).trim();
-        if (v2 && v2 !== "—" && !isChemicalExpiryHeader(k2)) {
+        if (v2 && v2 !== "—") {
           name = v2;
           break;
         }
@@ -2246,9 +2254,10 @@
     }
 
     var expInfo = getChemicalExpiryStatus(chemRow, nowInput);
+    var resolvedName = name || pn || "";
     return {
-      name: name || pn || "",
-      dc: dc,
+      name: resolvedName,
+      dc: name || dc,
       pn: pn,
       batch: batch,
       psl: psl,
