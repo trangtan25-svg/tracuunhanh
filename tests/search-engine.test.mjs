@@ -744,3 +744,26 @@ test("getRecordFieldMode and suggestRecordFieldValues work across Parts 2-5 with
   assert.equal(sug[0].meta, "A350");
   assert.ok(sug.some((x) => x.value.includes("Seat")));
 });
+
+test("getChemicalExpiryStatus classifies expired (<today), expiring_soon (<=1 month), valid, and flexible date formats", () => {
+  const refNow = new Date(2026, 11, 26, 15, 0, 0); // 26/12/2026
+
+  const expiredRow = { "TÊN HÓA CHẤT": "Keo A", "HẠN SỬ DỤNG": "25/12/2026" };
+  const expSoonRow = { "TÊN HÓA CHẤT": "Dung môi B", HSD: "15/01/2027" };
+  const exactMonthRow = { "TÊN HÓA CHẤT": "Sơn C", "Ngày hết hạn": "2027-01-26" };
+  const validRow = { "TÊN HÓA CHẤT": "Mỡ D", "HẠN SỬ DỤNG": "01/03/2027" };
+  const monthOnlyRow = { "TÊN HÓA CHẤT": "Chất E", EXP: "12/2026" };
+  const textOnlyRow = { "TÊN HÓA CHẤT": "Chất F", "HẠN SỬ DỤNG": "Theo nhãn lon" };
+
+  assert.equal(Engine.getChemicalExpiryStatus(expiredRow, refNow).status, "expired");
+  assert.equal(Engine.getChemicalExpiryStatus(expiredRow, refNow).daysRemaining, -1);
+
+  const soon = Engine.getChemicalExpiryStatus(expSoonRow, refNow);
+  assert.equal(soon.status, "expiring_soon");
+  assert.equal(soon.daysRemaining, 20);
+
+  assert.equal(Engine.getChemicalExpiryStatus(exactMonthRow, refNow).status, "expiring_soon");
+  assert.equal(Engine.getChemicalExpiryStatus(validRow, refNow).status, "valid");
+  assert.equal(Engine.getChemicalExpiryStatus(monthOnlyRow, refNow).status, "expiring_soon"); // 31/12/2026 <= 26/01/2027
+  assert.equal(Engine.getChemicalExpiryStatus(textOnlyRow, refNow).status, "none");
+});

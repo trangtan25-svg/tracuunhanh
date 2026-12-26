@@ -1792,6 +1792,20 @@
         dd.textContent = val || "—";
       }
 
+      if (resolvedPartKey === "part5" && Engine.isChemicalExpiryHeader && Engine.isChemicalExpiryHeader(col)) {
+        var expDetail = Engine.getChemicalExpiryStatus(row);
+        if (expDetail.status === "expiring_soon" || expDetail.status === "expired") {
+          dd.classList.add(expDetail.status === "expired" ? "is-chem-expired-text" : "is-chem-expiring-text");
+          var badge = document.createElement("span");
+          badge.className = "chem-exp-badge " + (expDetail.status === "expired" ? "is-expired" : "is-expiring");
+          badge.textContent = expDetail.status === "expired"
+            ? "Đã hết hạn"
+            : (expDetail.daysRemaining === 0 ? "Hết hạn hôm nay" : "Còn " + expDetail.daysRemaining + " ngày");
+          dd.appendChild(document.createTextNode(" "));
+          dd.appendChild(badge);
+        }
+      }
+
       item.appendChild(head);
       item.appendChild(dd);
       dl.appendChild(item);
@@ -4769,6 +4783,37 @@
     dom.chemResultsContainer.appendChild(grid);
   }
 
+  function getChemMobileVisibleSet(visibleHeaders) {
+    var keep = {};
+    if (visibleHeaders.length <= 3) {
+      visibleHeaders.forEach(function (h) { keep[h] = true; });
+      return keep;
+    }
+    var count = 0;
+    // Luôn ưu tiên giữ cột Hạn sử dụng hiển thị trên điện thoại để thấy cảnh báo đỏ/gạch ngang
+    for (var e = 0; e < visibleHeaders.length; e++) {
+      if (Engine.isChemicalExpiryHeader && Engine.isChemicalExpiryHeader(visibleHeaders[e])) {
+        keep[visibleHeaders[e]] = true;
+        count += 1;
+        break;
+      }
+    }
+    for (var i = 0; i < visibleHeaders.length && count < 3; i++) {
+      if (!keep[visibleHeaders[i]]) {
+        keep[visibleHeaders[i]] = true;
+        count += 1;
+      }
+    }
+    return keep;
+  }
+
+  function formatChemExpiryTag(expInfo) {
+    if (!expInfo || expInfo.status === "none" || expInfo.status === "valid") return "";
+    if (expInfo.status === "expired") return "Đã hết hạn";
+    if (expInfo.daysRemaining === 0) return "Hết hạn hôm nay";
+    return "Còn " + expInfo.daysRemaining + " ngày";
+  }
+
   function renderChemResults() {
     if (!dom.chemResultsContainer) return;
     dom.chemResultsContainer.setAttribute("aria-busy", "false");
@@ -4777,12 +4822,27 @@
       return;
     }
 
+    var expSoonCount = 0;
+    var expiredCount = 0;
+    if (Engine.getChemicalExpiryStatus) {
+      state.chemFilteredRows.forEach(function (r) {
+        var st = Engine.getChemicalExpiryStatus(r).status;
+        if (st === "expiring_soon") expSoonCount += 1;
+        else if (st === "expired") expiredCount += 1;
+      });
+    }
+
     var pageData = Engine.paginateRows(state.chemFilteredRows, state.chemPage, state.pageSize);
     state.chemPage = pageData.page;
-    dom.chemResultsCount.textContent =
-      pageData.total === state.chemRows.length
-        ? pageData.total + " hóa chất"
-        : pageData.total + " / " + state.chemRows.length + " hóa chất";
+    var countLabel = pageData.total === state.chemRows.length
+      ? pageData.total + " hóa chất"
+      : pageData.total + " / " + state.chemRows.length + " hóa chất";
+    var statusParts = [];
+    if (expSoonCount > 0) statusParts.push(expSoonCount + " sắp hết hạn");
+    if (expiredCount > 0) statusParts.push(expiredCount + " đã hết hạn");
+    dom.chemResultsCount.textContent = statusParts.length > 0
+      ? countLabel + " (" + statusParts.join(", ") + ")"
+      : countLabel;
     dom.chemUpdatedAt.textContent = state.chemUpdatedAt
       ? "• Đồng bộ " + new Date(state.chemUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
       : "";
@@ -4809,6 +4869,7 @@
     }
 
     var visibleHeaders = getChemDisplayHeaders();
+    var mobileKeep = getChemMobileVisibleSet(visibleHeaders);
     var wrap = document.createElement("div");
     wrap.className = "table-wrap";
     var table = document.createElement("table");
@@ -4816,11 +4877,11 @@
 
     var thead = document.createElement("thead");
     var headerRow = document.createElement("tr");
-    visibleHeaders.forEach(function (h, idx) {
+    visibleHeaders.forEach(function (h) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = h;
-      if (idx >= 3) th.classList.add("hide-on-mobile");
+      if (!mobileKeep[h]) th.classList.add("hide-on-mobile");
       headerRow.appendChild(th);
     });
     thead.appendChild(headerRow);
@@ -4828,9 +4889,17 @@
 
     var tbody = document.createElement("tbody");
     pageData.items.forEach(function (row) {
+      var expInfo = Engine.getChemicalExpiryStatus
+        ? Engine.getChemicalExpiryStatus(row)
+        : { status: "none", column: "", daysRemaining: null };
       var tr = document.createElement("tr");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
+      if (expInfo.status === "expiring_soon") {
+        tr.classList.add("is-chem-expiring");
+      } else if (expInfo.status === "expired") {
+        tr.classList.add("is-chem-expired");
+      }
       tr.addEventListener("click", function () {
         openDetailModal(row, state.chemHeaders, "part5");
       });
@@ -4841,12 +4910,20 @@
         }
       });
 
+      var expTagText = formatChemExpiryTag(expInfo);
       visibleHeaders.forEach(function (h, idx) {
         var td = document.createElement("td");
         var cellText = row[h] || "—";
         if (idx === 0) td.className = "cell-primary";
-        if (idx >= 3) td.classList.add("hide-on-mobile");
+        if (!mobileKeep[h]) td.classList.add("hide-on-mobile");
         appendHighlightedText(td, cellText, state.chemQuery);
+        if (expTagText && h === expInfo.column) {
+          var badge = document.createElement("span");
+          badge.className = "chem-exp-badge " + (expInfo.status === "expired" ? "is-expired" : "is-expiring");
+          badge.textContent = expTagText;
+          td.appendChild(document.createTextNode(" "));
+          td.appendChild(badge);
+        }
         tr.appendChild(td);
       });
       tbody.appendChild(tr);

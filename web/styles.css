@@ -2829,3 +2829,59 @@ mark.search-mark {
   text-overflow: ellipsis;
   flex-shrink: 0;
 }
+
+/* Cảnh báo hạn sử dụng hóa chất ở Phần 5 (hoa chat) */
+.data-table tbody tr.is-chem-expiring {
+  background-color: #fef2f2;
+}
+
+.data-table tbody tr.is-chem-expiring:hover {
+  background-color: #fee2e2;
+}
+
+.data-table tbody tr.is-chem-expiring td,
+.data-table tbody tr.is-chem-expiring td.cell-primary,
+.is-chem-expiring-text {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.data-table tbody tr.is-chem-expired {
+  opacity: 0.48;
+  background-color: #f8fafc;
+}
+
+.data-table tbody tr.is-chem-expired:hover {
+  opacity: 0.65;
+}
+
+.data-table tbody tr.is-chem-expired td,
+.data-table tbody tr.is-chem-expired td.cell-primary,
+.is-chem-expired-text {
+  color: #64748b;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.chem-exp-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.chem-exp-badge.is-expiring {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.chem-exp-badge.is-expired {
+  background-color: #e2e8f0;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}

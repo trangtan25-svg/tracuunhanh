@@ -2040,6 +2040,139 @@
     });
   }
 
+  function isChemicalExpiryHeader(colName) {
+    var norm = normalizeVietnamese(colName);
+    var comp = norm.replace(/[^a-z0-9]/g, "");
+    return (
+      comp === "hsd" ||
+      comp === "exp" ||
+      comp === "expiry" ||
+      comp === "expired" ||
+      comp === "expirydate" ||
+      comp === "ngayhh" ||
+      /(han su dung|ngay het han|het han|expiry|shelf life|exp date)/.test(norm)
+    );
+  }
+
+  function parseFlexibleDate(rawStr) {
+    var s = String(rawStr == null ? "" : rawStr).trim();
+    if (!s || s === "—" || s === "-") return null;
+
+    // Loại bỏ phần giờ nếu có (vd: "26/12/2026 00:00:00")
+    s = s.replace(/\s+\d{1,2}:\d{2}(?::\d{2})?.*$/, "").trim();
+
+    function makeValidDate(y, m, d) {
+      if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+      var dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+      return dt;
+    }
+
+    // 1. YYYY-MM-DD hoặc YYYY/MM/DD hoặc YYYY.MM.DD
+    var isoMatch = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (isoMatch) {
+      return makeValidDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
+    }
+
+    // 2. DD/MM/YYYY hoặc DD-MM-YYYY hoặc DD.MM.YYYY (ưu tiên chuẩn VN ngày/tháng/năm; fallback MM/DD nếu phần giữa > 12)
+    var dmyMatch = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+    if (dmyMatch) {
+      var p1 = parseInt(dmyMatch[1], 10);
+      var p2 = parseInt(dmyMatch[2], 10);
+      var yrRaw = parseInt(dmyMatch[3], 10);
+      var yr = yrRaw < 100 ? 2000 + yrRaw : yrRaw;
+      if (p2 > 12 && p1 <= 12) {
+        return makeValidDate(yr, p1, p2);
+      }
+      return makeValidDate(yr, p2, p1);
+    }
+
+    // 3. MM/YYYY hoặc MM-YYYY (tính đến ngày cuối cùng của tháng đó)
+    var myMatch = s.match(/^(\d{1,2})[-/.](\d{4})$/);
+    if (myMatch) {
+      var mo = parseInt(myMatch[1], 10);
+      var y4 = parseInt(myMatch[2], 10);
+      if (mo >= 1 && mo <= 12 && y4 >= 1990 && y4 <= 2100) {
+        return new Date(y4, mo, 0);
+      }
+    }
+
+    // 4. Định dạng tháng chữ tiếng Anh: 31 Dec 2026 / 31-DEC-2026 / Dec 2026
+    var monthMap = {
+      jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+      apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+      aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+      oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+    };
+    var dMonY = s.match(/^(\d{1,2})[\s-]+([a-zA-Z]+)[\s-]+(\d{2,4})$/);
+    if (dMonY) {
+      var monNum = monthMap[dMonY[2].toLowerCase()];
+      var yParsed = parseInt(dMonY[3], 10);
+      if (yParsed < 100) yParsed += 2000;
+      if (monNum) return makeValidDate(yParsed, monNum, parseInt(dMonY[1], 10));
+    }
+    var monY = s.match(/^([a-zA-Z]+)[\s/-]+(\d{4})$/);
+    if (monY) {
+      var monNum2 = monthMap[monY[1].toLowerCase()];
+      var yParsed2 = parseInt(monY[2], 10);
+      if (monNum2 && yParsed2 >= 1990 && yParsed2 <= 2100) {
+        return new Date(yParsed2, monNum2, 0);
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Đánh giá trạng thái hạn sử dụng của một dòng hóa chất (Phần 5):
+   * - "expired": đã quá hạn (ngày hết hạn < đầu ngày hôm nay) -> gạch ngang + làm mờ
+   * - "expiring_soon": trong vòng 1 tháng kể từ hôm nay -> cảnh báo chữ đỏ
+   * - "valid": còn hạn > 1 tháng
+   * - "none": không có ngày hợp lệ
+   */
+  function getChemicalExpiryStatus(row, nowInput) {
+    if (!row || typeof row !== "object") {
+      return { status: "none", column: "", dateStr: "", daysRemaining: null };
+    }
+    var keys = Object.keys(row);
+    var expCol = "";
+    var expVal = "";
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === "_row") continue;
+      if (isChemicalExpiryHeader(k)) {
+        expCol = k;
+        expVal = String(row[k] == null ? "" : row[k]).trim();
+        break;
+      }
+    }
+
+    if (!expCol || !expVal) {
+      return { status: "none", column: expCol, dateStr: expVal, daysRemaining: null };
+    }
+
+    var parsedDate = parseFlexibleDate(expVal);
+    if (!parsedDate) {
+      return { status: "none", column: expCol, dateStr: expVal, daysRemaining: null };
+    }
+
+    var now = nowInput ? new Date(nowInput) : new Date();
+    var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var expStart = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+    var oneMonthLater = new Date(todayStart.getFullYear(), todayStart.getMonth() + 1, todayStart.getDate());
+
+    var msPerDay = 24 * 60 * 60 * 1000;
+    var daysRemaining = Math.round((expStart.getTime() - todayStart.getTime()) / msPerDay);
+
+    if (daysRemaining < 0) {
+      return { status: "expired", column: expCol, dateStr: expVal, daysRemaining: daysRemaining };
+    }
+    if (expStart.getTime() <= oneMonthLater.getTime()) {
+      return { status: "expiring_soon", column: expCol, dateStr: expVal, daysRemaining: daysRemaining };
+    }
+    return { status: "valid", column: expCol, dateStr: expVal, daysRemaining: daysRemaining };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -2068,6 +2201,9 @@
     suggestPart1ContentAndTask: suggestPart1ContentAndTask,
     getRecordFieldMode: getRecordFieldMode,
     suggestRecordFieldValues: suggestRecordFieldValues,
+    isChemicalExpiryHeader: isChemicalExpiryHeader,
+    parseFlexibleDate: parseFlexibleDate,
+    getChemicalExpiryStatus: getChemicalExpiryStatus,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
