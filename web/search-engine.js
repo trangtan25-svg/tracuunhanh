@@ -1913,7 +1913,8 @@
     // Các cột luôn là tự điền + gợi ý điền
     if (
       /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|expiresdate|expiredate|expirydate|expdate|expirationdate|picklip|pickslip|rev)$/.test(compactCol) ||
-      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|tai lieu|vi tri|ten hoa chat|picklip|pickslip)/.test(normCol)
+      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|pntask|pntrongtask|pnthucte|actualpn|tai lieu|vi tri|ten hoa chat|picklip|pickslip)/.test(normCol) ||
+      (/(pn|part)/.test(compactCol) && /(task|thucte|actual|real|kho|moi|cu)/.test(compactCol))
     ) {
       return "free";
     }
@@ -2203,12 +2204,14 @@
    */
   function extractChemicalSpecs(chemRow, nowInput) {
     if (!chemRow || typeof chemRow !== "object") {
-      return { name: "", dc: "", pn: "", batch: "", psl: "", expiryDate: "", expiryInfo: { status: "none" }, row: chemRow };
+      return { name: "", dc: "", pn: "", taskPn: "", actualPn: "", batch: "", psl: "", expiryDate: "", expiryInfo: { status: "none" }, row: chemRow };
     }
     var keys = Object.keys(chemRow);
     var name = "";
     var dc = "";
-    var pn = "";
+    var taskPn = "";
+    var actualPn = "";
+    var genericPn = "";
     var batch = "";
     var psl = "";
 
@@ -2226,8 +2229,12 @@
         psl = val;
       } else if (!batch && (comp === "snbn" || comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
         batch = val;
-      } else if (!pn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
-        pn = val;
+      } else if (!taskPn && /(pn|part)/.test(comp) && /(task|amm|doc|cu|old|ref)/.test(comp)) {
+        taskPn = val;
+      } else if (!actualPn && /(pn|part)/.test(comp) && /(thucte|thuc|actual|real|kho|stock|moi|new)/.test(comp)) {
+        actualPn = val;
+      } else if (!genericPn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
+        genericPn = val;
       } else if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
         dc = val;
       }
@@ -2241,7 +2248,8 @@
         var comp2 = norm2.replace(/[^a-z0-9]/g, "");
         if (
           isChemicalExpiryHeader(k2) ||
-          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2)
+          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2) ||
+          (/(pn|part)/.test(comp2) && /(task|thucte|actual|real|kho|moi|cu)/.test(comp2))
         ) {
           continue;
         }
@@ -2253,12 +2261,16 @@
       }
     }
 
+    var resolvedActualPn = actualPn || genericPn || "";
+    var primaryPn = resolvedActualPn || taskPn || "";
     var expInfo = getChemicalExpiryStatus(chemRow, nowInput);
-    var resolvedName = name || pn || "";
+    var resolvedName = name || primaryPn || "";
     return {
       name: resolvedName,
       dc: name || dc,
-      pn: pn,
+      pn: primaryPn,
+      taskPn: taskPn,
+      actualPn: resolvedActualPn,
       batch: batch,
       psl: psl,
       expiryDate: expInfo.dateStr || "",
@@ -2350,12 +2362,17 @@
         var specs = extractChemicalSpecs(cr, nowInput);
         var pnNorm = normalizeVietnamese(specs.pn);
         var pnComp = pnNorm.replace(/[^a-z0-9]/g, "");
+        var taskPnNorm = normalizeVietnamese(specs.taskPn || "");
+        var taskPnComp = taskPnNorm.replace(/[^a-z0-9]/g, "");
         var nameNorm = normalizeVietnamese(specs.name);
 
         var score = 0;
-        if (pnNorm && pnNorm === codeNorm) score = 100;
-        else if (pnComp && codeComp && pnComp === codeComp) score = 95;
-        else if (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) score = 70;
+        if ((pnNorm && pnNorm === codeNorm) || (taskPnNorm && taskPnNorm === codeNorm)) score = 100;
+        else if ((pnComp && codeComp && pnComp === codeComp) || (taskPnComp && codeComp && taskPnComp === codeComp)) score = 95;
+        else if (
+          (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) ||
+          (taskPnNorm && codeNorm.length >= 3 && (taskPnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(taskPnNorm) !== -1))
+        ) score = 70;
         else if (nameNorm && nameNorm === codeNorm) score = 60;
         else if (nameNorm && codeNorm.length >= 3 && nameNorm.indexOf(codeNorm) !== -1) score = 40;
         else {
@@ -2445,24 +2462,27 @@
     var rows = Array.isArray(chemRows) ? chemRows : [];
     var maxItems = Math.max(1, Number(limit) || 15);
     var statusRank = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
-    var byPn = {};
+    var byKey = {};
 
     for (var i = 0; i < rows.length; i++) {
       var cr = rows[i];
       if (!cr || typeof cr !== "object") continue;
       var sp = extractChemicalSpecs(cr);
-      var savePn = String(sp.pn || "").trim();
-      var saveKeyVal = savePn || sp.name;
-      if (!saveKeyVal) continue;
-      var key = normalizeVietnamese(saveKeyVal);
+      var actualPn = String(sp.actualPn || sp.pn || "").trim();
+      var taskPn = String(sp.taskPn || "").trim();
+      var saveVal = actualPn || taskPn || sp.name;
+      if (!saveVal) continue;
+      var key = normalizeVietnamese(taskPn + "|" + saveVal + "|" + sp.name);
       var st = sp.expiryInfo ? sp.expiryInfo.status : "none";
       var rank = statusRank[st] !== undefined ? statusRank[st] : 1;
 
-      if (!byPn[key] || rank < byPn[key].rank) {
-        byPn[key] = {
-          pn: saveKeyVal,
-          hasExplicitPn: Boolean(savePn),
-          name: sp.name || saveKeyVal,
+      if (!byKey[key] || rank < byKey[key].rank) {
+        byKey[key] = {
+          pn: saveVal,
+          actualPn: actualPn,
+          taskPn: taskPn,
+          hasExplicitPn: Boolean(actualPn || taskPn),
+          name: sp.name || saveVal,
           expiryDate: sp.expiryDate || "",
           status: st,
           rank: rank
@@ -2470,7 +2490,7 @@
       }
     }
 
-    var all = Object.keys(byPn).map(function (k) { return byPn[k]; });
+    var all = Object.keys(byKey).map(function (k) { return byKey[k]; });
     var tokens = tokenizeQuery(query);
     if (tokens.length === 0) {
       all.sort(function (a, b) {
@@ -2485,8 +2505,9 @@
     for (var j = 0; j < all.length; j++) {
       var item = all[j];
       var pnNorm = normalizeVietnamese(item.pn);
+      var taskPnNorm = normalizeVietnamese(item.taskPn);
       var nameNorm = normalizeVietnamese(item.name);
-      var hay = pnNorm + " " + nameNorm;
+      var hay = pnNorm + " " + taskPnNorm + " " + nameNorm;
       var ok = true;
       for (var t = 0; t < tokens.length; t++) {
         if (hay.indexOf(tokens[t]) === -1) {
@@ -2496,8 +2517,8 @@
       }
       if (!ok) continue;
       var score = 0;
-      if (pnNorm === normQ) score += 100;
-      else if (pnNorm.indexOf(normQ) === 0) score += 60;
+      if (pnNorm === normQ || taskPnNorm === normQ) score += 100;
+      else if ((pnNorm && pnNorm.indexOf(normQ) === 0) || (taskPnNorm && taskPnNorm.indexOf(normQ) === 0)) score += 60;
       else if (nameNorm.indexOf(normQ) !== -1) score += 40;
       else score += 10;
       scored.push({ item: item, score: score });

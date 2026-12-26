@@ -6314,7 +6314,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     // Các cột luôn là tự điền + gợi ý điền
     if (
       /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|expiresdate|expiredate|expirydate|expdate|expirationdate|picklip|pickslip|rev)$/.test(compactCol) ||
-      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|tai lieu|vi tri|ten hoa chat|picklip|pickslip)/.test(normCol)
+      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|pntask|pntrongtask|pnthucte|actualpn|tai lieu|vi tri|ten hoa chat|picklip|pickslip)/.test(normCol) ||
+      (/(pn|part)/.test(compactCol) && /(task|thucte|actual|real|kho|moi|cu)/.test(compactCol))
     ) {
       return "free";
     }
@@ -6604,12 +6605,14 @@ window.SHEET_CHEM_SAMPLE_DATA = {
    */
   function extractChemicalSpecs(chemRow, nowInput) {
     if (!chemRow || typeof chemRow !== "object") {
-      return { name: "", dc: "", pn: "", batch: "", psl: "", expiryDate: "", expiryInfo: { status: "none" }, row: chemRow };
+      return { name: "", dc: "", pn: "", taskPn: "", actualPn: "", batch: "", psl: "", expiryDate: "", expiryInfo: { status: "none" }, row: chemRow };
     }
     var keys = Object.keys(chemRow);
     var name = "";
     var dc = "";
-    var pn = "";
+    var taskPn = "";
+    var actualPn = "";
+    var genericPn = "";
     var batch = "";
     var psl = "";
 
@@ -6627,8 +6630,12 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         psl = val;
       } else if (!batch && (comp === "snbn" || comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
         batch = val;
-      } else if (!pn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
-        pn = val;
+      } else if (!taskPn && /(pn|part)/.test(comp) && /(task|amm|doc|cu|old|ref)/.test(comp)) {
+        taskPn = val;
+      } else if (!actualPn && /(pn|part)/.test(comp) && /(thucte|thuc|actual|real|kho|stock|moi|new)/.test(comp)) {
+        actualPn = val;
+      } else if (!genericPn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
+        genericPn = val;
       } else if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
         dc = val;
       }
@@ -6642,7 +6649,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         var comp2 = norm2.replace(/[^a-z0-9]/g, "");
         if (
           isChemicalExpiryHeader(k2) ||
-          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2)
+          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2) ||
+          (/(pn|part)/.test(comp2) && /(task|thucte|actual|real|kho|moi|cu)/.test(comp2))
         ) {
           continue;
         }
@@ -6654,12 +6662,16 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       }
     }
 
+    var resolvedActualPn = actualPn || genericPn || "";
+    var primaryPn = resolvedActualPn || taskPn || "";
     var expInfo = getChemicalExpiryStatus(chemRow, nowInput);
-    var resolvedName = name || pn || "";
+    var resolvedName = name || primaryPn || "";
     return {
       name: resolvedName,
       dc: name || dc,
-      pn: pn,
+      pn: primaryPn,
+      taskPn: taskPn,
+      actualPn: resolvedActualPn,
       batch: batch,
       psl: psl,
       expiryDate: expInfo.dateStr || "",
@@ -6751,12 +6763,17 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         var specs = extractChemicalSpecs(cr, nowInput);
         var pnNorm = normalizeVietnamese(specs.pn);
         var pnComp = pnNorm.replace(/[^a-z0-9]/g, "");
+        var taskPnNorm = normalizeVietnamese(specs.taskPn || "");
+        var taskPnComp = taskPnNorm.replace(/[^a-z0-9]/g, "");
         var nameNorm = normalizeVietnamese(specs.name);
 
         var score = 0;
-        if (pnNorm && pnNorm === codeNorm) score = 100;
-        else if (pnComp && codeComp && pnComp === codeComp) score = 95;
-        else if (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) score = 70;
+        if ((pnNorm && pnNorm === codeNorm) || (taskPnNorm && taskPnNorm === codeNorm)) score = 100;
+        else if ((pnComp && codeComp && pnComp === codeComp) || (taskPnComp && codeComp && taskPnComp === codeComp)) score = 95;
+        else if (
+          (pnNorm && codeNorm.length >= 3 && (pnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(pnNorm) !== -1)) ||
+          (taskPnNorm && codeNorm.length >= 3 && (taskPnNorm.indexOf(codeNorm) !== -1 || codeNorm.indexOf(taskPnNorm) !== -1))
+        ) score = 70;
         else if (nameNorm && nameNorm === codeNorm) score = 60;
         else if (nameNorm && codeNorm.length >= 3 && nameNorm.indexOf(codeNorm) !== -1) score = 40;
         else {
@@ -6846,24 +6863,27 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     var rows = Array.isArray(chemRows) ? chemRows : [];
     var maxItems = Math.max(1, Number(limit) || 15);
     var statusRank = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
-    var byPn = {};
+    var byKey = {};
 
     for (var i = 0; i < rows.length; i++) {
       var cr = rows[i];
       if (!cr || typeof cr !== "object") continue;
       var sp = extractChemicalSpecs(cr);
-      var savePn = String(sp.pn || "").trim();
-      var saveKeyVal = savePn || sp.name;
-      if (!saveKeyVal) continue;
-      var key = normalizeVietnamese(saveKeyVal);
+      var actualPn = String(sp.actualPn || sp.pn || "").trim();
+      var taskPn = String(sp.taskPn || "").trim();
+      var saveVal = actualPn || taskPn || sp.name;
+      if (!saveVal) continue;
+      var key = normalizeVietnamese(taskPn + "|" + saveVal + "|" + sp.name);
       var st = sp.expiryInfo ? sp.expiryInfo.status : "none";
       var rank = statusRank[st] !== undefined ? statusRank[st] : 1;
 
-      if (!byPn[key] || rank < byPn[key].rank) {
-        byPn[key] = {
-          pn: saveKeyVal,
-          hasExplicitPn: Boolean(savePn),
-          name: sp.name || saveKeyVal,
+      if (!byKey[key] || rank < byKey[key].rank) {
+        byKey[key] = {
+          pn: saveVal,
+          actualPn: actualPn,
+          taskPn: taskPn,
+          hasExplicitPn: Boolean(actualPn || taskPn),
+          name: sp.name || saveVal,
           expiryDate: sp.expiryDate || "",
           status: st,
           rank: rank
@@ -6871,7 +6891,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       }
     }
 
-    var all = Object.keys(byPn).map(function (k) { return byPn[k]; });
+    var all = Object.keys(byKey).map(function (k) { return byKey[k]; });
     var tokens = tokenizeQuery(query);
     if (tokens.length === 0) {
       all.sort(function (a, b) {
@@ -6886,8 +6906,9 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     for (var j = 0; j < all.length; j++) {
       var item = all[j];
       var pnNorm = normalizeVietnamese(item.pn);
+      var taskPnNorm = normalizeVietnamese(item.taskPn);
       var nameNorm = normalizeVietnamese(item.name);
-      var hay = pnNorm + " " + nameNorm;
+      var hay = pnNorm + " " + taskPnNorm + " " + nameNorm;
       var ok = true;
       for (var t = 0; t < tokens.length; t++) {
         if (hay.indexOf(tokens[t]) === -1) {
@@ -6897,8 +6918,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       }
       if (!ok) continue;
       var score = 0;
-      if (pnNorm === normQ) score += 100;
-      else if (pnNorm.indexOf(normQ) === 0) score += 60;
+      if (pnNorm === normQ || taskPnNorm === normQ) score += 100;
+      else if ((pnNorm && pnNorm.indexOf(normQ) === 0) || (taskPnNorm && taskPnNorm.indexOf(normQ) === 0)) score += 60;
       else if (nameNorm.indexOf(normQ) !== -1) score += 40;
       else score += 10;
       scored.push({ item: item, score: score });
@@ -12463,7 +12484,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         var labelChem = document.createElement("label");
         labelChem.className = "form-label";
         labelChem.setAttribute("for", inputId + "_search");
-        labelChem.textContent = col + " (gõ tên hoặc P/N để tìm — khi chọn chỉ lưu P/N)";
+        labelChem.textContent = col + " (tìm theo PN trong task / PN thực tế / tên — chọn chỉ lưu PN thực tế)";
         wrap.appendChild(labelChem);
 
         var comboboxWrap = document.createElement("div");
@@ -12473,7 +12494,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         searchChemInp.type = "text";
         searchChemInp.id = inputId + "_search";
         searchChemInp.className = "form-input";
-        searchChemInp.placeholder = "Gõ tên hóa chất hoặc P/N để tìm & thêm...";
+        searchChemInp.placeholder = "Gõ PN trong task, PN thực tế hoặc tên hóa chất...";
         searchChemInp.autocomplete = "off";
 
         var chemDropdown = document.createElement("div");
@@ -12487,7 +12508,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         chemInp.name = col;
         chemInp.className = "form-input record-custom-input";
         chemInp.setAttribute("data-field-input", "1");
-        chemInp.placeholder = "P/N đã lưu (nhiều P/N cách nhau bằng dấu phẩy ,)...";
+        chemInp.placeholder = "PN thực tế đã lưu (nhiều mã cách nhau bằng dấu phẩy ,)...";
         chemInp.value = val;
 
         var multiChipsRow = document.createElement("div");
@@ -12525,19 +12546,33 @@ window.SHEET_CHEM_SAMPLE_DATA = {
 
         function renderChemPickerDropdown() {
           chemDropdown.innerHTML = "";
+          if (!state.chemLoaded && state.chemRows.length === 0) {
+            var loadingDiv = document.createElement("div");
+            loadingDiv.className = "ac-dropdown-status";
+            loadingDiv.textContent = "Đang tải danh sách từ Phần 5 (hoa chat)...";
+            chemDropdown.appendChild(loadingDiv);
+            chemDropdown.hidden = false;
+            if (!state.chemLoading && typeof loadChemData === "function") {
+              loadChemData(false).then(function () {
+                if (document.activeElement === searchChemInp || !chemDropdown.hidden) {
+                  renderChemPickerDropdown();
+                }
+              });
+            }
+            return;
+          }
+
           var matches = Engine.filterChemicalOptionsForPicker
             ? Engine.filterChemicalOptionsForPicker(state.chemRows, searchChemInp.value, 15)
             : [];
           if (matches.length === 0) {
-            if (searchChemInp.value.trim()) {
-              var emptyDiv = document.createElement("div");
-              emptyDiv.className = "ac-dropdown-status";
-              emptyDiv.textContent = "Không thấy trong hoa chat — bạn có thể nhập P/N thẳng vào ô dưới.";
-              chemDropdown.appendChild(emptyDiv);
-              chemDropdown.hidden = false;
-            } else {
-              chemDropdown.hidden = true;
-            }
+            var emptyDiv = document.createElement("div");
+            emptyDiv.className = "ac-dropdown-status";
+            emptyDiv.textContent = searchChemInp.value.trim()
+              ? "Không thấy trong hoa chat — bạn có thể nhập P/N thẳng vào ô dưới."
+              : "Chưa có dữ liệu hóa chất từ Phần 5.";
+            chemDropdown.appendChild(emptyDiv);
+            chemDropdown.hidden = false;
             return;
           }
 
@@ -12548,18 +12583,30 @@ window.SHEET_CHEM_SAMPLE_DATA = {
             optBtn.className = "ac-option";
             optBtn.setAttribute("role", "option");
 
-            var pnSpan = document.createElement("span");
-            pnSpan.className = "ac-option-code";
-            pnSpan.textContent = item.pn;
+            // Hiển thị đầy đủ: PN trong task - PN thực tế - tên (khi bấm chọn chỉ lưu PN thực tế)
+            var pnParts = [];
+            if (item.taskPn && item.actualPn && Engine.normalizeVietnamese(item.taskPn) !== Engine.normalizeVietnamese(item.actualPn)) {
+              pnParts.push(item.taskPn);
+              pnParts.push(item.actualPn);
+            } else {
+              pnParts.push(item.actualPn || item.pn);
+            }
+            if (item.name && item.name !== item.actualPn && item.name !== item.pn) {
+              pnParts.push(item.name);
+            }
 
-            var nameSpan = document.createElement("span");
-            nameSpan.className = "ac-option-meta";
-            nameSpan.textContent =
-              (item.name && item.name !== item.pn ? item.name : "") +
+            var mainSpan = document.createElement("span");
+            mainSpan.className = "ac-option-code";
+            mainSpan.textContent = pnParts.join(" - ");
+
+            var statusMeta = document.createElement("span");
+            statusMeta.className = "ac-option-meta";
+            statusMeta.textContent =
+              "Lưu: " + item.pn +
               (item.status === "expired" ? " (Hết hạn)" : (item.status === "expiring_soon" ? " (Sắp hết hạn)" : ""));
 
-            optBtn.appendChild(pnSpan);
-            optBtn.appendChild(nameSpan);
+            optBtn.appendChild(mainSpan);
+            optBtn.appendChild(statusMeta);
             optBtn.addEventListener("mousedown", function (e) {
               e.preventDefault();
             });
@@ -12567,7 +12614,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
               addChemPnOnly(item.pn);
               searchChemInp.value = "";
               chemDropdown.hidden = true;
-              showToast("Đã thêm P/N: " + item.pn);
+              showToast("Đã lưu PN thực tế: " + item.pn);
             });
             chemDropdown.appendChild(optBtn);
           });
@@ -12577,7 +12624,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         searchChemInp.addEventListener("click", renderChemPickerDropdown);
         searchChemInp.addEventListener("input", renderChemPickerDropdown);
         searchChemInp.addEventListener("blur", function () {
-          setTimeout(function () { chemDropdown.hidden = true; }, 120);
+          setTimeout(function () { chemDropdown.hidden = true; }, 220);
         });
         searchChemInp.addEventListener("keydown", function (e) {
           if (e.key === "Escape") {

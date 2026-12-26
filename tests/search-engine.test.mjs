@@ -852,4 +852,22 @@ test("filterChemicalOptionsForPicker searches by name or P/N while returning P/N
   assert.equal(Engine.getRecordFieldMode(chemRows, "PICKLIP", "part5"), "free");
   assert.equal(Engine.shouldDisableRecordSuggestions("PICKLIP"), true);
   assert.equal(Engine.shouldDisableRecordSuggestions("SN/BN"), false);
+
+  // Sheet Phần 5 có đủ "PN TRONG TASK", "PN THỰC TẾ", "TÊN" -> tìm theo 1 trong 3 nhưng chọn chỉ lưu "PN thực tế"
+  const dualPnRows = [
+    { "PN TRONG TASK": "AMM-CLN-01", "PN THỰC TẾ": "REAL-EC1300", "TÊN": "Keo 3M EC1300L", "SN/BN": "LOT-9", PICKLIP: "PK-9" }
+  ];
+  const byTaskPn = Engine.filterChemicalOptionsForPicker(dualPnRows, "AMM-CLN-01", 10);
+  assert.equal(byTaskPn.length, 1);
+  assert.equal(byTaskPn[0].taskPn, "AMM-CLN-01");
+  assert.equal(byTaskPn[0].actualPn, "REAL-EC1300");
+  assert.equal(byTaskPn[0].pn, "REAL-EC1300"); // chỉ lưu PN thực tế!
+  assert.equal(byTaskPn[0].name, "Keo 3M EC1300L");
+
+  const linkedDual = Engine.findChemicalsForTaskRow(
+    { CONTENT: "Clean", TASK: "AMM 25", "hóa chất": "REAL-EC1300" },
+    dualPnRows
+  );
+  assert.equal(linkedDual.items.length, 1);
+  assert.equal(linkedDual.items[0].pn, "REAL-EC1300");
 });
