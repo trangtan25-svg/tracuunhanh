@@ -1912,8 +1912,8 @@
 
     // Các cột luôn là tự điền + gợi ý điền
     if (
-      /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|expiresdate|expiredate|expirydate|expdate|expirationdate|rev)$/.test(compactCol) ||
-      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|tai lieu|vi tri|ten hoa chat)/.test(normCol)
+      /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|expiresdate|expiredate|expirydate|expdate|expirationdate|picklip|pickslip|rev)$/.test(compactCol) ||
+      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|tai lieu|vi tri|ten hoa chat|picklip|pickslip)/.test(normCol)
     ) {
       return "free";
     }
@@ -2431,6 +2431,87 @@
     return result;
   }
 
+  function shouldDisableRecordSuggestions(colName) {
+    var comp = normalizeVietnamese(colName).replace(/[^a-z0-9]/g, "");
+    return comp === "picklip" || comp === "pickslip";
+  }
+
+  /**
+   * Lọc danh sách hóa chất từ Phần 5 cho ô tìm kiếm cột "hóa chất" ở Phần 1:
+   * - Cho phép tìm theo cả TÊN hóa chất hoặc P/N (hỗ trợ tiếng Việt không dấu).
+   * - Mỗi mục trả về P/N chuẩn để lưu riêng P/N khi người dùng chọn.
+   */
+  function filterChemicalOptionsForPicker(chemRows, query, limit) {
+    var rows = Array.isArray(chemRows) ? chemRows : [];
+    var maxItems = Math.max(1, Number(limit) || 15);
+    var statusRank = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
+    var byPn = {};
+
+    for (var i = 0; i < rows.length; i++) {
+      var cr = rows[i];
+      if (!cr || typeof cr !== "object") continue;
+      var sp = extractChemicalSpecs(cr);
+      var savePn = String(sp.pn || "").trim();
+      var saveKeyVal = savePn || sp.name;
+      if (!saveKeyVal) continue;
+      var key = normalizeVietnamese(saveKeyVal);
+      var st = sp.expiryInfo ? sp.expiryInfo.status : "none";
+      var rank = statusRank[st] !== undefined ? statusRank[st] : 1;
+
+      if (!byPn[key] || rank < byPn[key].rank) {
+        byPn[key] = {
+          pn: saveKeyVal,
+          hasExplicitPn: Boolean(savePn),
+          name: sp.name || saveKeyVal,
+          expiryDate: sp.expiryDate || "",
+          status: st,
+          rank: rank
+        };
+      }
+    }
+
+    var all = Object.keys(byPn).map(function (k) { return byPn[k]; });
+    var tokens = tokenizeQuery(query);
+    if (tokens.length === 0) {
+      all.sort(function (a, b) {
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        return a.pn.localeCompare(b.pn);
+      });
+      return all.slice(0, maxItems);
+    }
+
+    var normQ = normalizeVietnamese(query);
+    var scored = [];
+    for (var j = 0; j < all.length; j++) {
+      var item = all[j];
+      var pnNorm = normalizeVietnamese(item.pn);
+      var nameNorm = normalizeVietnamese(item.name);
+      var hay = pnNorm + " " + nameNorm;
+      var ok = true;
+      for (var t = 0; t < tokens.length; t++) {
+        if (hay.indexOf(tokens[t]) === -1) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) continue;
+      var score = 0;
+      if (pnNorm === normQ) score += 100;
+      else if (pnNorm.indexOf(normQ) === 0) score += 60;
+      else if (nameNorm.indexOf(normQ) !== -1) score += 40;
+      else score += 10;
+      scored.push({ item: item, score: score });
+    }
+
+    scored.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.item.rank !== b.item.rank) return a.item.rank - b.item.rank;
+      return a.item.pn.localeCompare(b.item.pn);
+    });
+
+    return scored.slice(0, maxItems).map(function (x) { return x.item; });
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -2458,7 +2539,9 @@
     collectDistinctFieldValues: collectDistinctFieldValues,
     suggestPart1ContentAndTask: suggestPart1ContentAndTask,
     getRecordFieldMode: getRecordFieldMode,
+    shouldDisableRecordSuggestions: shouldDisableRecordSuggestions,
     suggestRecordFieldValues: suggestRecordFieldValues,
+    filterChemicalOptionsForPicker: filterChemicalOptionsForPicker,
     isChemicalExpiryHeader: isChemicalExpiryHeader,
     parseFlexibleDate: parseFlexibleDate,
     getChemicalExpiryStatus: getChemicalExpiryStatus,

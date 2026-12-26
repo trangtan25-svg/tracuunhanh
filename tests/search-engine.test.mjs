@@ -830,3 +830,26 @@ test("findChemicalsForTaskRow only links rows with chemical column, supports mul
     "used cleaner:\nD/C: 2026-08 P/N: CEL-100 SN/BATCHNO: NEW-02 PSL: PSL-12\nD/C: 2026-02 P/N: EC-1300L SN/BATCHNO: B99 PSL: PSL-03"
   );
 });
+
+test("filterChemicalOptionsForPicker searches by name or P/N while returning P/N, and PICKLIP disables suggestions", () => {
+  const chemRows = [
+    { "TÊN HÓA CHẤT": "Keo dán thảm 3M", "P/N": "EC-1300L", "SN/BN": "B1", PICKLIP: "PK-01" },
+    { "TÊN HÓA CHẤT": "Dung dịch vệ sinh Celeste", "P/N": "CEL-100", "SN/BN": "B2", PICKLIP: "PK-02" }
+  ];
+
+  // Tìm theo tên ("keo dan" hoặc "celeste") vẫn trả về đúng P/N
+  const byName = Engine.filterChemicalOptionsForPicker(chemRows, "keo dan", 10);
+  assert.equal(byName.length, 1);
+  assert.equal(byName[0].pn, "EC-1300L");
+  assert.equal(byName[0].name, "Keo dán thảm 3M");
+
+  // Tìm theo P/N
+  const byPn = Engine.filterChemicalOptionsForPicker(chemRows, "cel-100", 10);
+  assert.equal(byPn.length, 1);
+  assert.equal(byPn[0].pn, "CEL-100");
+
+  // Cột PICKLIP ở Phần 5 nhập tự do và tắt gợi ý
+  assert.equal(Engine.getRecordFieldMode(chemRows, "PICKLIP", "part5"), "free");
+  assert.equal(Engine.shouldDisableRecordSuggestions("PICKLIP"), true);
+  assert.equal(Engine.shouldDisableRecordSuggestions("SN/BN"), false);
+});
