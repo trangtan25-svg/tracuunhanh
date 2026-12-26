@@ -618,3 +618,66 @@ test("parseAiInlineSegments extracts bold spans and highlights aviation codes", 
   assert.ok(codes.includes("VN-A890"));
   assert.ok(codes.some((c) => c.includes("ABC-123")));
 });
+
+test("normalizeAiDraftForPart2 repairs missing subfields, strips duplicate prefixes, and prevents ___ overwrite", () => {
+  const confRows = [{ "A/C": "VN-A890", "TYPE A/C": "A350-941", MSN: "123" }];
+
+  // Trường hợp 1: AI chỉ điền location + wo/reply đầy đủ, để trống woItem/woCond/replyDetail/doc/rev -> không được đè thành ___
+  const reversed = Engine.normalizeAiDraftForPart2({
+    ac: "A890",
+    workType: "replaced",
+    location: "14C",
+    woItem: "",
+    woCond: "",
+    wo: "Check found seat cover 14C torn",
+    doc: "",
+    replyDetail: "",
+    rev: "",
+    reply: "replaced seat cover 14C IAW CMM 25-20-99 REV 48 Check satis"
+  }, confRows);
+
+  assert.equal(reversed.ac, "VN-A890");
+  assert.equal(reversed.woItem, "seat cover");
+  assert.equal(reversed.woCond, "torn");
+  assert.equal(reversed.doc, "CMM 25-20-99");
+  assert.equal(reversed.rev, "48");
+  assert.equal(reversed.replyDetail, "seat cover");
+  assert.equal(reversed.wo, "Check found seat cover 14C torn");
+  assert.equal(reversed.reply, "replaced seat cover 14C IAW CMM 25-20-99 REV 48 Check satis");
+
+  // Trường hợp 2: AI lặp tiền tố "Check found", "IAW", "REV"
+  const deduped = Engine.normalizeAiDraftForPart2({
+    ac: "VN-A890",
+    workType: "adjusted",
+    location: "34C",
+    woItem: "Check found backrest",
+    woCond: "recline inop",
+    doc: "IAW AMM 25-21-00 REV 12",
+    replyDetail: "adjusted backrest Check satis",
+    rev: "REV 12"
+  }, confRows);
+
+  assert.equal(deduped.woItem, "backrest");
+  assert.equal(deduped.doc, "AMM 25-21-00");
+  assert.equal(deduped.rev, "12");
+  assert.equal(deduped.replyDetail, "backrest");
+  assert.equal(deduped.wo, "Check found backrest 34C recline inop");
+  assert.equal(deduped.reply, "adjusted backrest 34C IAW AMM 25-21-00 REV 12 Check satis");
+});
+
+test("buildAiChatContext indexes chemical rows from hoa chat tab", () => {
+  const ctx = Engine.buildAiChatContext({
+    query: "Tìm keo dán EC-1300L trong hóa chất",
+    taskRows: [],
+    pnRows: [],
+    chemRows: [
+      { "TÊN HÓA CHẤT": "3M EC-1300L", "MÃ / P/N": "EC-1300L", "LOẠI / NHÓM": "Keo dán" },
+      { "TÊN HÓA CHẤT": "Mỡ bôi trơn Aeroshell", "MÃ / P/N": "AS-33", "LOẠI / NHÓM": "Grease" }
+    ],
+    confRows: [],
+    ctRows: []
+  });
+
+  assert.ok(ctx.chemicals.length >= 1);
+  assert.equal(ctx.chemicals[0]["MÃ / P/N"], "EC-1300L");
+});

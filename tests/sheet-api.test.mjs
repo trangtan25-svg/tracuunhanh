@@ -232,3 +232,42 @@ test("api/sheet disables CDN cache for writable creat task tab and returns 504 o
     }
   }
 });
+
+test("api/sheet POST forwards addRow, updateRow, and deleteRow actions cleanly", async () => {
+  const prevUrl = process.env.APPS_SCRIPT_URL;
+  const prevFetch = globalThis.fetch;
+  process.env.APPS_SCRIPT_URL = "https://script.google.com/macros/s/DEMO_ID/exec";
+
+  const capturedPayloads = [];
+  globalThis.fetch = async (_url, opts) => {
+    capturedPayloads.push(JSON.parse(opts.body));
+    return {
+      ok: true,
+      status: 200,
+      async text() {
+        return JSON.stringify({ ok: true, mode: "ok", row: { _row: 5, ID: "10", "TÊN HÓA CHẤT": "EC-1300L" } });
+      }
+    };
+  };
+
+  try {
+    for (const action of ["addRow", "updateRow", "deleteRow"]) {
+      const res = createMockRes();
+      await handler({
+        method: "POST",
+        body: { action, tab: "hoa chat", rowNumber: 5, data: { "TÊN HÓA CHẤT": "EC-1300L" } }
+      }, res);
+      assert.equal(res.result.statusCode, 200);
+      assert.equal(res.result.headers["cache-control"], "no-store");
+    }
+    assert.deepEqual(capturedPayloads.map((p) => p.action), ["addRow", "updateRow", "deleteRow"]);
+    assert.equal(capturedPayloads[0].tab, "hoa chat");
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevUrl !== undefined) {
+      process.env.APPS_SCRIPT_URL = prevUrl;
+    } else {
+      delete process.env.APPS_SCRIPT_URL;
+    }
+  }
+});

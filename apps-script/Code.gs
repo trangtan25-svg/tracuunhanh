@@ -152,12 +152,27 @@ function getSheetDataForClient(forceRefresh, tabName, gid) {
 }
 
 function createTaskForClient(payload) {
-  return appendTaskSafe_(payload || {});
+  return appendRowSafe_(CONFIG.WRITABLE_TASK_TAB, CONFIG.WRITABLE_TASK_GID, payload || {}, "createTask");
+}
+
+function addRowForClient(payload) {
+  var req = payload && typeof payload === "object" ? payload : {};
+  return appendRowSafe_(req.tab || "", req.gid || "", req.data || {}, "addRow");
+}
+
+function updateRowForClient(payload) {
+  var req = payload && typeof payload === "object" ? payload : {};
+  return updateRowSafe_(req);
+}
+
+function deleteRowForClient(payload) {
+  var req = payload && typeof payload === "object" ? payload : {};
+  return deleteRowSafe_(req);
 }
 
 /**
- * Entry point cho HTTP POST requests (ghi dòng mới vào tab "creat task").
- * Dùng LockService để 8-10 người tạo cùng lúc không bao giờ bị đè dữ liệu hoặc trùng ID.
+ * Entry point cho HTTP POST requests (hỗ trợ Thêm mới / Sửa / Xóa an toàn cho mọi tab).
+ * Dùng LockService để 8-10 người dùng thao tác đồng thời không đè dữ liệu hoặc trùng ID.
  */
 function doPost(e) {
   try {
@@ -165,28 +180,162 @@ function doPost(e) {
     var body = raw ? JSON.parse(raw) : {};
     var action = String(body.action || "createTask").trim();
 
-    if (action !== "createTask") {
-      return buildJsonResponse({
-        ok: false,
-        error: "Hành động không được hỗ trợ: " + action
-      });
+    if (action === "createTask") {
+      return buildJsonResponse(
+        appendRowSafe_(CONFIG.WRITABLE_TASK_TAB, CONFIG.WRITABLE_TASK_GID, body.data || body, "createTask")
+      );
+    }
+    if (action === "addRow") {
+      return buildJsonResponse(
+        appendRowSafe_(body.tab || "", body.gid || "", body.data || {}, "addRow")
+      );
+    }
+    if (action === "updateRow") {
+      return buildJsonResponse(updateRowSafe_(body));
+    }
+    if (action === "deleteRow") {
+      return buildJsonResponse(deleteRowSafe_(body));
     }
 
-    var result = appendTaskSafe_(body.data || body);
-    return buildJsonResponse(result);
+    return buildJsonResponse({
+      ok: false,
+      error: "Hành động không được hỗ trợ: " + action
+    });
   } catch (err) {
     return buildJsonResponse({
       ok: false,
-      error: err && err.message ? String(err.message) : "Không thể lưu task vào Google Sheet."
+      error: err && err.message ? String(err.message) : "Không thể ghi dữ liệu vào Google Sheet."
     });
   }
 }
 
-function appendTaskSafe_(data) {
-  var ac = String(data["AC"] || "").trim();
-  var woContent = String(data["Nội dụng WO"] || data["Nội dung WO"] || "").trim();
-  if (!ac && !woContent) {
-    throw new Error("Vui lòng nhập ít nhất mã AC hoặc Nội dụng WO.");
+function readSheetHeaderLayout_(sheet) {
+  var lastRow = Math.max(1, sheet.getLastRow());
+  var lastCol = Math.max(1, sheet.getLastColumn());
+  var sampleRows = Math.min(2, lastRow);
+  var sampleValues = sheet.getRange(1, 1, sampleRows, lastCol).getDisplayValues();
+  var headerIdx = detectHeaderRowIndex_(sampleValues);
+  var rawHeaders = sampleValues[headerIdx] || [];
+  var headers = [];
+  var colIndices = [];
+  var usedNames = {};
+
+  for (var c = 0; c < rawHeaders.length; c++) {
+    var header = String(rawHeaders[c] || "").trim();
+    if (!header) continue;
+    if (usedNames[header]) {
+      usedNames[header] += 1;
+      header = header + " (" + usedNames[header] + ")";
+    } else {
+      usedNames[header] = 1;
+    }
+    headers.push(header);
+    colIndices.push(c);
+  }
+
+  return {
+    headerRowNum: headerIdx + 1,
+    lastRow: lastRow,
+    lastCol: lastCol,
+    headers: headers,
+    colIndices: colIndices
+  };
+}
+
+function invalidateSheetCache_(cache, sheetId) {
+  try {
+    var prefix = getCachePrefix_(sheetId);
+    var metaJson = cache.get(prefix + "_meta");
+    if (metaJson) {
+      try {
+        var meta = JSON.parse(metaJson);
+        if (meta && meta.chunkCount) {
+          var keys = [prefix + "_meta", prefix + "_last_refresh"];
+          for (var i = 0; i < meta.chunkCount; i++) {
+            keys.push(prefix + "_c_" + i);
+          }
+          cache.removeAll(keys);
+          return;
+        }
+      } catch (_e) { }
+    }
+    cache.remove(prefix + "_meta");
+    cache.remove(prefix + "_last_refresh");
+  } catch (_err) { }
+}
+
+function rowMatchesFingerprint_(sheetRowVals, headers, colIndices, idValue, originalRow) {
+  var idIdx = headers.indexOf("ID");
+  if (idIdx !== -1 && idValue) {
+    var cellId = String(sheetRowVals[colIndices[idIdx]] || "").trim();
+    if (cellId && cellId === String(idValue).trim()) return true;
+    if (cellId && cellId !== String(idValue).trim()) return false;
+  }
+
+  if (!originalRow || typeof originalRow !== "object") return false;
+  var compared = 0;
+  var matched = 0;
+  for (var i = 0; i < headers.length; i++) {
+    var h = headers[i];
+    if (h === "ID") continue;
+    if (originalRow[h] === undefined) continue;
+    var expected = String(originalRow[h] || "").trim();
+    var actual = String(sheetRowVals[colIndices[i]] || "").trim();
+    if (!expected && !actual) continue;
+    compared += 1;
+    if (expected === actual) matched += 1;
+  }
+  return compared > 0 && matched === compared;
+}
+
+function locateTargetSheetRow_(sheet, layout, rowNumber, idValue, originalRow) {
+  var dataStartRow = layout.headerRowNum + 1;
+  if (layout.lastRow < dataStartRow) {
+    throw new Error("Bảng '" + sheet.getName() + "' hiện chưa có dòng dữ liệu nào.");
+  }
+
+  var parsedRowNum = parseInt(rowNumber, 10);
+  if (!isNaN(parsedRowNum) && parsedRowNum >= dataStartRow && parsedRowNum <= layout.lastRow) {
+    var directVals = sheet.getRange(parsedRowNum, 1, 1, layout.lastCol).getDisplayValues()[0];
+    if (rowMatchesFingerprint_(directVals, layout.headers, layout.colIndices, idValue, originalRow)) {
+      return parsedRowNum;
+    }
+  }
+
+  // Nếu số dòng bị dịch do người khác vừa thêm/xóa trước đó, dò tìm lại theo ID hoặc dữ liệu gốc
+  var numDataRows = layout.lastRow - dataStartRow + 1;
+  var allData = sheet.getRange(dataStartRow, 1, numDataRows, layout.lastCol).getDisplayValues();
+  for (var r = 0; r < allData.length; r++) {
+    if (rowMatchesFingerprint_(allData[r], layout.headers, layout.colIndices, idValue, originalRow)) {
+      return dataStartRow + r;
+    }
+  }
+
+  throw new Error(
+    "Dữ liệu dòng này trên Google Sheet vừa thay đổi bởi người khác. Hãy bấm 'Làm mới' rồi thử sửa lại."
+  );
+}
+
+function getFieldValueFromPayload_(data, colName) {
+  if (!data || typeof data !== "object") return undefined;
+  if (data[colName] !== undefined && data[colName] !== null) return String(data[colName]).trim();
+  if (colName === "Nội dụng WO" && data["Nội dung WO"] !== undefined && data["Nội dung WO"] !== null) {
+    return String(data["Nội dung WO"]).trim();
+  }
+  if (colName === "Nội dung WO" && data["Nội dụng WO"] !== undefined && data["Nội dụng WO"] !== null) {
+    return String(data["Nội dụng WO"]).trim();
+  }
+  return undefined;
+}
+
+function appendRowSafe_(requestedTab, requestedGid, data, modeName) {
+  var isCreateTask = modeName === "createTask";
+  if (isCreateTask) {
+    var ac = String((data && data["AC"]) || "").trim();
+    var woContent = String((data && (data["Nội dụng WO"] || data["Nội dung WO"])) || "").trim();
+    if (!ac && !woContent) {
+      throw new Error("Vui lòng nhập ít nhất mã AC hoặc Nội dụng WO.");
+    }
   }
 
   var lock = LockService.getScriptLock();
@@ -194,32 +343,41 @@ function appendTaskSafe_(data) {
 
   try {
     var ss = openTargetSpreadsheet_();
-    var sheet = resolveTargetSheet_(ss, CONFIG.WRITABLE_TASK_TAB, CONFIG.WRITABLE_TASK_GID);
+    var sheet = resolveTargetSheet_(ss, String(requestedTab || ""), String(requestedGid || ""));
     var sheetId = String(sheet.getSheetId());
 
-    // Bảo vệ nghiêm ngặt: chỉ cho phép ghi vào tab "creat task"
     if (
+      isCreateTask &&
       sheetId !== CONFIG.WRITABLE_TASK_GID &&
       normalizeTabName_(sheet.getName()) !== normalizeTabName_(CONFIG.WRITABLE_TASK_TAB)
     ) {
       throw new Error("Không tìm thấy tab 'creat task' để lưu dữ liệu.");
     }
 
-    var lastCol = Math.max(1, sheet.getLastColumn());
-    var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
-      return String(h || "").trim();
-    });
-
-    if (headers.length === 0 || !headers[0]) {
-      throw new Error("Tab 'creat task' chưa có dòng tiêu đề (Dòng 1).");
+    var layout = readSheetHeaderLayout_(sheet);
+    if (layout.headers.length === 0) {
+      throw new Error("Tab '" + sheet.getName() + "' chưa có dòng tiêu đề hợp lệ.");
     }
 
-    // Tìm ID lớn nhất hiện tại để tự tăng an toàn trong vùng khóa LockService
-    var idColIdx = headers.indexOf("ID");
+    var hasAnyField = false;
+    for (var f = 0; f < layout.headers.length; f++) {
+      var fv = getFieldValueFromPayload_(data, layout.headers[f]);
+      if (layout.headers[f] !== "ID" && fv) {
+        hasAnyField = true;
+        break;
+      }
+    }
+    if (!hasAnyField) {
+      throw new Error("Vui lòng nhập ít nhất một trường thông tin trước khi lưu.");
+    }
+
+    // Tìm ID lớn nhất hiện tại (bắt đầu sau dòng tiêu đề thực tế) để tự tăng an toàn
+    var idHeaderIdx = layout.headers.indexOf("ID");
     var nextId = 1;
-    var lastRow = sheet.getLastRow();
-    if (idColIdx !== -1 && lastRow >= 2) {
-      var idValues = sheet.getRange(2, idColIdx + 1, lastRow - 1, 1).getDisplayValues();
+    var dataStartRow = layout.headerRowNum + 1;
+    if (idHeaderIdx !== -1 && layout.lastRow >= dataStartRow) {
+      var idColNumber = layout.colIndices[idHeaderIdx] + 1;
+      var idValues = sheet.getRange(dataStartRow, idColNumber, layout.lastRow - dataStartRow + 1, 1).getDisplayValues();
       var maxId = 0;
       for (var i = 0; i < idValues.length; i++) {
         var parsed = parseInt(String(idValues[i][0] || "").trim(), 10);
@@ -227,39 +385,140 @@ function appendTaskSafe_(data) {
           maxId = parsed;
         }
       }
-      nextId = maxId > 0 ? maxId + 1 : lastRow;
+      nextId = maxId > 0 ? maxId + 1 : (layout.lastRow - layout.headerRowNum + 1);
     }
 
     var newRowArray = [];
-    var newRowObj = { _row: lastRow + 1 };
+    for (var p = 0; p < layout.lastCol; p++) {
+      newRowArray.push("");
+    }
+    var targetRowNum = layout.lastRow + 1;
+    var newRowObj = { _row: targetRowNum };
 
-    for (var c = 0; c < headers.length; c++) {
-      var colName = headers[c];
+    for (var c = 0; c < layout.headers.length; c++) {
+      var colName = layout.headers[c];
+      var colIdx = layout.colIndices[c];
       var val = "";
       if (colName === "ID") {
         val = String(nextId);
-      } else if (data[colName] !== undefined && data[colName] !== null) {
-        val = String(data[colName]).trim();
-      } else if (colName === "Nội dụng WO" && data["Nội dung WO"] !== undefined) {
-        val = String(data["Nội dung WO"]).trim();
+      } else {
+        var payloadVal = getFieldValueFromPayload_(data, colName);
+        val = payloadVal !== undefined ? payloadVal : "";
       }
-      newRowArray.push(val);
+      newRowArray[colIdx] = val;
       newRowObj[colName] = val;
     }
 
-    sheet.appendRow(newRowArray);
+    sheet.getRange(targetRowNum, 1, 1, layout.lastCol).setValues([newRowArray]);
     SpreadsheetApp.flush();
 
-    // Xóa cache của tab creat task ngay để 8-10 người dùng khác thấy bản ghi mới lập tức
-    var cache = CacheService.getScriptCache();
-    cache.remove(getCachePrefix_(sheetId) + "_meta");
+    invalidateSheetCache_(CacheService.getScriptCache(), sheetId);
 
     return {
       ok: true,
-      mode: "createTask",
+      mode: modeName || "addRow",
       tabName: sheet.getName(),
       gid: sheetId,
       row: newRowObj
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateRowSafe_(req) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    var ss = openTargetSpreadsheet_();
+    var sheet = resolveTargetSheet_(ss, String(req.tab || ""), String(req.gid || ""));
+    var sheetId = String(sheet.getSheetId());
+    var layout = readSheetHeaderLayout_(sheet);
+    if (layout.headers.length === 0) {
+      throw new Error("Tab '" + sheet.getName() + "' chưa có dòng tiêu đề hợp lệ.");
+    }
+
+    var targetRowNum = locateTargetSheetRow_(
+      sheet,
+      layout,
+      req.rowNumber,
+      req.idValue,
+      req.originalRow
+    );
+
+    var currentVals = sheet.getRange(targetRowNum, 1, 1, layout.lastCol).getDisplayValues()[0];
+    var data = req.data && typeof req.data === "object" ? req.data : {};
+    var updatedRowObj = { _row: targetRowNum };
+
+    for (var c = 0; c < layout.headers.length; c++) {
+      var colName = layout.headers[c];
+      var colIdx = layout.colIndices[c];
+      var oldVal = String(currentVals[colIdx] || "").trim();
+
+      if (colName === "ID") {
+        updatedRowObj[colName] = oldVal;
+        continue;
+      }
+
+      var newVal = getFieldValueFromPayload_(data, colName);
+      if (newVal === undefined) {
+        updatedRowObj[colName] = oldVal;
+        continue;
+      }
+
+      if (newVal !== oldVal) {
+        sheet.getRange(targetRowNum, colIdx + 1).setValue(newVal);
+      }
+      updatedRowObj[colName] = newVal;
+    }
+
+    SpreadsheetApp.flush();
+    invalidateSheetCache_(CacheService.getScriptCache(), sheetId);
+
+    return {
+      ok: true,
+      mode: "updateRow",
+      tabName: sheet.getName(),
+      gid: sheetId,
+      row: updatedRowObj
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteRowSafe_(req) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    var ss = openTargetSpreadsheet_();
+    var sheet = resolveTargetSheet_(ss, String(req.tab || ""), String(req.gid || ""));
+    var sheetId = String(sheet.getSheetId());
+    var layout = readSheetHeaderLayout_(sheet);
+    if (layout.headers.length === 0) {
+      throw new Error("Tab '" + sheet.getName() + "' chưa có dòng tiêu đề hợp lệ.");
+    }
+
+    var targetRowNum = locateTargetSheetRow_(
+      sheet,
+      layout,
+      req.rowNumber,
+      req.idValue,
+      req.originalRow
+    );
+
+    sheet.deleteRow(targetRowNum);
+    SpreadsheetApp.flush();
+    invalidateSheetCache_(CacheService.getScriptCache(), sheetId);
+
+    return {
+      ok: true,
+      mode: "deleteRow",
+      tabName: sheet.getName(),
+      gid: sheetId,
+      rowNumber: targetRowNum
     };
   } finally {
     lock.releaseLock();

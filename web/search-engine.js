@@ -983,6 +983,7 @@
       { triggers: ["kiemtra", "ktra", "xem", "check", "inspect", "tst"], terms: ["check", "inspect", "inspection", "test", "chk", "kiem tra"] },
       { triggers: ["sua", "suachua", "chinh", "adjust", "repair"], terms: ["adjust", "adjustment", "adj", "repair", "reset", "sua", "chinh"] },
       { triggers: ["vesinh", "lamsach", "clean"], terms: ["clean", "cleaning", "lavatory", "ve sinh", "lam sach"] },
+      { triggers: ["hoachat", "keo", "dungmoi", "son", "tay", "boitron", "chemical", "glue", "adhesive", "solvent", "sealant", "grease", "lubricant", "paint", "cleaner"], terms: ["hoa chat", "keo", "dung moi", "tay", "boi tron", "adhesive", "solvent", "sealant", "grease", "lubricant", "paint", "cleaner", "3m", "ec-1300", "mek", "isopropyl"] },
       { triggers: ["hong", "rach", "gay", "vo", "nut", "bung", "long", "mat", "broken", "torn", "damaged"], terms: ["broken", "torn", "damaged", "cracked", "loose", "missing", "inop", "worn", "hong", "rach"] }
     ];
 
@@ -1028,6 +1029,7 @@
     var query = String((opts && opts.query) || "").trim();
     var taskRows = Array.isArray(opts && opts.taskRows) ? opts.taskRows : [];
     var pnRows = Array.isArray(opts && opts.pnRows) ? opts.pnRows : [];
+    var chemRows = Array.isArray(opts && opts.chemRows) ? opts.chemRows : [];
     var confRows = Array.isArray(opts && opts.confRows) ? opts.confRows : [];
     var ctRows = Array.isArray(opts && opts.ctRows) ? opts.ctRows : [];
     var fallbackAcCode = String((opts && opts.fallbackAcCode) || "").trim();
@@ -1350,6 +1352,20 @@
       return b.recency - a.recency;
     });
 
+    // 5. Hóa chất (hoa chat) — lọc theo từ khóa hoặc giữ tối đa 40 dòng
+    var scoredChem = [];
+    for (var ch = 0; ch < chemRows.length; ch++) {
+      var chr = chemRows[ch];
+      if (!chr || typeof chr !== "object") continue;
+      var chClean = compactRowCopy(chr);
+      var chHay = normalizeVietnamese(Object.keys(chClean).map(function (k) { return chClean[k]; }).join(" "));
+      var chRel = scoreTextRelevance(chHay, chHay);
+      if (chRel.pts > 0) {
+        scoredChem.push({ row: chClean, score: chRel.pts + chRel.matchedConcepts * 6 });
+      }
+    }
+    scoredChem.sort(function (a, b) { return b.score - a.score; });
+
     var ctHist = extractCreatedTaskHistory(ctRows);
 
     return {
@@ -1358,10 +1374,133 @@
       matchedAircraft: matchedAircraft.slice(0, 4),
       tasks: finalTaskRows,
       parts: finalPartRows,
+      chemicals: scoredChem.slice(0, 40).map(function (x) { return x.row; }),
       recentCreatedTasks: scoredCt.slice(0, 5).map(function (x) { return x.row; }),
       historyHints: {
         workTypes: ctHist.workTypes.slice(0, 6)
       }
+    };
+  }
+
+  /**
+   * Chuẩn hóa và khôi phục các trường con của draftTask từ AI trước khi điền vào Phần 2,
+   * tránh lỗi mất Tài liệu / lặp tiền tố ("Check found check found", "REV REV") / đè thành "___".
+   */
+  function normalizeAiDraftForPart2(rawDraft, confRows) {
+    var d = rawDraft && typeof rawDraft === "object" ? rawDraft : {};
+    var ac = String(d.ac || "").trim();
+    if (ac && Array.isArray(confRows) && confRows.length > 0) {
+      var confMatch = findAircraftInConf(confRows, ac);
+      if (confMatch) {
+        ac = getConfAcCode(confMatch) || ac;
+      }
+    }
+
+    var workType = String(d.workType || "").trim();
+    var location = String(d.location || "").trim();
+    var woItem = String(d.woItem || "").replace(/^\s*check\s+found\s+/i, "").trim();
+    var woCond = String(d.woCond || "").trim();
+    var doc = String(d.doc || "").replace(/^\s*IAW\s+/i, "").trim();
+    var rev = String(d.rev || "").replace(/^\s*REV(?:ISION)?\s*[:#-]?\s*/i, "").trim();
+    if (rev === "___" || /^_+$/.test(rev)) rev = "";
+
+    if (doc) {
+      var docRevMatch = doc.match(/\bREV(?:ISION)?\s*[:#-]?\s*([A-Z0-9._-]+)\b/i);
+      if (docRevMatch) {
+        if (!rev && docRevMatch[1] !== "___") rev = docRevMatch[1].trim();
+        doc = doc.replace(docRevMatch[0], "").replace(/[\s,;|/]+$/, "").trim();
+      }
+    }
+
+    var rawWo = String(d.wo || "").replace(/\b(check\s+found)\s+\1\b/gi, "$1").trim();
+    var rawReply = String(d.reply || "").replace(/\bREV\s+REV\b/gi, "REV").trim();
+
+    // Tách ngược workType / detail / doc / rev từ rawReply nếu AI chưa điền đủ trường con
+    var replyDetail = String(d.replyDetail || "").replace(/\s+check\s+satis\s*$/i, "").trim();
+    if (workType && replyDetail.toLowerCase().indexOf(workType.toLowerCase() + " ") === 0) {
+      replyDetail = replyDetail.slice(workType.length + 1).trim();
+    }
+
+    if (rawReply) {
+      var replyMatch = rawReply.match(/^([a-zA-Z]+)\s+(.+?)\s+IAW\s+(.+?)(?:\s+REV\s+(\S+))?(?:\s+Check\s+satis)?\s*$/i);
+      if (replyMatch) {
+        if (!workType) workType = replyMatch[1].trim().toLowerCase();
+        var middleSeg = replyMatch[2].trim();
+        var parsedDoc = replyMatch[3].trim();
+        var parsedRev = replyMatch[4] ? replyMatch[4].trim() : "";
+        if (!doc && parsedDoc && parsedDoc !== "___") doc = parsedDoc;
+        if (!rev && parsedRev && parsedRev !== "___" && !/^_+$/.test(parsedRev)) rev = parsedRev;
+        if (!replyDetail && middleSeg) {
+          if (location) {
+            var locEsc = location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            replyDetail = middleSeg.replace(new RegExp("\\s*" + locEsc + "\\s*$", "i"), "").trim();
+          } else {
+            replyDetail = middleSeg;
+          }
+        }
+      }
+    }
+
+    // Tách ngược woItem / woCond từ rawWo nếu AI bỏ trống woItem hoặc woCond
+    if (rawWo && (!woItem || !woCond)) {
+      var woMatch = rawWo.match(/^Check\s+found\s+(.+)$/i);
+      if (woMatch) {
+        var woRest = woMatch[1].trim();
+        if (location) {
+          var locIdx = woRest.toLowerCase().lastIndexOf(location.toLowerCase());
+          if (locIdx !== -1) {
+            var beforeLoc = woRest.slice(0, locIdx).trim();
+            var afterLoc = woRest.slice(locIdx + location.length).trim();
+            if (!woItem && beforeLoc && beforeLoc !== "___") woItem = beforeLoc;
+            if (!woCond && afterLoc && afterLoc !== "___") woCond = afterLoc;
+          }
+        }
+        if (!woItem && !woCond) {
+          var condTail = woRest.match(/\s+(torn|missing|damaged|broken|opened|expired|loose|cracked|inop|dirty|stained|leak|leaking|scratched|stuck|detached|worn|unserviceable)\s*$/i);
+          if (condTail) {
+            woCond = condTail[1].trim();
+            woItem = woRest.slice(0, condTail.index).trim();
+          } else if (!woItem) {
+            woItem = woRest;
+          }
+        }
+      }
+    }
+
+    if (!replyDetail && woItem) replyDetail = woItem;
+
+    var hasUsableWoParts = Boolean(woItem && (location || woCond));
+    var rawWoHasPlaceholder = rawWo.indexOf("___") !== -1;
+    var finalWo = (hasUsableWoParts && (!rawWo || rawWoHasPlaceholder || (woItem && woCond)))
+      ? composeWoDraft({ item: woItem, location: location, condition: woCond })
+      : (rawWo || composeWoDraft({ item: woItem, location: location, condition: woCond }));
+
+    var hasUsableReplyParts = Boolean(workType && (doc || replyDetail));
+    var rawReplyHasPlaceholder = rawReply.indexOf("___") !== -1;
+    var composedReply = composeDraftReply({
+      "Loại công việc": workType,
+      detail: replyDetail,
+      "Vị trí": location,
+      "Tài liệu": doc,
+      rev: rev
+    });
+    var finalReply = (hasUsableReplyParts && (!rawReply || rawReplyHasPlaceholder || Boolean(doc)))
+      ? composedReply
+      : (rawReply || composedReply);
+
+    return {
+      ac: ac,
+      workType: workType,
+      location: location,
+      woItem: woItem,
+      woCond: woCond,
+      wo: finalWo,
+      doc: doc,
+      replyDetail: replyDetail,
+      rev: rev,
+      reply: finalReply,
+      woManualLocked: !hasUsableWoParts && Boolean(rawWo),
+      replyManualLocked: !hasUsableReplyParts && Boolean(rawReply)
     };
   }
 
@@ -1606,6 +1745,7 @@
     extractConfEquipSpecs: extractConfEquipSpecs,
     filterPnRowsByAircraft: filterPnRowsByAircraft,
     buildAiChatContext: buildAiChatContext,
+    normalizeAiDraftForPart2: normalizeAiDraftForPart2,
     parseAiAnswerBlocks: parseAiAnswerBlocks,
     parseAiInlineSegments: parseAiInlineSegments,
     findAircraftInConf: findAircraftInConf,

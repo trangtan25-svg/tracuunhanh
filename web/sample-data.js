@@ -109,3 +109,25 @@ window.SHEET_PN_SAMPLE_DATA = {
     }
   ]
 };
+
+/**
+ * Dữ liệu mẫu dự phòng cho Phần 5 (hoa chat) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_CHEM_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "hoa chat",
+  headers: ["ID", "TÊN HÓA CHẤT", "MÃ / P/N", "LOẠI / NHÓM", "CÔNG DỤNG", "HẠN SỬ DỤNG", "GHI CHÚ"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "TÊN HÓA CHẤT": "3M Scotch-Weld EC-1300L",
+      "MÃ / P/N": "EC-1300L",
+      "LOẠI / NHÓM": "Keo dán (Adhesive)",
+      "CÔNG DỤNG": "Dán cao su, thảm, chi tiết cabin",
+      "HẠN SỬ DỤNG": "Theo nhãn lon",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
+    }
+  ]
+};

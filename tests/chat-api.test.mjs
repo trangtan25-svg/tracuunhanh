@@ -259,4 +259,36 @@ test("buildContextPrompt formats tasks and parts as compact TSV tables supportin
   assert.match(prompt, /AMM-25-0/);
   assert.match(prompt, /AMM-25-159/);
   assert.equal(prompt.includes("AMM-25-160"), false);
+
+  const chemPrompt = chatHandler.buildContextPrompt({
+    tasks: [],
+    parts: [],
+    chemicals: [{ "TÊN HÓA CHẤT": "3M EC-1300L", "MÃ / P/N": "EC-1300L" }],
+    recentCreatedTasks: []
+  });
+  assert.match(chemPrompt, /HOA CHAT/);
+  assert.match(chemPrompt, /EC-1300L/);
+
+  const cleanedSanitized = chatHandler.sanitizeGroundedReply(
+    {
+      answer: "Đã kiểm tra.",
+      references: [],
+      draftTask: {
+        ac: "VN-A890",
+        workType: "replaced",
+        woItem: "Check found seat cover",
+        doc: "IAW AMM 25-21-00 REV 48",
+        rev: "REV 48",
+        reply: "replaced seat cover 14C IAW AMM 25-21-00 REV 48 Check satis"
+      }
+    },
+    {
+      detectedAcCode: "VN-A890",
+      tasks: [{ TASK: "AMM 25-21-00", AC: "A350" }],
+      recentCreatedTasks: [{ rev: "48" }]
+    }
+  );
+  assert.equal(cleanedSanitized.draftTask.woItem, "seat cover");
+  assert.equal(cleanedSanitized.draftTask.doc, "AMM 25-21-00");
+  assert.equal(cleanedSanitized.draftTask.rev, "48");
 });

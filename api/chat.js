@@ -26,9 +26,14 @@ const SYSTEM_INSTRUCTION = [
   "6. PHÂN BIỆT 2 LOẠI CÂU HỎI:",
   "   - Nếu câu hỏi NGẮN / CHUNG CHUNG chỉ tra danh mục (vd: 'task ghế A350', 'P/N rèm B787', 'tài liệu đèn A321', chưa nêu lỗi hay vị trí cụ thể): KHÔNG được báo lỗi hay từ chối. Hãy phân nhóm & liệt kê rõ các task/tài liệu nổi bật tìm thấy (gồm cả dòng tiếng Việt và tiếng Anh), đưa nhiều mã vào references (tối đa 12), đặt \"draftTask\": null, và cuối câu trả lời gợi ý người dùng cho biết thêm hạng mục/lỗi/vị trí cụ thể nếu muốn soạn WO.",
   "   - Nếu câu hỏi CÓ TÌNH HUỐNG LỖI / YÊU CẦU SOẠN WO / TRẢ LỜI: điền draftTask theo ĐÚNG hai mẫu tiếng Anh kỹ thuật chuẩn:",
-  "     + wo: Check found + <woItem> + <location> + <woCond>  (KHÔNG tự bịa mã 'WO-...')",
-  "     + reply: <workType> + <replyDetail> + <location> + IAW + <doc> + REV <rev hoặc ___> + Check satis",
-  "     + workType thường dùng: replaced, checked, repaired, reset, cleaned, adjusted, lubricated...",
+  "     + wo: Check found <woItem> <location> <woCond>  (KHÔNG tự bịa mã 'WO-...')",
+  "     + reply: <workType> <replyDetail> <location> IAW <doc> REV <rev hoặc ___> Check satis",
+  "     + LƯU Ý CÁC TRƯỜNG CON CỦA draftTask ĐỂ KHÔNG BỊ LỖI KHI ĐIỀN SANG FORM:",
+  "       * workType: CHỈ 1 động từ quá khứ tiếng Anh (replaced, checked, repaired, reset, cleaned, adjusted, lubricated).",
+  "       * woItem & replyDetail: CHỈ ghi tên hạng mục tiếng Anh ngắn (vd: 'seat cover', 'fak'), KHÔNG lặp chữ 'Check found' hay 'replaced'.",
+  "       * woCond: CHỈ ghi tình trạng tiếng Anh ngắn (vd: 'torn', 'missing', 'damaged', 'opened', 'inop').",
+  "       * doc: CHỈ ghi mã tài liệu chuẩn có thật trong bảng (vd: 'AMM 25-21-00', 'CMM 25-20-99'), KHÔNG kèm 'IAW' và KHÔNG kèm 'REV ...'.",
+  "       * rev: CHỈ ghi số/ký hiệu REV nếu thấy trong CREAT TASK (vd: '48'), KHÔNG kèm chữ 'REV', nếu chưa rõ thì để \"\".",
   "7. ĐỊNH DẠNG BẮT BUỘC CHO TRƯỜNG \"answer\" (RẤT QUAN TRỌNG ĐỂ DỄ ĐỌC TRÊN ĐIỆN THOẠI):",
   "   - TUYỆT ĐỐI KHÔNG viết dồn tất cả thành một đoạn văn bản dài liền tù tì.",
   "   - Phải dùng ký tự xuống dòng \\n trong chuỗi JSON để tách rõ từng phần:",
@@ -106,6 +111,9 @@ function buildContextPrompt(context) {
       ? formatCompactTable(context.parts, 80, 12000)
       : "[] (Không có dòng nào khớp trong SEARCH PN)")
   );
+  if (Array.isArray(context.chemicals) && context.chemicals.length > 0) {
+    sections.push("HOA CHAT (hóa chất liên quan):\n" + formatCompactTable(context.chemicals, 40, 6000));
+  }
   if (Array.isArray(context.recentCreatedTasks) && context.recentCreatedTasks.length > 0) {
     sections.push("CREAT TASK (task đã tạo liên quan):\n" + JSON.stringify(context.recentCreatedTasks.slice(0, 5)));
   }
@@ -189,6 +197,7 @@ function sanitizeGroundedReply(parsed, context) {
       conf: ctx.matchedAircraft || [],
       tasks: ctx.tasks || [],
       parts: ctx.parts || [],
+      chemicals: ctx.chemicals || [],
       ct: ctx.recentCreatedTasks || []
     })
   );
@@ -200,6 +209,19 @@ function sanitizeGroundedReply(parsed, context) {
     // Thử tách phần mã sau tiền tố như "TASK 25-21-01-01" -> "25-21-01-01"
     const stripped = c.replace(/^(task|amm|cmm|dmc|sd|p\/n|pn|ac|rev)\s*[:#-]?\s*/i, "").trim();
     return Boolean(stripped && stripped.length >= 3 && corpus.indexOf(stripped) !== -1);
+  }
+
+  function cleanDocCandidate(rawDoc) {
+    let s = String(rawDoc || "").trim();
+    if (!s) return { doc: "", rev: "" };
+    let revOut = "";
+    const revMatch = s.match(/\bREV(?:ISION)?\s*[:#-]?\s*([A-Z0-9._-]+)\b/i);
+    if (revMatch) {
+      revOut = revMatch[1].trim();
+      s = s.replace(revMatch[0], "").trim();
+    }
+    s = s.replace(/^\s*IAW\s+/i, "").replace(/[\s,;|/]+$/, "").trim();
+    return { doc: s, rev: revOut };
   }
 
   let refs = Array.isArray(parsed.references) ? parsed.references.slice(0, 12) : [];
@@ -219,9 +241,29 @@ function sanitizeGroundedReply(parsed, context) {
     if (ctx.detectedAcCode && (!draft.ac || !codeInCorpus(draft.ac))) {
       draft.ac = ctx.detectedAcCode;
     }
-    if (draft.doc && !codeInCorpus(draft.doc)) {
-      draft.doc = "";
+
+    // Làm sạch các tiền tố bị AI lặp trong trường con
+    if (draft.woItem) draft.woItem = String(draft.woItem).replace(/^\s*check\s+found\s+/i, "").trim();
+    if (draft.workType) draft.workType = String(draft.workType).trim().split(/\s+/)[0].toLowerCase();
+    if (draft.replyDetail) draft.replyDetail = String(draft.replyDetail).replace(/\s+check\s+satis\s*$/i, "").trim();
+
+    if (draft.doc) {
+      const cleanedDoc = cleanDocCandidate(draft.doc);
+      draft.doc = cleanedDoc.doc;
+      if (!draft.rev && cleanedDoc.rev) draft.rev = cleanedDoc.rev;
     }
+
+    if (draft.doc && !codeInCorpus(draft.doc)) {
+      // Thử cứu mã tài liệu hợp lệ bên trong chính draft.doc (vd khi dính chữ thừa), nếu không có thì xóa để tránh bịa mã
+      const docToken = String(draft.doc).match(/\b(?:AMM|CMM|DMC|MNT-SOP|TASK|SD|SRM|IPC)\s*[A-Z0-9./-]{3,}/i);
+      draft.doc = (docToken && codeInCorpus(docToken[0])) ? docToken[0].trim() : "";
+    }
+
+    if (draft.rev) {
+      draft.rev = String(draft.rev).replace(/^\s*REV(?:ISION)?\s*[:#-]?\s*/i, "").trim();
+      if (draft.rev === "___" || /^_+$/.test(draft.rev)) draft.rev = "";
+    }
+
     if (draft.rev && !codeInCorpus("REV " + draft.rev) && !codeInCorpus(draft.rev)) {
       const badRev = String(draft.rev).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       draft.rev = "";
@@ -394,6 +436,7 @@ async function handler(req, res) {
         detectedType: ctxObj.detectedType || "",
         taskCount: Array.isArray(ctxObj.tasks) ? ctxObj.tasks.length : 0,
         partCount: Array.isArray(ctxObj.parts) ? ctxObj.parts.length : 0,
+        chemCount: Array.isArray(ctxObj.chemicals) ? ctxObj.chemicals.length : 0,
         ctCount: Array.isArray(ctxObj.recentCreatedTasks) ? ctxObj.recentCreatedTasks.length : 0
       },
       reply: sanitized

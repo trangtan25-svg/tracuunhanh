@@ -2727,6 +2727,61 @@ mark.search-mark {
   }
 }
 
+/* Nút Thêm / Sửa / Xóa & Modal chỉnh sửa dùng chung cho tất cả 5 phần */
+.btn-sm {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+}
+
+.btn-danger-outline {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fca5a5;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #ef4444;
+}
+
+.modal-footer.detail-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #e2e8f0;
+  background-color: var(--color-surface);
+  flex-wrap: wrap;
+}
+
+.record-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.record-fields-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-modal-actions {
+  position: sticky;
+  bottom: 0;
+  padding-top: 10px;
+  background-color: var(--color-surface);
+  border-top: 1px solid #e2e8f0;
+}
+
 </style>
 </head>
 
@@ -2863,6 +2918,22 @@ mark.search-mark {
               <span class="sidebar-nav-sub">Cấu hình từng tàu bay</span>
             </span>
           </button>
+
+          <button type="button" class="sidebar-nav-btn" id="tabPart5" role="tab" aria-selected="false"
+            aria-controls="panelPart5">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 3h6" />
+                <path d="M10 3v6.17a2 2 0 0 1-.55 1.38L4.7 15.6A2 2 0 0 0 6.16 19h11.68a2 2 0 0 0 1.46-3.4l-4.75-5.05A2 2 0 0 1 14 9.17V3" />
+                <path d="M7 14h10" />
+              </svg>
+            </span>
+            <span class="sidebar-nav-text">
+              <span class="sidebar-nav-title">Phần 5: Hóa chất</span>
+              <span class="sidebar-nav-sub">Keo, dung môi, hoa chat</span>
+            </span>
+          </button>
         </nav>
 
         <div class="sidebar-footer">
@@ -2928,7 +2999,10 @@ mark.search-mark {
               <span class="results-count" id="resultsCount">0 kết quả</span>
               <span id="datasetUpdatedAt"></span>
             </div>
-            <span class="toolbar-hint">Bấm vào dòng để xem chi tiết &amp; sao chép</span>
+            <div class="inline-actions">
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem, sửa &amp; sao chép</span>
+              <button type="button" class="btn btn-primary btn-sm" id="part1AddBtn">+ Thêm Task</button>
+            </div>
           </div>
 
           <div id="resultsContainer" aria-busy="false"></div>
@@ -3264,7 +3338,8 @@ mark.search-mark {
               <span id="pnUpdatedAt"></span>
             </div>
             <div class="inline-actions">
-              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem chi tiết &amp; sao chép P/N</span>
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem, sửa &amp; sao chép P/N</span>
+              <button type="button" class="btn btn-primary btn-sm" id="pnAddBtn">+ Thêm P/N</button>
               <button type="button" class="btn btn-secondary" id="pnRefreshBtn">Làm mới PN</button>
             </div>
           </div>
@@ -3359,7 +3434,8 @@ mark.search-mark {
               <span id="confUpdatedAt"></span>
             </div>
             <div class="inline-actions">
-              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem toàn bộ cấu hình tàu</span>
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem hoặc sửa cấu hình tàu</span>
+              <button type="button" class="btn btn-primary btn-sm" id="confAddBtn">+ Thêm Tàu bay</button>
               <button type="button" class="btn btn-secondary" id="confRefreshBtn">Làm mới DATA CONF</button>
             </div>
           </div>
@@ -3370,6 +3446,89 @@ mark.search-mark {
             <button type="button" class="btn btn-secondary" id="confPrevPageBtn">Trước</button>
             <span class="page-info" id="confPageInfo">Trang 1 / 1</span>
             <button type="button" class="btn btn-secondary" id="confNextPageBtn">Sau</button>
+          </nav>
+        </div>
+      </main>
+    </div>
+
+    <!-- PART 5: TRA CỨU HÓA CHẤT (hoa chat) -->
+    <div id="panelPart5" role="tabpanel" aria-labelledby="tabPart5" hidden>
+      <section class="search-section" aria-label="Thanh tìm kiếm hóa chất">
+        <div class="container">
+          <div class="search-panel">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <label for="chemSearchInput" class="sr-only">Nhập tên hóa chất, mã, công dụng hoặc từ khóa cần tìm</label>
+                <input type="search" id="chemSearchInput" class="search-input"
+                  placeholder="Nhập tên hóa chất, mã / P/N, công dụng, loại, ghi chú..." autocomplete="off"
+                  enterkeyhint="search" />
+                <button type="button" class="clear-search-btn" id="chemClearSearchBtn" aria-label="Xóa từ khóa hóa chất"
+                  hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              </div>
+
+              <div class="search-controls">
+                <label for="chemColumnSelect" class="sr-only">Chọn cột tìm kiếm hóa chất</label>
+                <select id="chemColumnSelect" class="column-select" aria-label="Tìm theo cột hoa chat">
+                  <option value="all">Tất cả các cột</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pn-filters-grid">
+              <div class="pn-filter-field" id="chemFilterWrap" hidden>
+                <label for="chemFilterSelect" class="form-label-sm" id="chemFilterLabel">Lọc nhanh theo nhóm / loại</label>
+                <select id="chemFilterSelect" class="form-input pn-filter-select" aria-label="Lọc hóa chất theo nhóm">
+                  <option value="all">Tất cả</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pn-filters-actions" id="chemResetFiltersWrap" hidden>
+              <button type="button" class="copy-mini-btn" id="chemResetFiltersBtn">Xóa tất cả bộ lọc</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main class="main-content">
+        <div class="container">
+          <div class="notice-banner" id="chemNoticeBanner" hidden>
+            <div class="notice-banner-text" id="chemNoticeText"></div>
+            <button type="button" class="btn btn-secondary" id="chemNoticeActionBtn"></button>
+          </div>
+
+          <div class="results-toolbar">
+            <div class="results-meta" aria-live="polite">
+              <span class="results-count" id="chemResultsCount">0 hóa chất</span>
+              <span id="chemUpdatedAt"></span>
+            </div>
+            <div class="inline-actions">
+              <span class="toolbar-hint hide-on-mobile">Bấm vào dòng để xem, sửa &amp; sao chép</span>
+              <button type="button" class="btn btn-primary btn-sm" id="chemAddBtn">+ Thêm Hóa chất</button>
+              <button type="button" class="btn btn-secondary" id="chemRefreshBtn">Làm mới Hóa chất</button>
+            </div>
+          </div>
+
+          <div id="chemResultsContainer" aria-busy="false"></div>
+
+          <nav class="pagination" id="chemPaginationNav" aria-label="Phân trang hóa chất" hidden>
+            <button type="button" class="btn btn-secondary" id="chemPrevPageBtn">Trước</button>
+            <span class="page-info" id="chemPageInfo">Trang 1 / 1</span>
+            <button type="button" class="btn btn-secondary" id="chemNextPageBtn">Sau</button>
           </nav>
         </div>
       </main>
@@ -3393,6 +3552,38 @@ mark.search-mark {
         </button>
       </div>
       <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer detail-modal-actions" id="detailModalActions" hidden>
+        <button type="button" class="btn btn-danger-outline" id="detailDeleteBtn">Xóa dòng</button>
+        <button type="button" class="btn btn-primary" id="detailEditBtn">Chỉnh sửa dòng này</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Add / Edit Record Modal (tất cả các phần) -->
+  <div class="modal-backdrop is-drawer" id="recordModal" role="dialog" aria-modal="true"
+    aria-labelledby="recordModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="recordModalTitle">Thêm dòng mới</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeRecordModalBtn" aria-label="Đóng biểu mẫu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <form class="modal-body record-modal-form" id="recordModalForm">
+        <div class="notice-banner is-error" id="recordModalBanner" hidden>
+          <div class="notice-banner-text" id="recordModalBannerText"></div>
+        </div>
+        <div class="record-fields-stack" id="recordModalFields"></div>
+        <datalist id="acConfDatalist"></datalist>
+        <div class="modal-actions record-modal-actions">
+          <button type="button" class="btn btn-secondary" id="recordCancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="recordSaveBtn">Lưu lên Google Sheet</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3512,6 +3703,8 @@ window.SHEET_SEARCH_CONFIG = {
   CREAT_TASK_GID: "1750926827",   // creat task
   DATA_PN_TAB: "search pn",       // Tên tab tra cứu Part Number
   DATA_PN_GID: "",                // Tự động nhận diện từ availableTabs (hoặc điền tay GID nếu muốn)
+  DATA_CHEM_TAB: "hoa chat",      // Tên tab tra cứu hóa chất
+  DATA_CHEM_GID: "",              // Tự động nhận diện từ availableTabs (hoặc điền tay GID nếu muốn)
   APP_TITLE: "DATA TASK SEARCH",
   APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
   PAGE_SIZE: 24,
@@ -3627,6 +3820,28 @@ window.SHEET_PN_SAMPLE_DATA = {
       "P/N": "801417-01-01",
       "ALT P/N": "—",
       "TÀI LIỆU": "DMC-B787-A-25-25-01",
+      "GHI CHÚ": "Mẫu ngoại tuyến"
+    }
+  ]
+};
+
+/**
+ * Dữ liệu mẫu dự phòng cho Phần 5 (hoa chat) khi mở trực tiếp file HTML offline.
+ */
+window.SHEET_CHEM_SAMPLE_DATA = {
+  ok: true,
+  mode: "demo",
+  tabName: "hoa chat",
+  headers: ["ID", "TÊN HÓA CHẤT", "MÃ / P/N", "LOẠI / NHÓM", "CÔNG DỤNG", "HẠN SỬ DỤNG", "GHI CHÚ"],
+  rows: [
+    {
+      _row: 2,
+      "ID": "1",
+      "TÊN HÓA CHẤT": "3M Scotch-Weld EC-1300L",
+      "MÃ / P/N": "EC-1300L",
+      "LOẠI / NHÓM": "Keo dán (Adhesive)",
+      "CÔNG DỤNG": "Dán cao su, thảm, chi tiết cabin",
+      "HẠN SỬ DỤNG": "Theo nhãn lon",
       "GHI CHÚ": "Mẫu ngoại tuyến"
     }
   ]
@@ -4889,6 +5104,7 @@ window.SHEET_PN_SAMPLE_DATA = {
       { triggers: ["kiemtra", "ktra", "xem", "check", "inspect", "tst"], terms: ["check", "inspect", "inspection", "test", "chk", "kiem tra"] },
       { triggers: ["sua", "suachua", "chinh", "adjust", "repair"], terms: ["adjust", "adjustment", "adj", "repair", "reset", "sua", "chinh"] },
       { triggers: ["vesinh", "lamsach", "clean"], terms: ["clean", "cleaning", "lavatory", "ve sinh", "lam sach"] },
+      { triggers: ["hoachat", "keo", "dungmoi", "son", "tay", "boitron", "chemical", "glue", "adhesive", "solvent", "sealant", "grease", "lubricant", "paint", "cleaner"], terms: ["hoa chat", "keo", "dung moi", "tay", "boi tron", "adhesive", "solvent", "sealant", "grease", "lubricant", "paint", "cleaner", "3m", "ec-1300", "mek", "isopropyl"] },
       { triggers: ["hong", "rach", "gay", "vo", "nut", "bung", "long", "mat", "broken", "torn", "damaged"], terms: ["broken", "torn", "damaged", "cracked", "loose", "missing", "inop", "worn", "hong", "rach"] }
     ];
 
@@ -4934,6 +5150,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     var query = String((opts && opts.query) || "").trim();
     var taskRows = Array.isArray(opts && opts.taskRows) ? opts.taskRows : [];
     var pnRows = Array.isArray(opts && opts.pnRows) ? opts.pnRows : [];
+    var chemRows = Array.isArray(opts && opts.chemRows) ? opts.chemRows : [];
     var confRows = Array.isArray(opts && opts.confRows) ? opts.confRows : [];
     var ctRows = Array.isArray(opts && opts.ctRows) ? opts.ctRows : [];
     var fallbackAcCode = String((opts && opts.fallbackAcCode) || "").trim();
@@ -5256,6 +5473,20 @@ window.SHEET_PN_SAMPLE_DATA = {
       return b.recency - a.recency;
     });
 
+    // 5. Hóa chất (hoa chat) — lọc theo từ khóa hoặc giữ tối đa 40 dòng
+    var scoredChem = [];
+    for (var ch = 0; ch < chemRows.length; ch++) {
+      var chr = chemRows[ch];
+      if (!chr || typeof chr !== "object") continue;
+      var chClean = compactRowCopy(chr);
+      var chHay = normalizeVietnamese(Object.keys(chClean).map(function (k) { return chClean[k]; }).join(" "));
+      var chRel = scoreTextRelevance(chHay, chHay);
+      if (chRel.pts > 0) {
+        scoredChem.push({ row: chClean, score: chRel.pts + chRel.matchedConcepts * 6 });
+      }
+    }
+    scoredChem.sort(function (a, b) { return b.score - a.score; });
+
     var ctHist = extractCreatedTaskHistory(ctRows);
 
     return {
@@ -5264,10 +5495,133 @@ window.SHEET_PN_SAMPLE_DATA = {
       matchedAircraft: matchedAircraft.slice(0, 4),
       tasks: finalTaskRows,
       parts: finalPartRows,
+      chemicals: scoredChem.slice(0, 40).map(function (x) { return x.row; }),
       recentCreatedTasks: scoredCt.slice(0, 5).map(function (x) { return x.row; }),
       historyHints: {
         workTypes: ctHist.workTypes.slice(0, 6)
       }
+    };
+  }
+
+  /**
+   * Chuẩn hóa và khôi phục các trường con của draftTask từ AI trước khi điền vào Phần 2,
+   * tránh lỗi mất Tài liệu / lặp tiền tố ("Check found check found", "REV REV") / đè thành "___".
+   */
+  function normalizeAiDraftForPart2(rawDraft, confRows) {
+    var d = rawDraft && typeof rawDraft === "object" ? rawDraft : {};
+    var ac = String(d.ac || "").trim();
+    if (ac && Array.isArray(confRows) && confRows.length > 0) {
+      var confMatch = findAircraftInConf(confRows, ac);
+      if (confMatch) {
+        ac = getConfAcCode(confMatch) || ac;
+      }
+    }
+
+    var workType = String(d.workType || "").trim();
+    var location = String(d.location || "").trim();
+    var woItem = String(d.woItem || "").replace(/^\s*check\s+found\s+/i, "").trim();
+    var woCond = String(d.woCond || "").trim();
+    var doc = String(d.doc || "").replace(/^\s*IAW\s+/i, "").trim();
+    var rev = String(d.rev || "").replace(/^\s*REV(?:ISION)?\s*[:#-]?\s*/i, "").trim();
+    if (rev === "___" || /^_+$/.test(rev)) rev = "";
+
+    if (doc) {
+      var docRevMatch = doc.match(/\bREV(?:ISION)?\s*[:#-]?\s*([A-Z0-9._-]+)\b/i);
+      if (docRevMatch) {
+        if (!rev && docRevMatch[1] !== "___") rev = docRevMatch[1].trim();
+        doc = doc.replace(docRevMatch[0], "").replace(/[\s,;|/]+$/, "").trim();
+      }
+    }
+
+    var rawWo = String(d.wo || "").replace(/\b(check\s+found)\s+\1\b/gi, "$1").trim();
+    var rawReply = String(d.reply || "").replace(/\bREV\s+REV\b/gi, "REV").trim();
+
+    // Tách ngược workType / detail / doc / rev từ rawReply nếu AI chưa điền đủ trường con
+    var replyDetail = String(d.replyDetail || "").replace(/\s+check\s+satis\s*$/i, "").trim();
+    if (workType && replyDetail.toLowerCase().indexOf(workType.toLowerCase() + " ") === 0) {
+      replyDetail = replyDetail.slice(workType.length + 1).trim();
+    }
+
+    if (rawReply) {
+      var replyMatch = rawReply.match(/^([a-zA-Z]+)\s+(.+?)\s+IAW\s+(.+?)(?:\s+REV\s+(\S+))?(?:\s+Check\s+satis)?\s*$/i);
+      if (replyMatch) {
+        if (!workType) workType = replyMatch[1].trim().toLowerCase();
+        var middleSeg = replyMatch[2].trim();
+        var parsedDoc = replyMatch[3].trim();
+        var parsedRev = replyMatch[4] ? replyMatch[4].trim() : "";
+        if (!doc && parsedDoc && parsedDoc !== "___") doc = parsedDoc;
+        if (!rev && parsedRev && parsedRev !== "___" && !/^_+$/.test(parsedRev)) rev = parsedRev;
+        if (!replyDetail && middleSeg) {
+          if (location) {
+            var locEsc = location.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            replyDetail = middleSeg.replace(new RegExp("\\s*" + locEsc + "\\s*$", "i"), "").trim();
+          } else {
+            replyDetail = middleSeg;
+          }
+        }
+      }
+    }
+
+    // Tách ngược woItem / woCond từ rawWo nếu AI bỏ trống woItem hoặc woCond
+    if (rawWo && (!woItem || !woCond)) {
+      var woMatch = rawWo.match(/^Check\s+found\s+(.+)$/i);
+      if (woMatch) {
+        var woRest = woMatch[1].trim();
+        if (location) {
+          var locIdx = woRest.toLowerCase().lastIndexOf(location.toLowerCase());
+          if (locIdx !== -1) {
+            var beforeLoc = woRest.slice(0, locIdx).trim();
+            var afterLoc = woRest.slice(locIdx + location.length).trim();
+            if (!woItem && beforeLoc && beforeLoc !== "___") woItem = beforeLoc;
+            if (!woCond && afterLoc && afterLoc !== "___") woCond = afterLoc;
+          }
+        }
+        if (!woItem && !woCond) {
+          var condTail = woRest.match(/\s+(torn|missing|damaged|broken|opened|expired|loose|cracked|inop|dirty|stained|leak|leaking|scratched|stuck|detached|worn|unserviceable)\s*$/i);
+          if (condTail) {
+            woCond = condTail[1].trim();
+            woItem = woRest.slice(0, condTail.index).trim();
+          } else if (!woItem) {
+            woItem = woRest;
+          }
+        }
+      }
+    }
+
+    if (!replyDetail && woItem) replyDetail = woItem;
+
+    var hasUsableWoParts = Boolean(woItem && (location || woCond));
+    var rawWoHasPlaceholder = rawWo.indexOf("___") !== -1;
+    var finalWo = (hasUsableWoParts && (!rawWo || rawWoHasPlaceholder || (woItem && woCond)))
+      ? composeWoDraft({ item: woItem, location: location, condition: woCond })
+      : (rawWo || composeWoDraft({ item: woItem, location: location, condition: woCond }));
+
+    var hasUsableReplyParts = Boolean(workType && (doc || replyDetail));
+    var rawReplyHasPlaceholder = rawReply.indexOf("___") !== -1;
+    var composedReply = composeDraftReply({
+      "Loại công việc": workType,
+      detail: replyDetail,
+      "Vị trí": location,
+      "Tài liệu": doc,
+      rev: rev
+    });
+    var finalReply = (hasUsableReplyParts && (!rawReply || rawReplyHasPlaceholder || Boolean(doc)))
+      ? composedReply
+      : (rawReply || composedReply);
+
+    return {
+      ac: ac,
+      workType: workType,
+      location: location,
+      woItem: woItem,
+      woCond: woCond,
+      wo: finalWo,
+      doc: doc,
+      replyDetail: replyDetail,
+      rev: rev,
+      reply: finalReply,
+      woManualLocked: !hasUsableWoParts && Boolean(rawWo),
+      replyManualLocked: !hasUsableReplyParts && Boolean(rawReply)
     };
   }
 
@@ -5512,6 +5866,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     extractConfEquipSpecs: extractConfEquipSpecs,
     filterPnRowsByAircraft: filterPnRowsByAircraft,
     buildAiChatContext: buildAiChatContext,
+    normalizeAiDraftForPart2: normalizeAiDraftForPart2,
     parseAiAnswerBlocks: parseAiAnswerBlocks,
     parseAiInlineSegments: parseAiInlineSegments,
     findAircraftInConf: findAircraftInConf,
@@ -5531,6 +5886,7 @@ window.SHEET_PN_SAMPLE_DATA = {
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
   var PnSampleData = window.SHEET_PN_SAMPLE_DATA;
   var ConfSampleData = window.SHEET_CONF_SAMPLE_DATA;
+  var ChemSampleData = window.SHEET_CHEM_SAMPLE_DATA;
 
   var STORAGE_KEY_URL = "sheetsearch_gas_url_v1";
   var CACHE_KEY_DATA = "sheetsearch_cached_dataset_v3";
@@ -5544,6 +5900,8 @@ window.SHEET_PN_SAMPLE_DATA = {
     creatTaskGid: Config.CREAT_TASK_GID || "1750926827",
     pnTabTarget: Config.DATA_PN_TAB || "search pn",
     pnGid: Config.DATA_PN_GID || "",
+    chemTabTarget: Config.DATA_CHEM_TAB || "hoa chat",
+    chemGid: Config.DATA_CHEM_GID || "",
     mode: "demo",
     sheetTitle: "",
     tabName: "",
@@ -5567,6 +5925,9 @@ window.SHEET_PN_SAMPLE_DATA = {
     confStaleAt: 0,
     pnStaleAt: 0,
     ctStaleAt: 0,
+    chemStaleAt: 0,
+    activeDetailContext: null,
+    recordModalState: null,
     // Phần 2: Tạo Task & tra cứu chéo DATA CONF / DATA TASK SEARCH
     confRows: [],
     confLoaded: false,
@@ -5612,7 +5973,21 @@ window.SHEET_PN_SAMPLE_DATA = {
     confAcDropdownOpen: false,
     confAcHighlightIndex: -1,
     confPage: 1,
-    confError: ""
+    confError: "",
+    // Phần 5: Tra cứu Hóa chất (hoa chat)
+    chemTabName: "",
+    chemHeaders: [],
+    chemRows: [],
+    chemFilteredRows: [],
+    chemUpdatedAt: "",
+    chemQuery: "",
+    chemColumn: "all",
+    chemFilterCol: "",
+    chemFilterValue: "all",
+    chemPage: 1,
+    chemLoading: false,
+    chemLoaded: false,
+    chemError: ""
   };
 
   var dom = {
@@ -5627,10 +6002,35 @@ window.SHEET_PN_SAMPLE_DATA = {
     tabPart2: document.getElementById("tabPart2"),
     tabPart3: document.getElementById("tabPart3"),
     tabPart4: document.getElementById("tabPart4"),
+    tabPart5: document.getElementById("tabPart5"),
     panelPart1: document.getElementById("panelPart1"),
     panelPart2: document.getElementById("panelPart2"),
     panelPart3: document.getElementById("panelPart3"),
     panelPart4: document.getElementById("panelPart4"),
+    panelPart5: document.getElementById("panelPart5"),
+    part1AddBtn: document.getElementById("part1AddBtn"),
+    pnAddBtn: document.getElementById("pnAddBtn"),
+    confAddBtn: document.getElementById("confAddBtn"),
+    chemSearchInput: document.getElementById("chemSearchInput"),
+    chemClearSearchBtn: document.getElementById("chemClearSearchBtn"),
+    chemColumnSelect: document.getElementById("chemColumnSelect"),
+    chemFilterWrap: document.getElementById("chemFilterWrap"),
+    chemFilterLabel: document.getElementById("chemFilterLabel"),
+    chemFilterSelect: document.getElementById("chemFilterSelect"),
+    chemResetFiltersWrap: document.getElementById("chemResetFiltersWrap"),
+    chemResetFiltersBtn: document.getElementById("chemResetFiltersBtn"),
+    chemNoticeBanner: document.getElementById("chemNoticeBanner"),
+    chemNoticeText: document.getElementById("chemNoticeText"),
+    chemNoticeActionBtn: document.getElementById("chemNoticeActionBtn"),
+    chemResultsCount: document.getElementById("chemResultsCount"),
+    chemUpdatedAt: document.getElementById("chemUpdatedAt"),
+    chemAddBtn: document.getElementById("chemAddBtn"),
+    chemRefreshBtn: document.getElementById("chemRefreshBtn"),
+    chemResultsContainer: document.getElementById("chemResultsContainer"),
+    chemPaginationNav: document.getElementById("chemPaginationNav"),
+    chemPrevPageBtn: document.getElementById("chemPrevPageBtn"),
+    chemNextPageBtn: document.getElementById("chemNextPageBtn"),
+    chemPageInfo: document.getElementById("chemPageInfo"),
     confSearchInput: document.getElementById("confSearchInput"),
     confClearSearchBtn: document.getElementById("confClearSearchBtn"),
     confColumnSelect: document.getElementById("confColumnSelect"),
@@ -5731,7 +6131,20 @@ window.SHEET_PN_SAMPLE_DATA = {
     detailModal: document.getElementById("detailModal"),
     detailModalTitle: document.getElementById("detailModalTitle"),
     detailModalBody: document.getElementById("detailModalBody"),
+    detailModalActions: document.getElementById("detailModalActions"),
+    detailEditBtn: document.getElementById("detailEditBtn"),
+    detailDeleteBtn: document.getElementById("detailDeleteBtn"),
     closeDetailBtn: document.getElementById("closeDetailBtn"),
+    recordModal: document.getElementById("recordModal"),
+    recordModalTitle: document.getElementById("recordModalTitle"),
+    closeRecordModalBtn: document.getElementById("closeRecordModalBtn"),
+    recordModalForm: document.getElementById("recordModalForm"),
+    recordModalBanner: document.getElementById("recordModalBanner"),
+    recordModalBannerText: document.getElementById("recordModalBannerText"),
+    recordModalFields: document.getElementById("recordModalFields"),
+    acConfDatalist: document.getElementById("acConfDatalist"),
+    recordCancelBtn: document.getElementById("recordCancelBtn"),
+    recordSaveBtn: document.getElementById("recordSaveBtn"),
     settingsModal: document.getElementById("settingsModal"),
     settingsForm: document.getElementById("settingsForm"),
     gasUrlInput: document.getElementById("gasUrlInput"),
@@ -5789,7 +6202,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     var online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
     state.isOnline = online;
     var pendingCount = Array.isArray(state.outboxItems) ? state.outboxItems.length : 0;
-    var staleTs = state.offlineFallbackAt || state.confStaleAt || state.pnStaleAt || state.ctStaleAt || 0;
+    var staleTs = state.offlineFallbackAt || state.confStaleAt || state.pnStaleAt || state.ctStaleAt || state.chemStaleAt || 0;
 
     dom.networkStatusPill.classList.remove("is-online", "is-stale", "is-offline");
     if (!online) {
@@ -6109,6 +6522,12 @@ window.SHEET_PN_SAMPLE_DATA = {
       });
     }
 
+    if (dom.tabPart5) {
+      dom.tabPart5.addEventListener("click", function () {
+        switchPart("part5");
+      });
+    }
+
     if (dom.sidebarToggleBtn) {
       dom.sidebarToggleBtn.addEventListener("click", function () {
         var isOpen = dom.appSidebar && dom.appSidebar.classList.contains("is-open");
@@ -6129,6 +6548,8 @@ window.SHEET_PN_SAMPLE_DATA = {
     bindCreateTaskEvents();
     bindPart3Events();
     bindPart4Events();
+    bindPart5Events();
+    bindRecordCrudEvents();
     bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
@@ -6154,7 +6575,9 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
 
     dom.refreshBtn.addEventListener("click", function () {
-      if (state.activePart === "part4") {
+      if (state.activePart === "part5") {
+        loadChemData(true);
+      } else if (state.activePart === "part4") {
         loadConfData(true);
       } else if (state.activePart === "part3") {
         loadPnData(true);
@@ -6214,6 +6637,10 @@ window.SHEET_PN_SAMPLE_DATA = {
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.recordModal && !dom.recordModal.hidden) {
+          closeRecordModal();
+          return;
+        }
         if (dom.appSidebar && dom.appSidebar.classList.contains("is-open")) {
           toggleSidebar(false);
           return;
@@ -6232,19 +6659,25 @@ window.SHEET_PN_SAMPLE_DATA = {
           clearPnSearch();
         } else if (dom.confSearchInput && document.activeElement === dom.confSearchInput && dom.confSearchInput.value) {
           clearConfSearch();
+        } else if (dom.chemSearchInput && document.activeElement === dom.chemSearchInput && dom.chemSearchInput.value) {
+          clearChemSearch();
         }
       } else if (
         e.key === "/" &&
-        (state.activePart === "part1" || state.activePart === "part3" || state.activePart === "part4") &&
+        (state.activePart === "part1" || state.activePart === "part3" || state.activePart === "part4" || state.activePart === "part5") &&
         document.activeElement !== dom.searchInput &&
         document.activeElement !== dom.pnSearchInput &&
         document.activeElement !== dom.confSearchInput &&
+        document.activeElement !== dom.chemSearchInput &&
         dom.detailModal.hidden &&
+        (!dom.recordModal || dom.recordModal.hidden) &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
       ) {
         e.preventDefault();
-        if (state.activePart === "part4" && dom.confSearchInput) {
+        if (state.activePart === "part5" && dom.chemSearchInput) {
+          dom.chemSearchInput.focus();
+        } else if (state.activePart === "part4" && dom.confSearchInput) {
           dom.confSearchInput.focus();
         } else if (state.activePart === "part3" && dom.pnSearchInput) {
           dom.pnSearchInput.focus();
@@ -6278,12 +6711,14 @@ window.SHEET_PN_SAMPLE_DATA = {
     var isPart2 = part === "part2";
     var isPart3 = part === "part3";
     var isPart4 = part === "part4";
+    var isPart5 = part === "part5";
 
     var partNames = {
       part1: "Phần 1: Tra cứu Task",
       part2: "Phần 2: Tạo Task",
       part3: "Phần 3: Tra cứu PN",
-      part4: "Phần 4: DATA CONF"
+      part4: "Phần 4: DATA CONF",
+      part5: "Phần 5: Hóa chất"
     };
     if (dom.activePartLabel && partNames[part]) {
       dom.activePartLabel.textContent = partNames[part];
@@ -6301,6 +6736,10 @@ window.SHEET_PN_SAMPLE_DATA = {
       dom.tabPart4.classList.toggle("is-active", isPart4);
       dom.tabPart4.setAttribute("aria-selected", String(isPart4));
     }
+    if (dom.tabPart5) {
+      dom.tabPart5.classList.toggle("is-active", isPart5);
+      dom.tabPart5.setAttribute("aria-selected", String(isPart5));
+    }
 
     dom.panelPart1.hidden = !isPart1;
     dom.panelPart2.hidden = !isPart2;
@@ -6309,6 +6748,9 @@ window.SHEET_PN_SAMPLE_DATA = {
     }
     if (dom.panelPart4) {
       dom.panelPart4.hidden = !isPart4;
+    }
+    if (dom.panelPart5) {
+      dom.panelPart5.hidden = !isPart5;
     }
 
     if (window.innerWidth < 960) {
@@ -6321,6 +6763,8 @@ window.SHEET_PN_SAMPLE_DATA = {
       ensurePart3DataLoaded();
     } else if (isPart4) {
       ensurePart4DataLoaded();
+    } else if (isPart5) {
+      ensurePart5DataLoaded();
     }
   }
 
@@ -6744,9 +7188,10 @@ window.SHEET_PN_SAMPLE_DATA = {
     applyFilterAndRender();
     refreshPart2Helpers();
 
-    // Tự động nhận diện GID của tab DATA PN từ availableTabs nếu có
+    // Tự động nhận diện GID của tab DATA PN và hoa chat từ availableTabs nếu có
     if (Array.isArray(rawDataset && rawDataset.availableTabs)) {
       detectPnTabFromAvailableTabs(rawDataset.availableTabs);
+      detectChemTabFromAvailableTabs(rawDataset.availableTabs);
     }
 
     // Tải ngầm tuần tự từng tab (nối tiếp Promise) để KHÔNG tranh chấp LockService khi Apps Script cold-start
@@ -6762,6 +7207,9 @@ window.SHEET_PN_SAMPLE_DATA = {
           })
           .then(function () {
             if (!state.pnLoaded && !state.pnLoading) return loadPnData(false);
+          })
+          .then(function () {
+            if (!state.chemLoaded && !state.chemLoading) return loadChemData(false);
           })
           .catch(function () { })
           .then(function () {
@@ -7145,12 +7593,26 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
   }
 
-  function openDetailModal(row, headersOverride) {
+  function openDetailModal(row, headersOverride, partKeyOverride) {
     lastFocusedEl = document.activeElement;
+    var resolvedPartKey = partKeyOverride || state.activePart || "part1";
+    var rawHeaders = Array.isArray(headersOverride)
+      ? headersOverride.slice()
+      : (Array.isArray(state.headers) ? state.headers.slice() : []);
+    if (rawHeaders.length === 0 && row && typeof row === "object") {
+      rawHeaders = Object.keys(row).filter(function (k) { return k !== "_row"; });
+    }
+    state.activeDetailContext = {
+      partKey: resolvedPartKey,
+      row: row,
+      headers: rawHeaders
+    };
+
     var titleMain =
       row["CONTENT"] ||
       row["Nội dụng WO"] ||
       row["Nội dung WO"] ||
+      row["TÊN HÓA CHẤT"] ||
       row["DESCRIPTION"] ||
       row["DESC"] ||
       row["TÊN"] ||
@@ -7167,9 +7629,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
-    var cols = Array.isArray(headersOverride)
-      ? headersOverride.filter(function (h) { return !isHiddenColumn(h); })
-      : getDisplayHeaders();
+    var cols = rawHeaders.filter(function (h) { return !isHiddenColumn(h); });
 
     cols.forEach(function (col) {
       var val = String(row[col] || "").trim();
@@ -7217,12 +7677,19 @@ window.SHEET_PN_SAMPLE_DATA = {
     });
 
     dom.detailModalBody.appendChild(dl);
+    if (dom.detailModalActions) {
+      dom.detailModalActions.hidden = !state.activeDetailContext;
+    }
     dom.detailModal.hidden = false;
     dom.closeDetailBtn.focus();
   }
 
   function closeDetailModal() {
     dom.detailModal.hidden = true;
+    state.activeDetailContext = null;
+    if (dom.detailModalActions) {
+      dom.detailModalActions.hidden = true;
+    }
     if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
       lastFocusedEl.focus();
     }
@@ -9819,6 +10286,921 @@ window.SHEET_PN_SAMPLE_DATA = {
   }
 
   /* =========================================================
+     PHẦN 5: TRA CỨU HÓA CHẤT (hoa chat)
+     ========================================================= */
+
+  var chemDebounceTimer = null;
+
+  function detectChemTabFromAvailableTabs(tabs) {
+    if (!Array.isArray(tabs) || tabs.length === 0) return null;
+    var targetNorm = Engine.normalizeVietnamese(state.chemTabTarget || "hoa chat").replace(/\s+/g, "");
+    var found = null;
+    for (var i = 0; i < tabs.length; i++) {
+      var t = tabs[i];
+      if (!t || !t.name) continue;
+      var norm = Engine.normalizeVietnamese(t.name).replace(/\s+/g, "");
+      if (norm === targetNorm) {
+        found = t;
+        break;
+      }
+    }
+    if (!found) {
+      for (var j = 0; j < tabs.length; j++) {
+        var t2 = tabs[j];
+        if (!t2 || !t2.name) continue;
+        var norm2 = Engine.normalizeVietnamese(t2.name).replace(/\s+/g, "");
+        if (norm2.indexOf("hoachat") !== -1) {
+          found = t2;
+          break;
+        }
+      }
+    }
+    if (found) {
+      if (!Config.DATA_CHEM_GID && found.gid) {
+        state.chemGid = String(found.gid);
+      }
+      state.chemTabTarget = found.name;
+    }
+    return found;
+  }
+
+  function bindPart5Events() {
+    if (!dom.chemSearchInput) return;
+
+    dom.chemSearchInput.addEventListener("input", function () {
+      var val = dom.chemSearchInput.value;
+      dom.chemClearSearchBtn.hidden = val.length === 0;
+      clearTimeout(chemDebounceTimer);
+      chemDebounceTimer = setTimeout(function () {
+        state.chemQuery = val;
+        state.chemPage = 1;
+        applyChemFilterAndRender();
+      }, 150);
+    });
+
+    dom.chemClearSearchBtn.addEventListener("click", function () {
+      clearChemSearch();
+      dom.chemSearchInput.focus();
+    });
+
+    dom.chemColumnSelect.addEventListener("change", function () {
+      state.chemColumn = dom.chemColumnSelect.value;
+      state.chemPage = 1;
+      applyChemFilterAndRender();
+    });
+
+    if (dom.chemFilterSelect) {
+      dom.chemFilterSelect.addEventListener("change", function () {
+        state.chemFilterValue = dom.chemFilterSelect.value;
+        state.chemPage = 1;
+        applyChemFilterAndRender();
+      });
+    }
+
+    if (dom.chemResetFiltersBtn) {
+      dom.chemResetFiltersBtn.addEventListener("click", function () {
+        resetAllChemFilters();
+      });
+    }
+
+    if (dom.chemRefreshBtn) {
+      dom.chemRefreshBtn.addEventListener("click", function () {
+        loadChemData(true);
+      });
+    }
+
+    if (dom.chemPrevPageBtn) {
+      dom.chemPrevPageBtn.addEventListener("click", function () {
+        if (state.chemPage > 1) {
+          state.chemPage -= 1;
+          renderChemResults();
+          scrollToTopSmooth();
+        }
+      });
+    }
+
+    if (dom.chemNextPageBtn) {
+      dom.chemNextPageBtn.addEventListener("click", function () {
+        state.chemPage += 1;
+        renderChemResults();
+        scrollToTopSmooth();
+      });
+    }
+  }
+
+  function clearChemSearch() {
+    if (!dom.chemSearchInput) return;
+    dom.chemSearchInput.value = "";
+    dom.chemClearSearchBtn.hidden = true;
+    state.chemQuery = "";
+    state.chemPage = 1;
+    applyChemFilterAndRender();
+  }
+
+  function resetAllChemFilters() {
+    state.chemQuery = "";
+    state.chemColumn = "all";
+    state.chemFilterValue = "all";
+    state.chemPage = 1;
+    if (dom.chemSearchInput) dom.chemSearchInput.value = "";
+    if (dom.chemClearSearchBtn) dom.chemClearSearchBtn.hidden = true;
+    if (dom.chemColumnSelect) dom.chemColumnSelect.value = "all";
+    if (dom.chemFilterSelect) dom.chemFilterSelect.value = "all";
+    applyChemFilterAndRender();
+  }
+
+  function ensurePart5DataLoaded() {
+    if (!state.chemLoaded && !state.chemLoading) {
+      loadChemData(false);
+    } else if (state.chemLoaded) {
+      renderChemNotice();
+      applyChemFilterAndRender();
+    }
+  }
+
+  function applyChemDataset(rawDataset) {
+    state.chemLoading = false;
+    var norm = Engine.normalizeDataset(rawDataset);
+    state.chemTabName = norm.tabName || state.chemTabTarget || "hoa chat";
+    if (norm.gid) state.chemGid = String(norm.gid);
+    state.chemHeaders = Array.isArray(norm.headers) ? norm.headers : [];
+    state.chemRows = Array.isArray(norm.rows) ? norm.rows : [];
+    state.chemUpdatedAt = norm.updatedAt || "";
+    state.chemLoaded = true;
+    state.chemError = "";
+
+    populateChemColumnOptions();
+    populateChemFilterSelect();
+    renderChemNotice();
+    applyChemFilterAndRender();
+  }
+
+  function loadChemData(forceRefresh) {
+    if (state.chemLoading) return Promise.resolve();
+    state.chemError = "";
+
+    if (!state.gasUrl && (window.location.protocol === "file:" || state.apiMissing404)) {
+      if (ChemSampleData) {
+        applyChemDataset(ChemSampleData);
+      }
+      return Promise.resolve();
+    }
+
+    if (!forceRefresh && !state.chemLoaded) {
+      return loadOfflineTabRecord("chem").then(function (rec) {
+        if (rec && rec.data && OfflineStore && OfflineStore.isCacheFreshForShift(rec)) {
+          state.chemStaleAt = OfflineStore.needsBackgroundRevalidate(rec) ? rec.savedAt : 0;
+          applyChemDataset(rec.data);
+          updateNetworkStatusPill();
+          if (state.isOnline && OfflineStore.needsBackgroundRevalidate(rec)) {
+            return fetchChemRemote(false, true);
+          }
+          return;
+        }
+        return fetchChemRemote(false, false);
+      });
+    }
+
+    return fetchChemRemote(Boolean(forceRefresh), false);
+
+    function fetchChemRemote(isForce, isSilentBg) {
+      if (!isSilentBg) {
+        state.chemLoading = true;
+        if (dom.chemRefreshBtn) dom.chemRefreshBtn.disabled = true;
+        renderChemSkeleton();
+      }
+
+      return fetchTabByGid(state.chemGid, Boolean(isForce), state.chemGid ? "" : state.chemTabTarget)
+        .then(function (raw) {
+          if (!raw || raw.ok === false) {
+            throw new Error((raw && raw.error) || "Không thể tải tab hoa chat.");
+          }
+          var normName = Engine.normalizeVietnamese(raw.tabName || "").replace(/\s+/g, "");
+          if (raw.tabName && normName.indexOf("hoachat") === -1) {
+            throw new Error("Không tìm thấy sheet 'hoa chat' trong Google Sheet.");
+          }
+          state.chemStaleAt = 0;
+          if (dom.chemRefreshBtn) dom.chemRefreshBtn.disabled = false;
+          persistOfflineTabCache("chem", { savedAt: Date.now(), gid: raw.gid || state.chemGid, data: raw });
+          applyChemDataset(raw);
+          updateNetworkStatusPill();
+          if (isForce) showToast("Đã cập nhật dữ liệu hóa chất");
+        })
+        .catch(function (err) {
+          state.chemLoading = false;
+          if (dom.chemRefreshBtn) dom.chemRefreshBtn.disabled = false;
+          if (isSilentBg) return;
+          return loadOfflineTabRecord("chem").then(function (staleRec) {
+            if (staleRec && staleRec.data) {
+              state.chemStaleAt = staleRec.savedAt;
+              applyChemDataset(staleRec.data);
+              updateNetworkStatusPill();
+              return;
+            }
+            state.chemError = (err && err.message) || "Không thể tải sheet 'hoa chat'.";
+            renderChemNotice();
+            applyChemFilterAndRender();
+          });
+        });
+    }
+  }
+
+  function getChemDisplayHeaders() {
+    var src = state.chemHeaders;
+    if ((!Array.isArray(src) || src.length === 0) && state.chemRows.length > 0) {
+      src = Object.keys(state.chemRows[0]).filter(function (k) { return k !== "_row"; });
+    }
+    return (src || []).filter(function (h) { return !isHiddenColumn(h); });
+  }
+
+  function populateChemColumnOptions() {
+    if (!dom.chemColumnSelect) return;
+    var visibleHeaders = getChemDisplayHeaders();
+    var prev = state.chemColumn;
+    dom.chemColumnSelect.innerHTML = "";
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả các cột (" + visibleHeaders.length + ")";
+    dom.chemColumnSelect.appendChild(allOpt);
+
+    visibleHeaders.forEach(function (h) {
+      var opt = document.createElement("option");
+      opt.value = h;
+      opt.textContent = h;
+      dom.chemColumnSelect.appendChild(opt);
+    });
+
+    if (prev === "all" || visibleHeaders.indexOf(prev) !== -1) {
+      dom.chemColumnSelect.value = prev;
+    } else {
+      state.chemColumn = "all";
+      dom.chemColumnSelect.value = "all";
+    }
+  }
+
+  function populateChemFilterSelect() {
+    if (!dom.chemFilterWrap || !dom.chemFilterSelect) return;
+    var headers = getChemDisplayHeaders();
+    var candidateCol = "";
+    var bestDistinct = [];
+
+    for (var i = 0; i < headers.length; i++) {
+      var h = headers[i];
+      var normH = Engine.normalizeVietnamese(h);
+      if (!/(loai|nhom|group|cat|type|khu vuc|vi tri|hang|tinh trang|ac|a\/c|don vi)/i.test(normH)) continue;
+      var seen = {};
+      var vals = [];
+      for (var r = 0; r < state.chemRows.length; r++) {
+        var v = String(state.chemRows[r][h] || "").trim();
+        if (v && !seen[v]) {
+          seen[v] = true;
+          vals.push(v);
+        }
+      }
+      if (vals.length >= 2 && vals.length <= 35) {
+        candidateCol = h;
+        bestDistinct = vals.sort();
+        break;
+      }
+    }
+
+    state.chemFilterCol = candidateCol;
+    if (!candidateCol) {
+      dom.chemFilterWrap.hidden = true;
+      state.chemFilterValue = "all";
+      return;
+    }
+
+    dom.chemFilterWrap.hidden = false;
+    if (dom.chemFilterLabel) dom.chemFilterLabel.textContent = "Lọc theo " + candidateCol;
+    var prevVal = state.chemFilterValue;
+    dom.chemFilterSelect.innerHTML = "";
+    var allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "Tất cả";
+    dom.chemFilterSelect.appendChild(allOpt);
+
+    bestDistinct.forEach(function (val) {
+      var opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val;
+      dom.chemFilterSelect.appendChild(opt);
+    });
+
+    if (prevVal === "all" || bestDistinct.indexOf(prevVal) !== -1) {
+      dom.chemFilterSelect.value = prevVal;
+    } else {
+      state.chemFilterValue = "all";
+      dom.chemFilterSelect.value = "all";
+    }
+  }
+
+  function applyChemFilterAndRender() {
+    var base = state.chemRows.slice();
+    if (state.chemFilterCol && state.chemFilterValue !== "all") {
+      base = base.filter(function (row) {
+        return String(row[state.chemFilterCol] || "").trim() === state.chemFilterValue;
+      });
+    }
+    var visibleHeaders = getChemDisplayHeaders();
+    state.chemFilteredRows = Engine.filterRows(base, visibleHeaders, state.chemQuery, state.chemColumn);
+
+    if (dom.chemResetFiltersWrap) {
+      dom.chemResetFiltersWrap.hidden = !(state.chemQuery || state.chemColumn !== "all" || state.chemFilterValue !== "all");
+    }
+    renderChemResults();
+  }
+
+  function renderChemNotice() {
+    if (!dom.chemNoticeBanner) return;
+    if (state.chemError) {
+      dom.chemNoticeBanner.hidden = false;
+      dom.chemNoticeBanner.classList.add("is-error");
+      dom.chemNoticeText.textContent = "Lỗi tải hoa chat: " + state.chemError;
+      dom.chemNoticeActionBtn.textContent = "Thử lại";
+      dom.chemNoticeActionBtn.onclick = function () { loadChemData(true); };
+      return;
+    }
+    if (state.chemStaleAt) {
+      dom.chemNoticeBanner.hidden = false;
+      dom.chemNoticeBanner.classList.remove("is-error");
+      dom.chemNoticeText.textContent =
+        "Mạng yếu/mất kết nối — đang xem dữ liệu hóa chất đã lưu lúc " + formatCacheTime(state.chemStaleAt) + ".";
+      dom.chemNoticeActionBtn.textContent = "Làm mới Hóa chất";
+      dom.chemNoticeActionBtn.onclick = function () { loadChemData(true); };
+      return;
+    }
+    dom.chemNoticeBanner.hidden = true;
+    dom.chemNoticeBanner.classList.remove("is-error");
+  }
+
+  function renderChemSkeleton() {
+    if (!dom.chemResultsContainer) return;
+    dom.chemResultsContainer.setAttribute("aria-busy", "true");
+    dom.chemResultsContainer.innerHTML = "";
+    var grid = document.createElement("div");
+    grid.className = "skeleton-grid";
+    for (var i = 0; i < 6; i++) {
+      var sk = document.createElement("div");
+      sk.className = "skeleton-card";
+      grid.appendChild(sk);
+    }
+    dom.chemResultsContainer.appendChild(grid);
+  }
+
+  function renderChemResults() {
+    if (!dom.chemResultsContainer) return;
+    dom.chemResultsContainer.setAttribute("aria-busy", "false");
+    if (state.chemLoading && state.chemRows.length === 0) {
+      renderChemSkeleton();
+      return;
+    }
+
+    var pageData = Engine.paginateRows(state.chemFilteredRows, state.chemPage, state.pageSize);
+    state.chemPage = pageData.page;
+    dom.chemResultsCount.textContent =
+      pageData.total === state.chemRows.length
+        ? pageData.total + " hóa chất"
+        : pageData.total + " / " + state.chemRows.length + " hóa chất";
+    dom.chemUpdatedAt.textContent = state.chemUpdatedAt
+      ? "• Đồng bộ " + new Date(state.chemUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
+    dom.chemResultsContainer.innerHTML = "";
+    if (pageData.total === 0) {
+      var box = document.createElement("div");
+      box.className = "state-box";
+      var title = document.createElement("h2");
+      title.className = "state-title";
+      title.textContent = state.chemQuery
+        ? 'Không tìm thấy hóa chất cho "' + state.chemQuery + '"'
+        : "Chưa có dữ liệu hóa chất";
+      box.appendChild(title);
+      var desc = document.createElement("p");
+      desc.className = "state-desc";
+      desc.textContent = state.chemError
+        ? state.chemError
+        : "Thử nhập tên/mã hóa chất khác, bấm '+ Thêm Hóa chất' hoặc bấm Làm mới Hóa chất.";
+      box.appendChild(desc);
+      dom.chemResultsContainer.appendChild(box);
+      dom.chemPaginationNav.hidden = true;
+      return;
+    }
+
+    var visibleHeaders = getChemDisplayHeaders();
+    var wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    var table = document.createElement("table");
+    table.className = "data-table";
+
+    var thead = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    visibleHeaders.forEach(function (h, idx) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = h;
+      if (idx >= 3) th.classList.add("hide-on-mobile");
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    pageData.items.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.addEventListener("click", function () {
+        openDetailModal(row, state.chemHeaders, "part5");
+      });
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetailModal(row, state.chemHeaders, "part5");
+        }
+      });
+
+      visibleHeaders.forEach(function (h, idx) {
+        var td = document.createElement("td");
+        var cellText = row[h] || "—";
+        if (idx === 0) td.className = "cell-primary";
+        if (idx >= 3) td.classList.add("hide-on-mobile");
+        appendHighlightedText(td, cellText, state.chemQuery);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    dom.chemResultsContainer.appendChild(wrap);
+
+    dom.chemPaginationNav.hidden = pageData.totalPages <= 1;
+    dom.chemPageInfo.textContent = "Trang " + pageData.page + " / " + pageData.totalPages;
+    dom.chemPrevPageBtn.disabled = pageData.page <= 1;
+    dom.chemNextPageBtn.disabled = pageData.page >= pageData.totalPages;
+  }
+
+  /* =========================================================
+     THÊM / SỬA / XÓA TRỰC TIẾP TRÊN TẤT CẢ CÁC PHẦN (CRUD)
+     ========================================================= */
+
+  function getPartDescriptor(partKey) {
+    if (partKey === "part1") {
+      return {
+        partKey: "part1",
+        label: "Phần 1: Task (DATA TASK SEARCH)",
+        tabName: state.tabName || "DATA  TASK SEARCH",
+        gid: state.defaultGid,
+        headers: state.headers,
+        rows: state.rows,
+        applyLocalChange: function (mode, targetRow, savedRow) {
+          applyRowMutationToArray(state.rows, mode, targetRow, savedRow);
+          persistOfflineTabCache("task", {
+            savedAt: Date.now(),
+            gid: state.defaultGid,
+            data: { ok: true, tabName: state.tabName, gid: state.defaultGid, headers: state.headers, rows: state.rows }
+          });
+          populateColumnOptions();
+          buildAcChips();
+          buildFunctionChips();
+          applyFilterAndRender();
+          refreshPart2Helpers();
+        }
+      };
+    }
+    if (partKey === "part2") {
+      return {
+        partKey: "part2",
+        label: "Phần 2: Task đã tạo (creat task)",
+        tabName: "creat task",
+        gid: state.creatTaskGid,
+        headers: state.ctHeaders,
+        rows: state.ctRows,
+        applyLocalChange: function (mode, targetRow, savedRow) {
+          applyRowMutationToArray(state.ctRows, mode, targetRow, savedRow);
+          persistOfflineTabCache("ct", {
+            savedAt: Date.now(),
+            gid: state.creatTaskGid,
+            data: { ok: true, headers: state.ctHeaders, rows: state.ctRows }
+          });
+          populateCreatedTaskFilters();
+          renderCreatedTasksList();
+          renderAllCtSuggestionChips();
+          renderDuplicateWarning();
+        }
+      };
+    }
+    if (partKey === "part3") {
+      return {
+        partKey: "part3",
+        label: "Phần 3: Vật tư P/N (search pn)",
+        tabName: state.pnTabName || state.pnTabTarget || "search pn",
+        gid: state.pnGid,
+        headers: state.pnHeaders,
+        rows: state.pnRows,
+        applyLocalChange: function (mode, targetRow, savedRow) {
+          applyRowMutationToArray(state.pnRows, mode, targetRow, savedRow);
+          persistOfflineTabCache("pn", {
+            savedAt: Date.now(),
+            gid: state.pnGid,
+            data: { ok: true, tabName: state.pnTabName, gid: state.pnGid, headers: state.pnHeaders, rows: state.pnRows }
+          });
+          populatePnColumnOptions();
+          populatePnFleetSelect();
+          populatePnCategoryFilter();
+          applyPnFilterAndRender();
+        }
+      };
+    }
+    if (partKey === "part4") {
+      return {
+        partKey: "part4",
+        label: "Phần 4: Cấu hình tàu bay (DATA CONF)",
+        tabName: "DATA CONF",
+        gid: state.confGid,
+        headers: state.confHeaders,
+        rows: state.confRows,
+        applyLocalChange: function (mode, targetRow, savedRow) {
+          applyRowMutationToArray(state.confRows, mode, targetRow, savedRow);
+          persistOfflineTabCache("conf", {
+            savedAt: Date.now(),
+            gid: state.confGid,
+            data: { ok: true, tabName: "DATA CONF", gid: state.confGid, headers: state.confHeaders, rows: state.confRows }
+          });
+          refreshPart2Helpers();
+          refreshPart3ConfHelpers();
+          refreshPart4ConfView();
+        }
+      };
+    }
+    return {
+      partKey: "part5",
+      label: "Phần 5: Hóa chất (hoa chat)",
+      tabName: state.chemTabName || state.chemTabTarget || "hoa chat",
+      gid: state.chemGid,
+      headers: state.chemHeaders,
+      rows: state.chemRows,
+      applyLocalChange: function (mode, targetRow, savedRow) {
+        applyRowMutationToArray(state.chemRows, mode, targetRow, savedRow);
+        persistOfflineTabCache("chem", {
+          savedAt: Date.now(),
+          gid: state.chemGid,
+          data: { ok: true, tabName: state.chemTabName, gid: state.chemGid, headers: state.chemHeaders, rows: state.chemRows }
+        });
+        populateChemColumnOptions();
+        populateChemFilterSelect();
+        applyChemFilterAndRender();
+      }
+    };
+  }
+
+  function applyRowMutationToArray(arr, mode, targetRow, savedRow) {
+    if (!Array.isArray(arr)) return;
+    if (mode === "add") {
+      if (savedRow) arr.push(savedRow);
+      return;
+    }
+    var idx = arr.indexOf(targetRow);
+    if (idx === -1 && targetRow) {
+      for (var i = 0; i < arr.length; i++) {
+        if ((targetRow["ID"] && arr[i]["ID"] === targetRow["ID"]) ||
+            (targetRow._row && arr[i]._row === targetRow._row)) {
+          idx = i;
+          break;
+        }
+      }
+    }
+    if (mode === "delete") {
+      if (idx !== -1) arr.splice(idx, 1);
+      return;
+    }
+    if (mode === "edit" && savedRow) {
+      if (idx !== -1) {
+        arr[idx] = savedRow;
+      } else {
+        arr.push(savedRow);
+      }
+    }
+  }
+
+  function bindRecordCrudEvents() {
+    if (dom.part1AddBtn) {
+      dom.part1AddBtn.addEventListener("click", function () { openRecordModal("add", "part1", null); });
+    }
+    if (dom.pnAddBtn) {
+      dom.pnAddBtn.addEventListener("click", function () { openRecordModal("add", "part3", null); });
+    }
+    if (dom.confAddBtn) {
+      dom.confAddBtn.addEventListener("click", function () { openRecordModal("add", "part4", null); });
+    }
+    if (dom.chemAddBtn) {
+      dom.chemAddBtn.addEventListener("click", function () { openRecordModal("add", "part5", null); });
+    }
+    if (dom.detailEditBtn) {
+      dom.detailEditBtn.addEventListener("click", function () {
+        if (!state.activeDetailContext) return;
+        var ctx = state.activeDetailContext;
+        closeDetailModal();
+        openRecordModal("edit", ctx.partKey, ctx.row);
+      });
+    }
+    if (dom.detailDeleteBtn) {
+      dom.detailDeleteBtn.addEventListener("click", function () {
+        if (!state.activeDetailContext) return;
+        handleDeleteDetailRow(state.activeDetailContext);
+      });
+    }
+    if (dom.closeRecordModalBtn) {
+      dom.closeRecordModalBtn.addEventListener("click", closeRecordModal);
+    }
+    if (dom.recordCancelBtn) {
+      dom.recordCancelBtn.addEventListener("click", closeRecordModal);
+    }
+    if (dom.recordModal) {
+      dom.recordModal.addEventListener("click", function (e) {
+        if (e.target === dom.recordModal) closeRecordModal();
+      });
+    }
+    if (dom.recordModalForm) {
+      dom.recordModalForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        submitRecordModal();
+      });
+    }
+  }
+
+  function isLongTextHeader(colName) {
+    var norm = Engine.normalizeVietnamese(colName);
+    return /(content|noi dung|noi dung wo|noi dung tra loi|description|mo ta|ghi chu|note|remark|cong dung|huong dan|canh bao)/i.test(norm);
+  }
+
+  function openRecordModal(mode, partKey, row) {
+    if (!dom.recordModal || !dom.recordModalFields) return;
+    var desc = getPartDescriptor(partKey);
+    var headers = Array.isArray(desc.headers) && desc.headers.length > 0
+      ? desc.headers.slice()
+      : (row ? Object.keys(row).filter(function (k) { return k !== "_row"; }) : []);
+
+    if (headers.length === 0) {
+      showToast("Chưa tải xong cột dữ liệu của bảng này — bấm Làm mới rồi thử lại");
+      return;
+    }
+
+    lastFocusedEl = document.activeElement;
+    state.recordModalState = {
+      mode: mode,
+      partKey: partKey,
+      row: row || null,
+      headers: headers,
+      submitting: false
+    };
+
+    dom.recordModalTitle.textContent = (mode === "edit" ? "Chỉnh sửa • " : "Thêm mới • ") + desc.label;
+    if (dom.recordModalBanner) dom.recordModalBanner.hidden = true;
+    if (dom.recordSaveBtn) {
+      dom.recordSaveBtn.disabled = false;
+      dom.recordSaveBtn.textContent = mode === "edit" ? "Lưu thay đổi lên Sheet" : "Thêm mới vào Sheet";
+    }
+
+    // Gợi ý mã tàu bay từ DATA CONF cho các ô A/C / AC
+    if (dom.acConfDatalist) {
+      dom.acConfDatalist.innerHTML = "";
+      var seenAcOpt = {};
+      state.confRows.forEach(function (cr) {
+        var code = Engine.getConfAcCode ? Engine.getConfAcCode(cr) : String(cr["A/C"] || cr["AC"] || "").trim();
+        var typ = Engine.getConfAcType ? Engine.getConfAcType(cr) : "";
+        if (code && !seenAcOpt[code]) {
+          seenAcOpt[code] = true;
+          var opt1 = document.createElement("option");
+          opt1.value = code;
+          if (typ) opt1.label = typ;
+          dom.acConfDatalist.appendChild(opt1);
+        }
+        if (typ && !seenAcOpt[typ]) {
+          seenAcOpt[typ] = true;
+          var opt2 = document.createElement("option");
+          opt2.value = typ;
+          dom.acConfDatalist.appendChild(opt2);
+        }
+      });
+    }
+
+    dom.recordModalFields.innerHTML = "";
+    var firstEditable = null;
+
+    headers.forEach(function (col, idx) {
+      var isIdCol = String(col || "").trim().toUpperCase() === "ID";
+      if (mode === "add" && isIdCol) return;
+
+      var wrap = document.createElement("div");
+      wrap.className = "form-group";
+
+      var inputId = "recField_" + idx;
+      var label = document.createElement("label");
+      label.className = "form-label";
+      label.setAttribute("for", inputId);
+      label.textContent = col + (isIdCol ? " (tự động)" : "");
+      wrap.appendChild(label);
+
+      var val = row && row[col] != null ? String(row[col]) : "";
+      var fieldEl;
+      if (isLongTextHeader(col)) {
+        fieldEl = document.createElement("textarea");
+        fieldEl.className = "form-textarea";
+        fieldEl.rows = 3;
+      } else {
+        fieldEl = document.createElement("input");
+        fieldEl.type = "text";
+        fieldEl.className = "form-input";
+        if (/^(a\/?c|ac|typ\s*a\/?c|type\s*a\/?c)$/i.test(String(col).trim())) {
+          fieldEl.setAttribute("list", "acConfDatalist");
+        }
+      }
+      fieldEl.id = inputId;
+      fieldEl.name = col;
+      fieldEl.value = val;
+      if (isIdCol) {
+        fieldEl.readOnly = true;
+        fieldEl.disabled = true;
+      } else if (!firstEditable) {
+        firstEditable = fieldEl;
+      }
+
+      wrap.appendChild(fieldEl);
+      dom.recordModalFields.appendChild(wrap);
+    });
+
+    dom.recordModal.hidden = false;
+    if (firstEditable) firstEditable.focus();
+  }
+
+  function closeRecordModal() {
+    if (!dom.recordModal) return;
+    dom.recordModal.hidden = true;
+    state.recordModalState = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function sendSheetMutationRequest(action, payloadObj) {
+    if (window.google && window.google.script && window.google.script.run) {
+      var fnName = action === "updateRow"
+        ? "updateRowForClient"
+        : (action === "deleteRow" ? "deleteRowForClient" : "addRowForClient");
+      return new Promise(function (resolve, reject) {
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject)[fnName](payloadObj);
+      });
+    }
+
+    var endpoint = state.gasUrl || (Config.VERCEL_API_ENDPOINT || "/api/sheet");
+    var contentType = state.gasUrl ? "text/plain;charset=utf-8" : "application/json";
+    return fetchWithTimeout(
+      endpoint,
+      {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": contentType },
+        body: JSON.stringify(Object.assign({ action: action }, payloadObj))
+      },
+      28000
+    ).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try {
+          data = JSON.parse(txt);
+        } catch (_e) { }
+        if (!res.ok && (!data || data.ok === false)) {
+          var httpErr = new Error((data && data.error) || "Máy chủ trả về mã lỗi " + res.status);
+          httpErr.status = res.status;
+          throw httpErr;
+        }
+        return data;
+      });
+    });
+  }
+
+  function submitRecordModal() {
+    var modalState = state.recordModalState;
+    if (!modalState || modalState.submitting) return;
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      dom.recordModalBanner.hidden = false;
+      dom.recordModalBannerText.textContent = "Thiết bị đang Offline — cần kết nối mạng để ghi/sửa trực tiếp lên Google Sheet.";
+      return;
+    }
+
+    var formDataObj = {};
+    var hasAnyValue = false;
+    dom.recordModalFields.querySelectorAll("input, textarea").forEach(function (el) {
+      if (el.disabled || !el.name) return;
+      var v = el.value.trim();
+      if (v) hasAnyValue = true;
+      formDataObj[el.name] = v;
+    });
+
+    if (!hasAnyValue) {
+      dom.recordModalBanner.hidden = false;
+      dom.recordModalBannerText.textContent = "Vui lòng nhập ít nhất một trường thông tin.";
+      return;
+    }
+
+    var desc = getPartDescriptor(modalState.partKey);
+    modalState.submitting = true;
+    dom.recordSaveBtn.disabled = true;
+    dom.recordSaveBtn.textContent = "Đang lưu lên Google Sheet...";
+    dom.recordModalBanner.hidden = true;
+
+    var action = modalState.mode === "edit" ? "updateRow" : "addRow";
+    var reqPayload = {
+      tab: desc.tabName,
+      gid: desc.gid,
+      data: formDataObj
+    };
+    if (modalState.mode === "edit" && modalState.row) {
+      reqPayload.rowNumber = modalState.row._row || "";
+      reqPayload.idValue = modalState.row["ID"] || "";
+      reqPayload.originalRow = modalState.row;
+    }
+
+    sendSheetMutationRequest(action, reqPayload)
+      .then(function (resData) {
+        modalState.submitting = false;
+        dom.recordSaveBtn.disabled = false;
+        dom.recordSaveBtn.textContent = modalState.mode === "edit" ? "Lưu thay đổi lên Sheet" : "Thêm mới vào Sheet";
+
+        if (!resData || resData.ok === false) {
+          throw new Error((resData && resData.error) || "Không thể cập nhật dữ liệu lên Google Sheet.");
+        }
+
+        desc.applyLocalChange(modalState.mode, modalState.row, resData.row);
+        closeRecordModal();
+        showToast(modalState.mode === "edit" ? "Đã cập nhật dòng trên Google Sheet" : "Đã thêm dòng mới lên Google Sheet");
+      })
+      .catch(function (err) {
+        modalState.submitting = false;
+        dom.recordSaveBtn.disabled = false;
+        dom.recordSaveBtn.textContent = modalState.mode === "edit" ? "Lưu thay đổi lên Sheet" : "Thêm mới vào Sheet";
+        dom.recordModalBanner.hidden = false;
+        dom.recordModalBannerText.textContent = (err && err.message) || "Không thể ghi lên Google Sheet.";
+      });
+  }
+
+  function handleDeleteDetailRow(detailCtx) {
+    if (!detailCtx || !detailCtx.row) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showToast("Thiết bị đang Offline — không thể xóa dòng trên Google Sheet");
+      return;
+    }
+    var desc = getPartDescriptor(detailCtx.partKey);
+    var preview =
+      detailCtx.row["CONTENT"] ||
+      detailCtx.row["Nội dụng WO"] ||
+      detailCtx.row["TÊN HÓA CHẤT"] ||
+      detailCtx.row["P/N"] ||
+      detailCtx.row["A/C"] ||
+      detailCtx.row["AC"] ||
+      "dòng này";
+    var ok = window.confirm("Bạn chắc chắn muốn XÓA vĩnh viễn '" + preview + "' khỏi " + desc.label + "?");
+    if (!ok) return;
+
+    if (dom.detailDeleteBtn) {
+      dom.detailDeleteBtn.disabled = true;
+      dom.detailDeleteBtn.textContent = "Đang xóa...";
+    }
+
+    sendSheetMutationRequest("deleteRow", {
+      tab: desc.tabName,
+      gid: desc.gid,
+      rowNumber: detailCtx.row._row || "",
+      idValue: detailCtx.row["ID"] || "",
+      originalRow: detailCtx.row
+    })
+      .then(function (resData) {
+        if (dom.detailDeleteBtn) {
+          dom.detailDeleteBtn.disabled = false;
+          dom.detailDeleteBtn.textContent = "Xóa dòng";
+        }
+        if (!resData || resData.ok === false) {
+          throw new Error((resData && resData.error) || "Không thể xóa dòng trên Google Sheet.");
+        }
+        desc.applyLocalChange("delete", detailCtx.row, null);
+        closeDetailModal();
+        showToast("Đã xóa dòng khỏi Google Sheet");
+      })
+      .catch(function (err) {
+        if (dom.detailDeleteBtn) {
+          dom.detailDeleteBtn.disabled = false;
+          dom.detailDeleteBtn.textContent = "Xóa dòng";
+        }
+        showToast((err && err.message) || "Xóa thất bại");
+      });
+  }
+
+  /* =========================================================
      TRỢ LÝ AI CHATBOX (GEMINI FREE TIER + MINI-RAG CỤC BỘ)
      ========================================================= */
 
@@ -9886,12 +11268,15 @@ window.SHEET_PN_SAMPLE_DATA = {
     if (!state.ctLoaded && !state.ctLoading && typeof loadCreatTaskData === "function") {
       tasks.push(loadCreatTaskData(false));
     }
+    if (!state.chemLoaded && !state.chemLoading && typeof loadChemData === "function") {
+      tasks.push(loadChemData(false));
+    }
 
     var waitInFlight = new Promise(function (resolve) {
       var started = Date.now();
       function check() {
         if (
-          (!state.loading && !state.confLoading && !state.pnLoading && !state.ctLoading) ||
+          (!state.loading && !state.confLoading && !state.pnLoading && !state.ctLoading && !state.chemLoading) ||
           Date.now() - started >= 4500
         ) {
           resolve();
@@ -10007,6 +11392,7 @@ window.SHEET_PN_SAMPLE_DATA = {
 
     var bubble = document.createElement("div");
     bubble.className = "ai-msg-bubble";
+    bubble.textContent = (opts && opts.text) || "";
     var msgText = (opts && opts.text) || "";
     if (role === "assistant" && !(opts && opts.isError) && Engine.parseAiAnswerBlocks) {
       renderAiFormattedBubble(bubble, msgText, opts && opts.references);
@@ -10040,7 +11426,10 @@ window.SHEET_PN_SAMPLE_DATA = {
       wrap.appendChild(refRow);
     }
 
-    var draft = opts && opts.draftTask;
+    var rawDraft = opts && opts.draftTask;
+    var draft = rawDraft && (rawDraft.wo || rawDraft.reply || rawDraft.doc || rawDraft.woItem || rawDraft.workType)
+      ? (Engine.normalizeAiDraftForPart2 ? Engine.normalizeAiDraftForPart2(rawDraft, state.confRows) : rawDraft)
+      : null;
     if (draft && (draft.wo || draft.reply || draft.doc)) {
       var card = document.createElement("div");
       card.className = "ai-draft-card";
@@ -10080,47 +11469,32 @@ window.SHEET_PN_SAMPLE_DATA = {
 
   function applyAiDraftToPart2(draft) {
     if (!draft) return;
+    var norm = Engine.normalizeAiDraftForPart2
+      ? Engine.normalizeAiDraftForPart2(draft, state.confRows)
+      : draft;
+
+    // Xóa bản nháp cũ để restorePart2DraftIfEmpty không ghi đè dữ liệu AI vừa điền
+    clearPart2DraftStorage();
     switchPart("part2");
 
     if (dom.createTaskForm) dom.createTaskForm.reset();
 
-    dom.ctAcInput.value = draft.ac ? String(draft.ac).trim() : "";
-    dom.ctWorkTypeInput.value = draft.workType ? String(draft.workType).trim() : "";
-    dom.ctLocationInput.value = draft.location ? String(draft.location).trim() : "";
-    dom.ctWoItemInput.value = draft.woItem ? String(draft.woItem).trim() : "";
-    dom.ctWoCondInput.value = draft.woCond ? String(draft.woCond).trim() : "";
-    dom.ctDocInput.value = draft.doc ? String(draft.doc).trim() : "";
-    var replyDetailVal = draft.replyDetail
-      ? String(draft.replyDetail).trim()
-      : (draft.woItem ? String(draft.woItem).trim() : "");
-    dom.ctReplyDetailInput.value = replyDetailVal;
-    dom.ctRevInput.value = draft.rev ? String(draft.rev).trim() : "";
+    dom.ctAcInput.value = norm.ac ? String(norm.ac).trim() : "";
+    dom.ctWorkTypeInput.value = norm.workType ? String(norm.workType).trim() : "";
+    dom.ctLocationInput.value = norm.location ? String(norm.location).trim() : "";
+    dom.ctWoItemInput.value = norm.woItem ? String(norm.woItem).trim() : "";
+    dom.ctWoCondInput.value = norm.woCond ? String(norm.woCond).trim() : "";
+    dom.ctDocInput.value = norm.doc ? String(norm.doc).trim() : "";
+    dom.ctReplyDetailInput.value = norm.replyDetail ? String(norm.replyDetail).trim() : "";
+    dom.ctRevInput.value = norm.rev ? String(norm.rev).trim() : "";
+    dom.ctWoInput.value = norm.wo ? String(norm.wo).trim() : "";
+    dom.ctReplyInput.value = norm.reply ? String(norm.reply).trim() : "";
 
-    // Giữ trạng thái tự động đồng bộ để khi kỹ sư sửa Vị trí, REV, Loại công việc...
-    // câu Nội dụng WO và Nội dung trả lời mặc định vẫn tự cập nhật đúng mẫu chuẩn
-    state.woManualEdited = false;
-    state.replyManualEdited = false;
-    state.replyDetailManualEdited = replyDetailVal !== "";
+    state.woManualEdited = Boolean(norm.woManualLocked);
+    state.replyManualEdited = Boolean(norm.replyManualLocked);
+    state.replyDetailManualEdited = Boolean(dom.ctReplyDetailInput.value);
     state.selectedDocCode = dom.ctDocInput.value;
     state.docSuggestCollapsed = Boolean(dom.ctDocInput.value);
-
-    if (dom.ctWoItemInput.value || dom.ctLocationInput.value || dom.ctWoCondInput.value) {
-      applyAutoWoIfAllowed(true);
-    } else if (draft.wo) {
-      dom.ctWoInput.value = String(draft.wo).trim();
-    }
-
-    if (
-      dom.ctWorkTypeInput.value ||
-      dom.ctReplyDetailInput.value ||
-      dom.ctDocInput.value ||
-      dom.ctRevInput.value ||
-      dom.ctLocationInput.value
-    ) {
-      applyAutoReplyIfAllowed(true);
-    } else if (draft.reply) {
-      dom.ctReplyInput.value = String(draft.reply).trim();
-    }
 
     updateWorkTypeChipState();
     updateLocationChipState();
@@ -10133,7 +11507,7 @@ window.SHEET_PN_SAMPLE_DATA = {
     if (window.innerWidth < 960) {
       toggleAiChatPanel(false);
     }
-    showToast("Đã điền bản nháp theo mẫu Phần 2 — sửa Vị trí/REV sẽ tự cập nhật câu trả lời");
+    showToast("Đã điền bản nháp vào Phần 2 — kiểm tra & sửa lại nếu cần");
     dom.ctWoInput.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -10169,6 +11543,7 @@ window.SHEET_PN_SAMPLE_DATA = {
           query: text,
           taskRows: state.rows,
           pnRows: state.pnRows,
+          chemRows: state.chemRows,
           confRows: state.confRows,
           ctRows: state.ctRows,
           fallbackAcCode: fallbackAc
@@ -10259,6 +11634,7 @@ window.SHEET_PN_SAMPLE_DATA = {
             "Đang rà soát trên: " + acInfo +
             " • " + (g.taskCount || 0) + " Task" +
             " • " + (g.partCount || 0) + " P/N" +
+            (g.chemCount ? " • " + g.chemCount + " Hóa chất" : "") +
             (g.ctCount ? " • " + g.ctCount + " mẫu cũ" : "");
         }
         var answerText = reply.answer || "Đã xử lý xong.";
