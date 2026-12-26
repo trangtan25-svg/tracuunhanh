@@ -587,7 +587,9 @@
     parts.push(rev || "___");
     parts.push("Check satis");
 
-    return parts.join(" ");
+    var baseLine = parts.join(" ");
+    var cleanerBlock = fields && fields.cleanerSpecs ? formatUsedCleanerBlock(fields.cleanerSpecs) : "";
+    return cleanerBlock ? baseLine + "\n" + cleanerBlock : baseLine;
   }
 
   /**
@@ -2192,6 +2194,192 @@
     return { status: "valid", column: expCol, dateStr: expVal, daysRemaining: daysRemaining };
   }
 
+  function isChemicalLinkColumn(colName) {
+    var comp = normalizeVietnamese(colName).replace(/[^a-z0-9]/g, "");
+    return comp === "hoachat" || comp === "cleaner" || comp === "usedcleaner";
+  }
+
+  /**
+   * Trích xuất thông số chuẩn hóa của một dòng trong sheet "hoa chat":
+   * name, dc (D/C), pn (P/N), batch (SN/BATCHNO), psl (PSL), expiry + expiryStatus.
+   */
+  function extractChemicalSpecs(chemRow, nowInput) {
+    if (!chemRow || typeof chemRow !== "object") {
+      return { name: "", dc: "", pn: "", batch: "", psl: "", expiryDate: "", expiryInfo: { status: "none" }, row: chemRow };
+    }
+    var keys = Object.keys(chemRow);
+    var name = "";
+    var dc = "";
+    var pn = "";
+    var batch = "";
+    var psl = "";
+
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === "_row") continue;
+      var val = String(chemRow[k] == null ? "" : chemRow[k]).trim();
+      if (!val || val === "—") continue;
+      var norm = normalizeVietnamese(k);
+      var comp = norm.replace(/[^a-z0-9]/g, "");
+
+      if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
+        dc = val;
+      } else if (!psl && (comp === "psl" || comp === "pslno")) {
+        psl = val;
+      } else if (!batch && (comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
+        batch = val;
+      } else if (!pn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
+        pn = val;
+      } else if (!name && /(ten hoa chat|hoa chat|chemical|cleaner|ten|name|description|desc)/.test(norm)) {
+        name = val;
+      }
+    }
+
+    if (!name) {
+      for (var j = 0; j < keys.length; j++) {
+        var k2 = keys[j];
+        if (k2 === "_row" || String(k2).trim().toUpperCase() === "ID") continue;
+        var v2 = String(chemRow[k2] == null ? "" : chemRow[k2]).trim();
+        if (v2 && v2 !== "—" && !isChemicalExpiryHeader(k2)) {
+          name = v2;
+          break;
+        }
+      }
+    }
+
+    var expInfo = getChemicalExpiryStatus(chemRow, nowInput);
+    return {
+      name: name || pn || "",
+      dc: dc,
+      pn: pn,
+      batch: batch,
+      psl: psl,
+      expiryDate: expInfo.dateStr || "",
+      expiryInfo: expInfo,
+      row: chemRow
+    };
+  }
+
+  function formatUsedCleanerBlock(specs) {
+    if (!specs || typeof specs !== "object") return "";
+    var dc = String(specs.dc || "").trim();
+    var pn = String(specs.pn || "").trim();
+    var batch = String(specs.batch || "").trim();
+    var psl = String(specs.psl || "").trim();
+    if (!dc && !pn && !batch && !psl) return "";
+    return (
+      "used cleaner:\n" +
+      "D/C: " + (dc || "___") +
+      " P/N: " + (pn || "___") +
+      " SN/BATCHNO: " + (batch || "___") +
+      " PSL: " + (psl || "___")
+    );
+  }
+
+  function getTaskRowChemicalLink(taskRow) {
+    if (!taskRow || typeof taskRow !== "object") return "";
+    var keys = Object.keys(taskRow);
+    for (var i = 0; i < keys.length; i++) {
+      if (isChemicalLinkColumn(keys[i])) {
+        var v = String(taskRow[keys[i]] == null ? "" : taskRow[keys[i]]).trim();
+        if (v && v !== "—") return v;
+      }
+    }
+    return "";
+  }
+
+  function isCleanOrChemicalTaskRow(taskRow) {
+    if (!taskRow || typeof taskRow !== "object") return false;
+    if (getTaskRowChemicalLink(taskRow)) return true;
+    var text = normalizeVietnamese(
+      (taskRow["CONTENT"] || "") + " " +
+      (taskRow["TYPE2"] || "") + " " +
+      (taskRow["TASK"] || "")
+    );
+    return /\b(clean|cleaner|cleaning|wash|ve sinh|lam sach|tay|lau|solvent|adhesive|sealant|glue|keo|lubricat|grease|boi tron|paint|son)\b/.test(text);
+  }
+
+  /**
+   * Kết hợp Cách 1 + Cách 2 cho Phần 1:
+   * - Nếu cột "hoa chat" trên dòng task có giá trị -> lọc chính xác các lô khớp trong chemRows
+   * - Nếu cột "hoa chat" trống nhưng task thuộc nhóm clean/hóa chất -> gợi ý các hóa chất liên quan
+   * - Sắp xếp ưu tiên: còn hạn -> không rõ ngày -> sắp hết hạn -> đã hết hạn
+   */
+  function findChemicalsForTaskRow(taskRow, chemRows, nowInput) {
+    if (!taskRow || !Array.isArray(chemRows) || chemRows.length === 0) {
+      return { linkedValue: "", isCleanTask: false, items: [] };
+    }
+
+    var linkedValue = getTaskRowChemicalLink(taskRow);
+    var isClean = isCleanOrChemicalTaskRow(taskRow);
+    if (!linkedValue && !isClean) {
+      return { linkedValue: "", isCleanTask: false, items: [] };
+    }
+
+    var queryTokens = linkedValue
+      ? tokenizeQuery(linkedValue)
+      : tokenizeQuery((taskRow["CONTENT"] || "") + " " + (taskRow["TYPE2"] || ""));
+    var expanded = queryTokens.length > 0
+      ? expandChatKeywords(normalizeVietnamese(linkedValue || taskRow["CONTENT"] || ""), queryTokens)
+      : [];
+
+    var statusOrder = { valid: 0, none: 1, expiring_soon: 2, expired: 3 };
+    var candidates = [];
+
+    for (var i = 0; i < chemRows.length; i++) {
+      var cr = chemRows[i];
+      if (!cr || typeof cr !== "object") continue;
+      var specs = extractChemicalSpecs(cr, nowInput);
+      var hay = normalizeVietnamese(Object.keys(cr).filter(function (k) { return k !== "_row"; }).map(function (k) { return cr[k]; }).join(" "));
+
+      var relevance = 0;
+      if (linkedValue) {
+        var normLink = normalizeVietnamese(linkedValue);
+        if (hay.indexOf(normLink) !== -1) relevance += 20;
+        for (var t = 0; t < queryTokens.length; t++) {
+          if (queryTokens[t].length >= 2 && hay.indexOf(queryTokens[t]) !== -1) {
+            relevance += 8;
+          }
+        }
+        if (relevance === 0) continue;
+      } else {
+        for (var t2 = 0; t2 < queryTokens.length; t2++) {
+          if (queryTokens[t2].length >= 3 && hay.indexOf(queryTokens[t2]) !== -1) {
+            relevance += 4;
+          }
+        }
+        for (var e = 0; e < expanded.length; e++) {
+          if (hay.indexOf(normalizeVietnamese(expanded[e])) !== -1) {
+            relevance += 2;
+          }
+        }
+        if (relevance === 0 && /\b(cleaner|clean|wash|ve sinh|lam sach)\b/.test(normalizeVietnamese(taskRow["CONTENT"] || ""))) {
+          if (/(clean|cleaner|solvent|tay|lau|isopropyl|celeste|wash)/.test(hay)) {
+            relevance += 3;
+          }
+        }
+      }
+
+      candidates.push({
+        specs: specs,
+        relevance: relevance,
+        statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+      });
+    }
+
+    candidates.sort(function (a, b) {
+      if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
+      if (b.relevance !== a.relevance) return b.relevance - a.relevance;
+      return a.specs.name.localeCompare(b.specs.name);
+    });
+
+    return {
+      linkedValue: linkedValue,
+      isCleanTask: isClean,
+      items: candidates.map(function (c) { return c.specs; })
+    };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -2223,6 +2411,12 @@
     isChemicalExpiryHeader: isChemicalExpiryHeader,
     parseFlexibleDate: parseFlexibleDate,
     getChemicalExpiryStatus: getChemicalExpiryStatus,
+    isChemicalLinkColumn: isChemicalLinkColumn,
+    extractChemicalSpecs: extractChemicalSpecs,
+    formatUsedCleanerBlock: formatUsedCleanerBlock,
+    getTaskRowChemicalLink: getTaskRowChemicalLink,
+    isCleanOrChemicalTaskRow: isCleanOrChemicalTaskRow,
+    findChemicalsForTaskRow: findChemicalsForTaskRow,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions

@@ -2885,3 +2885,131 @@ mark.search-mark {
   color: #475569;
   border: 1px solid #cbd5e1;
 }
+
+/* Liên kết Hóa chất ở Phần 1 (Bảng + Chi tiết) & Khối used cleaner ở Phần 2 */
+.task-chem-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+  background-color: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.task-chem-badge.is-expiring {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.task-chem-badge.is-expired {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border-color: #cbd5e1;
+  text-decoration: line-through;
+}
+
+.detail-chem-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-chem-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.detail-chem-card {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #d1fae5;
+  background-color: #f0fdf4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detail-chem-card.is-expiring {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+}
+
+.detail-chem-card.is-expired {
+  opacity: 0.58;
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+}
+
+.detail-chem-card.is-expired .detail-chem-name,
+.detail-chem-card.is-expired .detail-chem-specs {
+  text-decoration: line-through;
+}
+
+.detail-chem-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.detail-chem-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.detail-chem-specs {
+  font-size: 0.78rem;
+  color: var(--color-muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  word-break: break-word;
+}
+
+.detail-chem-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.ct-cleaner-toggle-row {
+  margin-bottom: 6px;
+}
+
+.ct-cleaner-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #065f46;
+  cursor: pointer;
+}
+
+.ct-cleaner-box {
+  margin-bottom: 8px;
+  border-color: #6ee7b7;
+  background-color: #f0fdf4;
+}
+
+.ct-cleaner-grid {
+  margin-top: 8px;
+  gap: 8px;
+}
+
+.ct-cleaner-hint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: #b91c1c;
+  font-weight: 600;
+}

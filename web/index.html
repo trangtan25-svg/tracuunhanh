@@ -428,6 +428,41 @@
                 </div>
               </div>
 
+              <div class="ct-cleaner-toggle-row">
+                <label class="ct-cleaner-switch" for="ctCleanerToggle">
+                  <input type="checkbox" id="ctCleanerToggle" />
+                  <span>Kèm hóa chất (<code>used cleaner</code>) — tự bật khi chọn <code>cleaned</code></span>
+                </label>
+              </div>
+
+              <div class="builder-box ct-cleaner-box" id="ctCleanerBox" hidden>
+                <div class="form-group">
+                  <label class="form-label-sm ct-sub-label" for="ctCleanerSelect">Chọn nhanh từ Phần 5 (hoa chat)</label>
+                  <select id="ctCleanerSelect" class="form-input">
+                    <option value="">-- Chọn hóa chất còn hạn từ hoa chat (hoặc tự nhập bên dưới) --</option>
+                  </select>
+                </div>
+                <div class="form-grid-2 ct-cleaner-grid">
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctCleanerDcInput">D/C</label>
+                    <input type="text" id="ctCleanerDcInput" class="form-input" placeholder="D/C..." autocomplete="off" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctCleanerPnInput">P/N</label>
+                    <input type="text" id="ctCleanerPnInput" class="form-input" placeholder="P/N..." autocomplete="off" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctCleanerBatchInput">SN/BATCHNO</label>
+                    <input type="text" id="ctCleanerBatchInput" class="form-input" placeholder="SN/BATCHNO..." autocomplete="off" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label-sm" for="ctCleanerPslInput">PSL</label>
+                    <input type="text" id="ctCleanerPslInput" class="form-input" placeholder="PSL..." autocomplete="off" />
+                  </div>
+                </div>
+                <p class="ct-cleaner-hint" id="ctCleanerStatusHint" hidden></p>
+              </div>
+
               <textarea id="ctReplyInput" class="form-textarea" rows="3"
                 placeholder="Loại công việc + (Tự điền) + vị trí + IAW + Tài Liệu + REV (tự điền) + Check satis"></textarea>
             </div>
