@@ -681,3 +681,30 @@ test("buildAiChatContext indexes chemical rows from hoa chat tab", () => {
   assert.ok(ctx.chemicals.length >= 1);
   assert.equal(ctx.chemicals[0]["MÃ / P/N"], "EC-1300L");
 });
+
+test("collectDistinctFieldValues and suggestPart1ContentAndTask support Part 1 dropdowns and CONTENT/TASK hints", () => {
+  const rows = [
+    { "A/C": "A350", Funtion: "CAB", TYPE2: "PAX SEAT", CONTENT: "Thay thế bọc ghế Y", TASK: "AMM 25-21-00", CAT: "CAB-LV1" },
+    { "A/C": "A350", Funtion: "CAB", TYPE2: "PAX SEAT", CONTENT: "Replace seat cushion", TASK: "AMM 25-20-00", CAT: "CAB-LV1" },
+    { "A/C": "B787", Funtion: "CAB", TYPE2: "NÔI", CONTENT: "Thay thế nôi em bé", TASK: "MNT-SOP-P58.4", CAT: "CAB-LV2" }
+  ];
+
+  const type2Opts = Engine.collectDistinctFieldValues(rows, "TYPE2");
+  assert.equal(type2Opts[0], "PAX SEAT");
+  assert.ok(type2Opts.includes("NÔI"));
+
+  const acOpts = Engine.collectDistinctFieldValues(rows, "A/C", ["A321", "A350"]);
+  assert.equal(acOpts[0], "A350");
+  assert.ok(acOpts.includes("A321"));
+
+  const sug = Engine.suggestPart1ContentAndTask(rows, {
+    ac: "A350",
+    type2: "PAX SEAT",
+    contentText: "boc ghe",
+    taskText: "",
+    limit: 5
+  });
+  assert.ok(sug.contents.length >= 1);
+  assert.equal(sug.contents[0].content, "Thay thế bọc ghế Y");
+  assert.ok(sug.tasks.some((t) => t.task === "AMM 25-21-00"));
+});

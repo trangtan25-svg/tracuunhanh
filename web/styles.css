@@ -2762,3 +2762,30 @@ mark.search-mark {
   background-color: var(--color-surface);
   border-top: 1px solid #e2e8f0;
 }
+
+.record-custom-input {
+  margin-top: 6px;
+}
+
+.record-suggest-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+}
+
+.record-suggest-list {
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.record-suggest-item {
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+}
+
+.record-suggest-main {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.35;
+}

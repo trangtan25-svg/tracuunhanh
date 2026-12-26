@@ -5108,49 +5108,305 @@
     }
 
     dom.recordModalFields.innerHTML = "";
+    var isPart1Modal = partKey === "part1";
     var firstEditable = null;
 
+    var part1Refs = {
+      selectsByCol: {},
+      contentInput: null,
+      taskInput: null,
+      contentSuggestBox: null,
+      taskSuggestBox: null
+    };
+
+    function getPart1SelectedVal(colKeyMatch) {
+      var keys = Object.keys(part1Refs.selectsByCol);
+      for (var k = 0; k < keys.length; k++) {
+        var colN = keys[k];
+        if (colKeyMatch(Engine.normalizeVietnamese(colN))) {
+          var ref = part1Refs.selectsByCol[colN];
+          if (!ref) return "";
+          return ref.select.value === "__CUSTOM__" ? ref.customInput.value.trim() : ref.select.value.trim();
+        }
+      }
+      return "";
+    }
+
+    function refreshPart1Suggestions() {
+      if (!isPart1Modal || !Engine.suggestPart1ContentAndTask) return;
+      var acVal = getPart1SelectedVal(function (n) { return n === "a/c" || n === "ac"; });
+      var type2Val = getPart1SelectedVal(function (n) { return n === "type2"; });
+      var funVal = getPart1SelectedVal(function (n) { return n === "funtion" || n === "function"; });
+      var contentVal = part1Refs.contentInput ? part1Refs.contentInput.value : "";
+      var taskVal = part1Refs.taskInput ? part1Refs.taskInput.value : "";
+
+      var sug = Engine.suggestPart1ContentAndTask(state.rows, {
+        ac: acVal,
+        type2: type2Val,
+        funtion: funVal,
+        contentText: contentVal,
+        taskText: taskVal,
+        limit: 8
+      });
+
+      if (part1Refs.contentSuggestBox && part1Refs.contentInput) {
+        var cList = part1Refs.contentSuggestBox.querySelector(".record-suggest-list");
+        cList.innerHTML = "";
+        if (sug.contents.length > 0) {
+          part1Refs.contentSuggestBox.hidden = false;
+          sug.contents.forEach(function (item) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "suggest-item record-suggest-item";
+
+            var mainSpan = document.createElement("span");
+            mainSpan.className = "record-suggest-main";
+            mainSpan.textContent = item.content;
+            btn.appendChild(mainSpan);
+
+            var metaParts = [item.ac, item.type2, item.task].filter(Boolean);
+            if (metaParts.length > 0) {
+              var metaSpan = document.createElement("span");
+              metaSpan.className = "suggest-item-desc";
+              metaSpan.textContent = metaParts.join(" • ");
+              btn.appendChild(metaSpan);
+            }
+
+            btn.addEventListener("click", function () {
+              part1Refs.contentInput.value = item.content;
+              refreshPart1Suggestions();
+              part1Refs.contentInput.focus();
+              showToast("Đã điền gợi ý CONTENT");
+            });
+            cList.appendChild(btn);
+          });
+        } else {
+          part1Refs.contentSuggestBox.hidden = true;
+        }
+      }
+
+      if (part1Refs.taskSuggestBox && part1Refs.taskInput) {
+        var tList = part1Refs.taskSuggestBox.querySelector(".record-suggest-list");
+        tList.innerHTML = "";
+        if (sug.tasks.length > 0) {
+          part1Refs.taskSuggestBox.hidden = false;
+          sug.tasks.forEach(function (item) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "suggest-item record-suggest-item";
+
+            var codeEl = document.createElement("span");
+            codeEl.className = "suggest-item-code";
+            codeEl.textContent = item.task;
+            btn.appendChild(codeEl);
+
+            var metaParts = [item.ac, item.type2, item.content].filter(Boolean);
+            if (metaParts.length > 0) {
+              var descEl = document.createElement("span");
+              descEl.className = "suggest-item-desc";
+              descEl.textContent = metaParts.join(" • ");
+              btn.appendChild(descEl);
+            }
+
+            btn.addEventListener("click", function () {
+              part1Refs.taskInput.value = item.task;
+              refreshPart1Suggestions();
+              part1Refs.taskInput.focus();
+              showToast("Đã điền gợi ý TASK");
+            });
+            tList.appendChild(btn);
+          });
+        } else {
+          part1Refs.taskSuggestBox.hidden = true;
+        }
+      }
+    }
+
     headers.forEach(function (col, idx) {
-      var isIdCol = String(col || "").trim().toUpperCase() === "ID";
+      var colUpper = String(col || "").trim().toUpperCase();
+      var isIdCol = colUpper === "ID";
       if (mode === "add" && isIdCol) return;
 
       var wrap = document.createElement("div");
       wrap.className = "form-group";
+      wrap.setAttribute("data-col-name", col);
 
       var inputId = "recField_" + idx;
       var label = document.createElement("label");
       label.className = "form-label";
       label.setAttribute("for", inputId);
-      label.textContent = col + (isIdCol ? " (tự động)" : "");
+
+      var isPart1FreeField = isPart1Modal && (colUpper === "CONTENT" || colUpper === "TASK");
+      var isPart1SelectField = isPart1Modal && !isIdCol && !isPart1FreeField;
+      label.textContent = col + (isIdCol ? " (tự động)" : (isPart1SelectField ? " (chọn từ dữ liệu)" : ""));
       wrap.appendChild(label);
 
       var val = row && row[col] != null ? String(row[col]) : "";
-      var fieldEl;
-      if (isLongTextHeader(col)) {
-        fieldEl = document.createElement("textarea");
-        fieldEl.className = "form-textarea";
-        fieldEl.rows = 3;
+
+      if (isPart1SelectField) {
+        var extraVals = [];
+        if (colUpper === "A/C" || colUpper === "AC") {
+          state.confRows.forEach(function (cr) {
+            var typ = Engine.getConfAcType ? Engine.getConfAcType(cr) : "";
+            if (typ) extraVals.push(typ);
+          });
+        }
+        var optionsList = Engine.collectDistinctFieldValues
+          ? Engine.collectDistinctFieldValues(state.rows, col, extraVals)
+          : [];
+        if (val && optionsList.every(function (o) { return Engine.normalizeVietnamese(o) !== Engine.normalizeVietnamese(val); })) {
+          optionsList.unshift(val);
+        }
+
+        var selectEl = document.createElement("select");
+        selectEl.id = inputId;
+        selectEl.className = "form-input record-select";
+        selectEl.setAttribute("data-field-select", "1");
+
+        var emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "-- Chọn " + col + " --";
+        selectEl.appendChild(emptyOpt);
+
+        optionsList.forEach(function (optVal) {
+          var opt = document.createElement("option");
+          opt.value = optVal;
+          opt.textContent = optVal;
+          selectEl.appendChild(opt);
+        });
+
+        var customOpt = document.createElement("option");
+        customOpt.value = "__CUSTOM__";
+        customOpt.textContent = "+ Tự nhập giá trị mới...";
+        selectEl.appendChild(customOpt);
+
+        if (val) {
+          var matchedOpt = optionsList.find(function (o) {
+            return Engine.normalizeVietnamese(o) === Engine.normalizeVietnamese(val);
+          });
+          selectEl.value = matchedOpt || val;
+        }
+
+        var customInput = document.createElement("input");
+        customInput.type = "text";
+        customInput.className = "form-input record-custom-input";
+        customInput.setAttribute("data-field-custom", "1");
+        customInput.placeholder = "Nhập " + col + " mới...";
+        customInput.hidden = true;
+
+        selectEl.addEventListener("change", function () {
+          var isCustom = selectEl.value === "__CUSTOM__";
+          customInput.hidden = !isCustom;
+          if (isCustom) customInput.focus();
+          refreshPart1Suggestions();
+        });
+        customInput.addEventListener("input", refreshPart1Suggestions);
+
+        wrap.appendChild(selectEl);
+        wrap.appendChild(customInput);
+        part1Refs.selectsByCol[col] = { select: selectEl, customInput: customInput };
+        if (!firstEditable) firstEditable = selectEl;
+      } else if (isLongTextHeader(col)) {
+        var ta = document.createElement("textarea");
+        ta.className = "form-textarea";
+        ta.rows = 3;
+        ta.id = inputId;
+        ta.name = col;
+        ta.setAttribute("data-field-input", "1");
+        ta.value = val;
+        if (isPart1Modal && colUpper === "CONTENT") {
+          ta.placeholder = "Nhập nội dung task (tiếng Việt hoặc tiếng Anh) hoặc bấm gợi ý bên dưới...";
+          part1Refs.contentInput = ta;
+          ta.addEventListener("input", refreshPart1Suggestions);
+        }
+        wrap.appendChild(ta);
+
+        if (isPart1Modal && colUpper === "CONTENT") {
+          var cSugBox = document.createElement("div");
+          cSugBox.className = "suggest-box record-suggest-box";
+          cSugBox.hidden = true;
+          var cTitle = document.createElement("div");
+          cTitle.className = "suggest-title";
+          cTitle.textContent = "Gợi ý điền CONTENT từ dữ liệu trước (bấm để chọn):";
+          var cList = document.createElement("div");
+          cList.className = "suggest-list record-suggest-list";
+          cSugBox.appendChild(cTitle);
+          cSugBox.appendChild(cList);
+          wrap.appendChild(cSugBox);
+          part1Refs.contentSuggestBox = cSugBox;
+        }
+        if (!firstEditable) firstEditable = ta;
       } else {
-        fieldEl = document.createElement("input");
-        fieldEl.type = "text";
-        fieldEl.className = "form-input";
-        if (/^(a\/?c|ac|typ\s*a\/?c|type\s*a\/?c)$/i.test(String(col).trim())) {
-          fieldEl.setAttribute("list", "acConfDatalist");
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "form-input";
+        inp.id = inputId;
+        inp.name = col;
+        inp.setAttribute("data-field-input", "1");
+        inp.value = val;
+        if (!isPart1Modal && /^(a\/?c|ac|typ\s*a\/?c|type\s*a\/?c)$/i.test(String(col).trim())) {
+          inp.setAttribute("list", "acConfDatalist");
+        }
+        if (isIdCol) {
+          inp.readOnly = true;
+          inp.disabled = true;
+        } else if (!firstEditable) {
+          firstEditable = inp;
+        }
+
+        if (isPart1Modal && colUpper === "TASK") {
+          inp.placeholder = "Nhập hoặc chọn gợi ý mã TASK (vd: AMM 25-..., DMC-..., MNT-SOP-...)";
+          part1Refs.taskInput = inp;
+          inp.addEventListener("input", refreshPart1Suggestions);
+        }
+
+        wrap.appendChild(inp);
+
+        if (isPart1Modal && colUpper === "TASK") {
+          var prefixRow = document.createElement("div");
+          prefixRow.className = "chips-row";
+          ["AMM ", "CMM ", "DMC-", "SD ", "MNT-SOP-"].forEach(function (pfx) {
+            var pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.className = "chip is-group";
+            pBtn.textContent = pfx.trim();
+            pBtn.addEventListener("click", function () {
+              var cur = inp.value.trim();
+              if (!cur) {
+                inp.value = pfx;
+              } else if (/^(AMM|CMM|DMC|SD|MNT-SOP)[\s-]*/i.test(cur)) {
+                inp.value = cur.replace(/^(AMM|CMM|DMC|SD|MNT-SOP)[\s-]*/i, pfx);
+              } else {
+                inp.value = pfx + cur;
+              }
+              refreshPart1Suggestions();
+              inp.focus();
+            });
+            prefixRow.appendChild(pBtn);
+          });
+          wrap.appendChild(prefixRow);
+
+          var tSugBox = document.createElement("div");
+          tSugBox.className = "suggest-box record-suggest-box";
+          tSugBox.hidden = true;
+          var tTitle = document.createElement("div");
+          tTitle.className = "suggest-title";
+          tTitle.textContent = "Gợi ý điền mã TASK từ dữ liệu trước (bấm để chọn):";
+          var tList = document.createElement("div");
+          tList.className = "suggest-list record-suggest-list";
+          tSugBox.appendChild(tTitle);
+          tSugBox.appendChild(tList);
+          wrap.appendChild(tSugBox);
+          part1Refs.taskSuggestBox = tSugBox;
         }
       }
-      fieldEl.id = inputId;
-      fieldEl.name = col;
-      fieldEl.value = val;
-      if (isIdCol) {
-        fieldEl.readOnly = true;
-        fieldEl.disabled = true;
-      } else if (!firstEditable) {
-        firstEditable = fieldEl;
-      }
 
-      wrap.appendChild(fieldEl);
       dom.recordModalFields.appendChild(wrap);
     });
+
+    if (isPart1Modal) {
+      refreshPart1Suggestions();
+    }
 
     dom.recordModal.hidden = false;
     if (firstEditable) firstEditable.focus();
@@ -5216,11 +5472,23 @@
 
     var formDataObj = {};
     var hasAnyValue = false;
-    dom.recordModalFields.querySelectorAll("input, textarea").forEach(function (el) {
-      if (el.disabled || !el.name) return;
+    dom.recordModalFields.querySelectorAll("[data-col-name]").forEach(function (group) {
+      var colName = group.getAttribute("data-col-name");
+      if (!colName) return;
+      var sel = group.querySelector("[data-field-select]");
+      if (sel) {
+        var valSel = sel.value === "__CUSTOM__"
+          ? (group.querySelector("[data-field-custom]").value || "").trim()
+          : sel.value.trim();
+        if (valSel) hasAnyValue = true;
+        formDataObj[colName] = valSel;
+        return;
+      }
+      var el = group.querySelector("[data-field-input]");
+      if (!el || el.disabled) return;
       var v = el.value.trim();
       if (v) hasAnyValue = true;
-      formDataObj[el.name] = v;
+      formDataObj[colName] = v;
     });
 
     if (!hasAnyValue) {

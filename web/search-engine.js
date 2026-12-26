@@ -1724,6 +1724,174 @@
     return segments;
   }
 
+  /**
+   * Gom danh sách giá trị duy nhất từ dữ liệu có sẵn cho các cột lựa chọn (Funtion, TYPE2, A/C, CAT...),
+   * sắp xếp theo độ phổ biến giảm dần rồi theo bảng chữ cái.
+   */
+  function collectDistinctFieldValues(rows, colName, extraValues) {
+    var counts = {};
+    var displayByKey = {};
+
+    function addVal(raw) {
+      var str = String(raw == null ? "" : raw).trim();
+      if (!str || str === "—") return;
+      var key = normalizeVietnamese(str);
+      if (!key) return;
+      counts[key] = (counts[key] || 0) + 1;
+      if (!displayByKey[key]) displayByKey[key] = str;
+    }
+
+    if (Array.isArray(rows) && colName) {
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r || typeof r !== "object") continue;
+        addVal(r[colName]);
+      }
+    }
+
+    if (Array.isArray(extraValues)) {
+      for (var e = 0; e < extraValues.length; e++) {
+        var eStr = String(extraValues[e] || "").trim();
+        if (!eStr || eStr === "—") continue;
+        var eKey = normalizeVietnamese(eStr);
+        if (eKey && !displayByKey[eKey]) {
+          displayByKey[eKey] = eStr;
+          counts[eKey] = 0;
+        }
+      }
+    }
+
+    var keys = Object.keys(displayByKey);
+    keys.sort(function (a, b) {
+      var diff = (counts[b] || 0) - (counts[a] || 0);
+      if (diff !== 0) return diff;
+      return displayByKey[a].localeCompare(displayByKey[b]);
+    });
+
+    return keys.map(function (k) { return displayByKey[k]; });
+  }
+
+  /**
+   * Gợi ý điền nhanh cho mục CONTENT và TASK ở Phần 1 dựa trên các lựa chọn (A/C, TYPE2, Funtion)
+   * và từ khóa người dùng đang gõ vào ô CONTENT / TASK.
+   */
+  function suggestPart1ContentAndTask(taskRows, opts) {
+    var rows = Array.isArray(taskRows) ? taskRows : [];
+    var o = opts && typeof opts === "object" ? opts : {};
+    var acNorm = normalizeVietnamese(o.ac || "");
+    var type2Norm = normalizeVietnamese(o.type2 || "");
+    var funNorm = normalizeVietnamese(o.funtion || "");
+    var contentQ = String(o.contentText || "").trim();
+    var taskQ = String(o.taskText || "").trim();
+    var limit = Math.max(1, Number(o.limit) || 8);
+
+    var combinedTokens = tokenizeQuery((contentQ + " " + taskQ).trim());
+    var expandedTerms = combinedTokens.length > 0
+      ? expandChatKeywords(normalizeVietnamese(contentQ), combinedTokens)
+      : [];
+
+    var scored = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || typeof row !== "object") continue;
+
+      var rowContent = String(row["CONTENT"] || "").trim();
+      var rowTask = String(row["TASK"] || "").trim();
+      if (!rowContent && !rowTask) continue;
+
+      var rowAc = normalizeVietnamese(getTaskRowAc(row));
+      var rowType2 = normalizeVietnamese(row["TYPE2"] || "");
+      var rowFun = normalizeVietnamese(row["Funtion"] || row["Function"] || "");
+
+      var score = 0;
+      if (acNorm && acNorm !== "__custom__") {
+        if (rowAc && (rowAc === acNorm || rowAc.indexOf(acNorm) !== -1 || acNorm.indexOf(rowAc) !== -1)) {
+          score += 8;
+        } else if (rowAc) {
+          score -= 3;
+        }
+      }
+      if (type2Norm && type2Norm !== "__custom__") {
+        if (rowType2 === type2Norm) score += 10;
+        else if (rowType2.indexOf(type2Norm) !== -1) score += 6;
+      }
+      if (funNorm && funNorm !== "__custom__" && rowFun === funNorm) {
+        score += 4;
+      }
+
+      var contentNorm = normalizeVietnamese(rowContent);
+      var taskNorm = normalizeVietnamese(rowTask);
+      var hay = contentNorm + " " + taskNorm + " " + rowType2;
+
+      for (var t = 0; t < combinedTokens.length; t++) {
+        var tok = combinedTokens[t];
+        if (tok.length < 2) continue;
+        if (taskNorm.indexOf(tok) !== -1) score += 8;
+        if (contentNorm.indexOf(tok) !== -1) score += 6;
+      }
+      for (var e = 0; e < expandedTerms.length; e++) {
+        if (hay.indexOf(normalizeVietnamese(expandedTerms[e])) !== -1) {
+          score += 3;
+        }
+      }
+
+      if (combinedTokens.length === 0 || score > 0) {
+        scored.push({
+          row: row,
+          content: rowContent,
+          task: rowTask,
+          ac: getTaskRowAc(row),
+          type2: String(row["TYPE2"] || "").trim(),
+          score: score
+        });
+      }
+    }
+
+    scored.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.content.localeCompare(b.content);
+    });
+
+    var contentSuggestions = [];
+    var seenContent = {};
+    var taskSuggestions = [];
+    var seenTask = {};
+
+    for (var s = 0; s < scored.length; s++) {
+      var item = scored[s];
+      if (item.content && contentSuggestions.length < limit) {
+        var cKey = normalizeVietnamese(item.content);
+        if (!seenContent[cKey]) {
+          seenContent[cKey] = true;
+          contentSuggestions.push({
+            content: item.content,
+            task: item.task,
+            ac: item.ac,
+            type2: item.type2
+          });
+        }
+      }
+      if (item.task && taskSuggestions.length < limit) {
+        var tKey = normalizeVietnamese(item.task);
+        if (!seenTask[tKey]) {
+          seenTask[tKey] = true;
+          taskSuggestions.push({
+            task: item.task,
+            content: item.content,
+            ac: item.ac,
+            type2: item.type2
+          });
+        }
+      }
+      if (contentSuggestions.length >= limit && taskSuggestions.length >= limit) break;
+    }
+
+    return {
+      contents: contentSuggestions,
+      tasks: taskSuggestions
+    };
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -1748,6 +1916,8 @@
     normalizeAiDraftForPart2: normalizeAiDraftForPart2,
     parseAiAnswerBlocks: parseAiAnswerBlocks,
     parseAiInlineSegments: parseAiInlineSegments,
+    collectDistinctFieldValues: collectDistinctFieldValues,
+    suggestPart1ContentAndTask: suggestPart1ContentAndTask,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
