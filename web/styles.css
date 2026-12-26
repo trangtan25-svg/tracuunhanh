@@ -3042,3 +3042,31 @@ mark.search-mark {
   color: #b91c1c;
   font-weight: 600;
 }
+
+.chem-picker-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background-color: #ecfdf5;
+  border-bottom: 1px solid #a7f3d0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #065f46;
+}
+
+.chem-picker-done {
+  flex-shrink: 0;
+}
+
+.ac-option.is-picked {
+  background-color: #ecfdf5;
+}
+
+.ac-option.is-picked .ac-option-code {
+  color: #047857;
+}

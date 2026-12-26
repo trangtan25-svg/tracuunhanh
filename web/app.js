@@ -5496,11 +5496,14 @@
       var val = row && row[col] != null ? String(row[col]) : "";
 
       if (isPart1Modal && Engine.isChemicalLinkColumn && Engine.isChemicalLinkColumn(col)) {
+        var labelRowChem = document.createElement("div");
+        labelRowChem.className = "label-with-action";
         var labelChem = document.createElement("label");
         labelChem.className = "form-label";
         labelChem.setAttribute("for", inputId + "_search");
-        labelChem.textContent = col + " (tìm theo PN trong task / PN thực tế / tên — chọn chỉ lưu PN thực tế)";
-        wrap.appendChild(labelChem);
+        labelChem.textContent = col + " (chọn được nhiều loại — lưu PN thực tế)";
+        labelRowChem.appendChild(labelChem);
+        wrap.appendChild(labelRowChem);
 
         var comboboxWrap = document.createElement("div");
         comboboxWrap.className = "ac-combobox";
@@ -5509,11 +5512,11 @@
         searchChemInp.type = "text";
         searchChemInp.id = inputId + "_search";
         searchChemInp.className = "form-input";
-        searchChemInp.placeholder = "Gõ PN trong task, PN thực tế hoặc tên hóa chất...";
+        searchChemInp.placeholder = "Bấm vào đây để tìm & tích chọn nhiều hóa chất...";
         searchChemInp.autocomplete = "off";
 
         var chemDropdown = document.createElement("div");
-        chemDropdown.className = "ac-dropdown";
+        chemDropdown.className = "ac-dropdown chem-picker-dropdown";
         chemDropdown.setAttribute("role", "listbox");
         chemDropdown.hidden = true;
 
@@ -5523,11 +5526,18 @@
         chemInp.name = col;
         chemInp.className = "form-input record-custom-input";
         chemInp.setAttribute("data-field-input", "1");
-        chemInp.placeholder = "PN thực tế đã lưu (nhiều mã cách nhau bằng dấu phẩy ,)...";
+        chemInp.placeholder = "Các PN thực tế đã chọn (cách nhau bởi dấu phẩy ,)...";
         chemInp.value = val;
 
         var multiChipsRow = document.createElement("div");
         multiChipsRow.className = "chips-row record-multi-chips";
+
+        function getSelectedCodesNormSet() {
+          var set = {};
+          var list = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          list.forEach(function (c) { set[Engine.normalizeVietnamese(c)] = true; });
+          return set;
+        }
 
         function renderMultiChemChips() {
           multiChipsRow.innerHTML = "";
@@ -5543,24 +5553,50 @@
               var next = codes.filter(function (c) { return Engine.normalizeVietnamese(c) !== Engine.normalizeVietnamese(codeStr); });
               chemInp.value = next.join(", ");
               renderMultiChemChips();
+              if (!chemDropdown.hidden) renderChemPickerDropdown();
             });
             multiChipsRow.appendChild(chipBtn);
           });
         }
 
-        function addChemPnOnly(pnToSave) {
+        function toggleChemPnValue(pnToSave) {
           var cleanPn = String(pnToSave || "").trim();
           if (!cleanPn) return;
+          var cleanNorm = Engine.normalizeVietnamese(cleanPn);
           var cur = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
-          if (cur.every(function (c) { return Engine.normalizeVietnamese(c) !== Engine.normalizeVietnamese(cleanPn); })) {
+          var exists = cur.some(function (c) { return Engine.normalizeVietnamese(c) === cleanNorm; });
+          if (exists) {
+            cur = cur.filter(function (c) { return Engine.normalizeVietnamese(c) !== cleanNorm; });
+            showToast("Đã bỏ: " + cleanPn);
+          } else {
             cur.push(cleanPn);
-            chemInp.value = cur.join(", ");
+            showToast("Đã thêm loại thứ " + cur.length + ": " + cleanPn);
           }
+          chemInp.value = cur.join(", ");
           renderMultiChemChips();
+          renderChemPickerDropdown();
         }
 
         function renderChemPickerDropdown() {
           chemDropdown.innerHTML = "";
+
+          var pickerHead = document.createElement("div");
+          pickerHead.className = "chem-picker-head";
+          var headText = document.createElement("span");
+          var curList = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          headText.textContent = curList.length > 0
+            ? "Đã chọn " + curList.length + " loại — bấm thêm hoặc Xong"
+            : "Bấm chọn 1 hoặc nhiều hóa chất (lưu PN thực tế)";
+          var doneBtn = document.createElement("button");
+          doneBtn.type = "button";
+          doneBtn.className = "copy-mini-btn chem-picker-done";
+          doneBtn.textContent = "Xong ✓";
+          doneBtn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+          doneBtn.addEventListener("click", function () { chemDropdown.hidden = true; });
+          pickerHead.appendChild(headText);
+          pickerHead.appendChild(doneBtn);
+          chemDropdown.appendChild(pickerHead);
+
           if (!state.chemLoaded && state.chemRows.length === 0) {
             var loadingDiv = document.createElement("div");
             loadingDiv.className = "ac-dropdown-status";
@@ -5569,7 +5605,7 @@
             chemDropdown.hidden = false;
             if (!state.chemLoading && typeof loadChemData === "function") {
               loadChemData(false).then(function () {
-                if (document.activeElement === searchChemInp || !chemDropdown.hidden) {
+                if (!chemDropdown.hidden) {
                   renderChemPickerDropdown();
                 }
               });
@@ -5578,25 +5614,28 @@
           }
 
           var matches = Engine.filterChemicalOptionsForPicker
-            ? Engine.filterChemicalOptionsForPicker(state.chemRows, searchChemInp.value, 15)
+            ? Engine.filterChemicalOptionsForPicker(state.chemRows, searchChemInp.value, 20)
             : [];
           if (matches.length === 0) {
             var emptyDiv = document.createElement("div");
             emptyDiv.className = "ac-dropdown-status";
             emptyDiv.textContent = searchChemInp.value.trim()
-              ? "Không thấy trong hoa chat — bạn có thể nhập P/N thẳng vào ô dưới."
+              ? "Không thấy trong hoa chat — có thể gõ thẳng PN vào ô bên dưới."
               : "Chưa có dữ liệu hóa chất từ Phần 5.";
             chemDropdown.appendChild(emptyDiv);
             chemDropdown.hidden = false;
             return;
           }
 
+          var selectedSet = getSelectedCodesNormSet();
           chemDropdown.hidden = false;
           matches.forEach(function (item) {
+            var isPicked = Boolean(selectedSet[Engine.normalizeVietnamese(item.pn)]);
             var optBtn = document.createElement("button");
             optBtn.type = "button";
-            optBtn.className = "ac-option";
+            optBtn.className = "ac-option" + (isPicked ? " is-picked" : "");
             optBtn.setAttribute("role", "option");
+            optBtn.setAttribute("aria-selected", String(isPicked));
 
             // Hiển thị đầy đủ: PN trong task - PN thực tế - tên (khi bấm chọn chỉ lưu PN thực tế)
             var pnParts = [];
@@ -5612,13 +5651,13 @@
 
             var mainSpan = document.createElement("span");
             mainSpan.className = "ac-option-code";
-            mainSpan.textContent = pnParts.join(" - ");
+            mainSpan.textContent = (isPicked ? "✓ " : "") + pnParts.join(" - ");
 
             var statusMeta = document.createElement("span");
             statusMeta.className = "ac-option-meta";
             statusMeta.textContent =
-              "Lưu: " + item.pn +
-              (item.status === "expired" ? " (Hết hạn)" : (item.status === "expiring_soon" ? " (Sắp hết hạn)" : ""));
+              (isPicked ? "Đã chọn (" + item.pn + ")" : "Lưu: " + item.pn) +
+              (item.status === "expired" ? " • Hết hạn" : (item.status === "expiring_soon" ? " • Sắp hết hạn" : ""));
 
             optBtn.appendChild(mainSpan);
             optBtn.appendChild(statusMeta);
@@ -5626,10 +5665,8 @@
               e.preventDefault();
             });
             optBtn.addEventListener("click", function () {
-              addChemPnOnly(item.pn);
+              toggleChemPnValue(item.pn);
               searchChemInp.value = "";
-              chemDropdown.hidden = true;
-              showToast("Đã lưu PN thực tế: " + item.pn);
             });
             chemDropdown.appendChild(optBtn);
           });
@@ -5638,8 +5675,14 @@
         searchChemInp.addEventListener("focus", renderChemPickerDropdown);
         searchChemInp.addEventListener("click", renderChemPickerDropdown);
         searchChemInp.addEventListener("input", renderChemPickerDropdown);
-        searchChemInp.addEventListener("blur", function () {
-          setTimeout(function () { chemDropdown.hidden = true; }, 220);
+        document.addEventListener("click", function onDocClickCloseChem(e) {
+          if (!dom.recordModal || dom.recordModal.hidden) {
+            document.removeEventListener("click", onDocClickCloseChem);
+            return;
+          }
+          if (!wrap.contains(e.target)) {
+            chemDropdown.hidden = true;
+          }
         });
         searchChemInp.addEventListener("keydown", function (e) {
           if (e.key === "Escape") {
@@ -5650,7 +5693,10 @@
             if (firstOpt) firstOpt.click();
           }
         });
-        chemInp.addEventListener("input", renderMultiChemChips);
+        chemInp.addEventListener("input", function () {
+          renderMultiChemChips();
+          if (!chemDropdown.hidden) renderChemPickerDropdown();
+        });
 
         renderMultiChemChips();
         comboboxWrap.appendChild(searchChemInp);

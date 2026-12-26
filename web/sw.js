@@ -2,7 +2,7 @@
  * Service Worker cho phép mở ứng dụng tra cứu khi mạng yếu hoặc 0 vạch sóng ở sân đỗ / khoang tàu.
  * Chỉ cache app shell tĩnh; tuyệt đối không chặn hay cache /api/sheet, /api/chat hoặc POST.
  */
-const SHELL_CACHE = "tracuunhanh-shell-v22";
+const SHELL_CACHE = "tracuunhanh-shell-v23";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -49,28 +49,31 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf("/api/") === 0) return;
 
-  // Với HTML navigation: Network-First giới hạn 2.5s -> rơi về app shell đã cache nếu mất sóng
-  if (req.mode === "navigate" || (req.headers.get("accept") || "").indexOf("text/html") !== -1) {
+  // HTML, JS, CSS: Network-First (2s) để luôn nhận bản cập nhật mới ngay khi F5; mất sóng mới dùng cache
+  const isNav = req.mode === "navigate" || (req.headers.get("accept") || "").indexOf("text/html") !== -1;
+  const isAppAsset = /\.(js|css|html|webmanifest)$/i.test(url.pathname);
+  if (isNav || isAppAsset) {
     event.respondWith(
       Promise.race([
         fetch(req).then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const clone = networkRes.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put("./index.html", clone)).catch(() => {});
+            const cacheKey = isNav ? "./index.html" : req;
+            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, clone)).catch(() => {});
           }
           return networkRes;
         }),
         new Promise((resolve, reject) => {
-          setTimeout(() => reject(new Error("SW_NAV_TIMEOUT")), 2500);
+          setTimeout(() => reject(new Error("SW_NET_TIMEOUT")), 2000);
         })
       ]).catch(() =>
-        caches.match(req).then((hit) => hit || caches.match("./index.html") || caches.match("./"))
+        caches.match(req).then((hit) => hit || (isNav ? (caches.match("./index.html") || caches.match("./")) : undefined))
       )
     );
     return;
   }
 
-  // Tài nguyên tĩnh CSS/JS: Stale-While-Revalidate (mở tức thì kể cả khi mạng chập chờn)
+  // Biểu tượng / tài nguyên phụ khác: Stale-While-Revalidate
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
