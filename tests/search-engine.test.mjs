@@ -870,4 +870,14 @@ test("filterChemicalOptionsForPicker searches by name or P/N while returning P/N
   );
   assert.equal(linkedDual.items.length, 1);
   assert.equal(linkedDual.items[0].pn, "REAL-EC1300");
+
+  // Tên cột P/N có chứa chữ "hóa chất" hoặc "sử dụng" không được bị cướp thành name
+  const mixedHeaderRows = [
+    { "TÊN HÓA CHẤT": "Dung môi MEK", "P/N TASK": "TASK-MEK", "P/N HÓA CHẤT THỰC TẾ": "REAL-MEK-99", "SN/BN": "L1" }
+  ];
+  const mixedPicker = Engine.filterChemicalOptionsForPicker(mixedHeaderRows, "mek", 10);
+  assert.equal(mixedPicker[0].taskPn, "TASK-MEK");
+  assert.equal(mixedPicker[0].actualPn, "REAL-MEK-99");
+  assert.equal(mixedPicker[0].pn, "REAL-MEK-99");
+  assert.equal(mixedPicker[0].name, "Dung môi MEK");
 });

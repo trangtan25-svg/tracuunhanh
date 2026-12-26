@@ -5630,7 +5630,8 @@
           var selectedSet = getSelectedCodesNormSet();
           chemDropdown.hidden = false;
           matches.forEach(function (item) {
-            var isPicked = Boolean(selectedSet[Engine.normalizeVietnamese(item.pn)]);
+            var saveTargetPn = item.actualPn || item.pn;
+            var isPicked = Boolean(selectedSet[Engine.normalizeVietnamese(saveTargetPn)]);
             var optBtn = document.createElement("button");
             optBtn.type = "button";
             optBtn.className = "ac-option" + (isPicked ? " is-picked" : "");
@@ -5642,10 +5643,13 @@
             if (item.taskPn && item.actualPn && Engine.normalizeVietnamese(item.taskPn) !== Engine.normalizeVietnamese(item.actualPn)) {
               pnParts.push(item.taskPn);
               pnParts.push(item.actualPn);
+            } else if (item.taskPn && item.actualPn) {
+              pnParts.push(item.taskPn);
+              pnParts.push(item.actualPn);
             } else {
-              pnParts.push(item.actualPn || item.pn);
+              pnParts.push(saveTargetPn);
             }
-            if (item.name && item.name !== item.actualPn && item.name !== item.pn) {
+            if (item.name && item.name !== saveTargetPn) {
               pnParts.push(item.name);
             }
 
@@ -5656,7 +5660,7 @@
             var statusMeta = document.createElement("span");
             statusMeta.className = "ac-option-meta";
             statusMeta.textContent =
-              (isPicked ? "Đã chọn (" + item.pn + ")" : "Lưu: " + item.pn) +
+              (isPicked ? "Đã chọn (" + saveTargetPn + ")" : "Lưu: " + saveTargetPn) +
               (item.status === "expired" ? " • Hết hạn" : (item.status === "expiring_soon" ? " • Sắp hết hạn" : ""));
 
             optBtn.appendChild(mainSpan);
@@ -5665,7 +5669,7 @@
               e.preventDefault();
             });
             optBtn.addEventListener("click", function () {
-              toggleChemPnValue(item.pn);
+              toggleChemPnValue(saveTargetPn);
               searchChemInp.value = "";
             });
             chemDropdown.appendChild(optBtn);

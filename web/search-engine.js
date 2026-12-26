@@ -2223,20 +2223,20 @@
       var norm = normalizeVietnamese(k);
       var comp = norm.replace(/[^a-z0-9]/g, "");
 
-      if (!name && /(ten hoa chat|hoa chat|chemical|cleaner|ten|name|description|desc)/.test(norm)) {
-        name = val;
-      } else if (!psl && (comp === "picklip" || comp === "pickslip" || comp === "psl" || comp === "pslno")) {
+      if (!psl && (comp === "picklip" || comp === "pickslip" || comp === "psl" || comp === "pslno")) {
         psl = val;
       } else if (!batch && (comp === "snbn" || comp === "snbatchno" || comp === "snbatch" || comp === "batchno" || comp === "batch" || comp === "lot" || comp === "lotno" || comp === "sn")) {
         batch = val;
-      } else if (!taskPn && /(pn|part)/.test(comp) && /(task|amm|doc|cu|old|ref)/.test(comp)) {
+      } else if (!taskPn && /(pn|part)/.test(comp) && /(task|amm|doc|tailieu|cu|old|ref|goc)/.test(comp)) {
         taskPn = val;
-      } else if (!actualPn && /(pn|part)/.test(comp) && /(thucte|thuc|actual|real|kho|stock|moi|new)/.test(comp)) {
+      } else if (!actualPn && /(pn|part)/.test(comp) && /(thucte|thuc|actual|real|kho|stock|moi|new|sudung|dangdung|dung|hientai|hienco|thaythe|alt|sub)/.test(comp)) {
         actualPn = val;
-      } else if (!genericPn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma")) {
+      } else if (!genericPn && (comp === "pn" || comp === "partno" || comp === "partnumber" || comp === "mapn" || comp === "ma" || comp === "sopn" || comp === "mahang" || (/(pn|part)/.test(comp) && !/(snbn|picklip|pickslip)/.test(comp)))) {
         genericPn = val;
       } else if (!dc && (comp === "dc" || comp === "datecode" || comp === "mfg" || comp === "ngaysx")) {
         dc = val;
+      } else if (!name && !isChemicalExpiryHeader(k) && /(ten hoa chat|hoa chat|chemical|cleaner|ten|name|description|desc)/.test(norm)) {
+        name = val;
       }
     }
 
@@ -2248,8 +2248,8 @@
         var comp2 = norm2.replace(/[^a-z0-9]/g, "");
         if (
           isChemicalExpiryHeader(k2) ||
-          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|dc)$/.test(comp2) ||
-          (/(pn|part)/.test(comp2) && /(task|thucte|actual|real|kho|moi|cu)/.test(comp2))
+          /^(picklip|pickslip|psl|pslno|snbn|snbatchno|snbatch|batchno|batch|lot|lotno|sn|pn|partno|partnumber|mapn|ma|sopn|mahang|dc)$/.test(comp2) ||
+          /(pn|part)/.test(comp2)
         ) {
           continue;
         }
