@@ -2381,10 +2381,13 @@
         }
 
         if (score > 0) {
+          var isExpiredLot = specs.expiryInfo && specs.expiryInfo.status === "expired";
+          var hasExpiryDays = specs.expiryInfo && typeof specs.expiryInfo.daysRemaining === "number";
           matched.push({
             specs: specs,
             score: score,
-            statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+            statusRank: isExpiredLot ? 2 : (hasExpiryDays ? 0 : 1),
+            daysRemaining: hasExpiryDays ? specs.expiryInfo.daysRemaining : Number.POSITIVE_INFINITY
           });
         }
       }
@@ -2392,6 +2395,7 @@
       matched.sort(function (a, b) {
         if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
         if (b.score !== a.score) return b.score - a.score;
+        if (a.daysRemaining !== b.daysRemaining) return a.daysRemaining - b.daysRemaining;
         return a.specs.name.localeCompare(b.specs.name);
       });
 

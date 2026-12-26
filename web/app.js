@@ -5524,8 +5524,11 @@
         chemInp.type = "text";
         chemInp.id = inputId;
         chemInp.name = col;
-        chemInp.className = "form-input record-custom-input";
+        chemInp.className = "form-input record-custom-input record-chem-readonly";
         chemInp.setAttribute("data-field-input", "1");
+        chemInp.setAttribute("aria-readonly", "true");
+        chemInp.readOnly = true;
+        chemInp.tabIndex = -1;
         chemInp.placeholder = "Các PN thực tế đã chọn (cách nhau bởi dấu phẩy ,)...";
         chemInp.value = val;
 
@@ -5542,6 +5545,7 @@
         function renderMultiChemChips() {
           multiChipsRow.innerHTML = "";
           var codes = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          chemInp.hidden = codes.length === 0;
           multiChipsRow.hidden = codes.length === 0;
           codes.forEach(function (codeStr) {
             var chipBtn = document.createElement("button");
@@ -5620,7 +5624,7 @@
             var emptyDiv = document.createElement("div");
             emptyDiv.className = "ac-dropdown-status";
             emptyDiv.textContent = searchChemInp.value.trim()
-              ? "Không thấy trong hoa chat — có thể gõ thẳng PN vào ô bên dưới."
+              ? "Không thấy hóa chất phù hợp trong Phần 5 (hoa chat)."
               : "Chưa có dữ liệu hóa chất từ Phần 5.";
             chemDropdown.appendChild(emptyDiv);
             chemDropdown.hidden = false;
@@ -5697,11 +5701,6 @@
             if (firstOpt) firstOpt.click();
           }
         });
-        chemInp.addEventListener("input", function () {
-          renderMultiChemChips();
-          if (!chemDropdown.hidden) renderChemPickerDropdown();
-        });
-
         renderMultiChemChips();
         comboboxWrap.appendChild(searchChemInp);
         comboboxWrap.appendChild(chemDropdown);

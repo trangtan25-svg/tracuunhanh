@@ -881,3 +881,42 @@ test("filterChemicalOptionsForPicker searches by name or P/N while returning P/N
   assert.equal(mixedPicker[0].pn, "REAL-MEK-99");
   assert.equal(mixedPicker[0].name, "Dung môi MEK");
 });
+
+test("findChemicalsForTaskRow prioritizes usable batch expiring soonest (FEFO)", () => {
+  const samePnDifferentLots = [
+    {
+      "TÊN HÓA CHẤT": "Cleaner Multi-Lot",
+      "P/N": "CL-LOT-01",
+      "SN/BN": "LOT-FAR",
+      PICKLIP: "PSL-FAR",
+      "EXPIRES DATE": "20/11/2027"
+    },
+    {
+      "TÊN HÓA CHẤT": "Cleaner Multi-Lot",
+      "P/N": "CL-LOT-01",
+      "SN/BN": "LOT-EXPIRED",
+      PICKLIP: "PSL-OLD",
+      "EXPIRES DATE": "01/01/2024"
+    },
+    {
+      "TÊN HÓA CHẤT": "Cleaner Multi-Lot",
+      "P/N": "CL-LOT-01",
+      "SN/BN": "LOT-SOON",
+      PICKLIP: "PSL-SOON",
+      "EXPIRES DATE": "15/05/2026"
+    },
+    {
+      "TÊN HÓA CHẤT": "Cleaner Multi-Lot",
+      "P/N": "CL-LOT-01",
+      "SN/BN": "LOT-MID",
+      PICKLIP: "PSL-MID",
+      "EXPIRES DATE": "10/02/2027"
+    }
+  ];
+  const refDate = new Date(2026, 4, 1); // 01/05/2026
+  const ordered = Engine.findChemicalsForTaskRow({ "hóa chất": "CL-LOT-01" }, samePnDifferentLots, refDate);
+  assert.deepEqual(
+    ordered.items.map((x) => x.batch),
+    ["LOT-SOON", "LOT-MID", "LOT-FAR", "LOT-EXPIRED"]
+  );
+});

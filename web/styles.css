@@ -3070,3 +3070,11 @@ mark.search-mark {
 .ac-option.is-picked .ac-option-code {
   color: #047857;
 }
+
+.record-chem-readonly {
+  pointer-events: none;
+  background-color: #f8fafc;
+  color: #334155;
+  cursor: default;
+  user-select: none;
+}

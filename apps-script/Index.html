@@ -3090,6 +3090,14 @@ mark.search-mark {
   color: #047857;
 }
 
+.record-chem-readonly {
+  pointer-events: none;
+  background-color: #f8fafc;
+  color: #334155;
+  cursor: default;
+  user-select: none;
+}
+
 </style>
 </head>
 
@@ -3997,165 +4005,8 @@ mark.search-mark {
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script>
-/**
- * Cấu hình kết nối dữ liệu Google Sheet cho Website Tra Cứu Nhanh.
- */
-window.SHEET_SEARCH_CONFIG = {
-  APPS_SCRIPT_URL: "",
-  VERCEL_API_ENDPOINT: "/api/sheet",
-  VERCEL_CHAT_ENDPOINT: "/api/chat",
-  // GID của các tab trong file TRACUUNHANH
-  DEFAULT_GID: "146305735",       // DATA  TASK SEARCH
-  DATA_CONF_GID: "2097957767",    // DATA CONF (tra dòng tàu bay cho AC)
-  CREAT_TASK_GID: "1750926827",   // creat task
-  DATA_PN_TAB: "search pn",       // Tên tab tra cứu Part Number
-  DATA_PN_GID: "",                // Tự động nhận diện từ availableTabs (hoặc điền tay GID nếu muốn)
-  DATA_CHEM_TAB: "hoa chat",      // Tên tab tra cứu hóa chất
-  DATA_CHEM_GID: "",              // Tự động nhận diện từ availableTabs (hoặc điền tay GID nếu muốn)
-  APP_TITLE: "DATA TASK SEARCH",
-  APP_SUBTITLE: "Tra cứu nhanh & Tạo Task • Máy tính, iPad, Điện thoại",
-  PAGE_SIZE: 24,
-  CLIENT_CACHE_TTL_SECONDS: 120
-};
-
-</script>
-  <script>
-/**
- * Dữ liệu mẫu bám sát cấu trúc tab "DATA  TASK SEARCH" (gid=146305735).
- */
-window.SHEET_SEARCH_SAMPLE_DATA = {
-  ok: true,
-  mode: "demo",
-  sheetTitle: "TRACUUNHANH (Mẫu)",
-  tabName: "DATA  TASK SEARCH",
-  gid: "146305735",
-  cached: false,
-  updatedAt: "2026-12-03T04:27:00.000Z",
-  headers: ["ID", "Funtion", "TYPE2", "A/C", "CONTENT", "TASK", "CAT"],
-  rows: [
-    {
-      _row: 2,
-      "ID": "1",
-      "Funtion": "CAB",
-      "TYPE2": "ATT SEAT",
-      "A/C": "A350",
-      "CONTENT": "Cabin Attendant Seat Description and operation",
-      "TASK": "SD A350-A-25-22-XX-01001-04CA-A",
-      "CAT": "CAB-LV1"
-    },
-    {
-      _row: 584,
-      "ID": "520",
-      "Funtion": "CAB",
-      "TYPE2": "NÔI",
-      "A/C": "B787",
-      "CONTENT": "THAY THẾ NÔI",
-      "TASK": "MNT-SOP-P58.4",
-      "CAT": "CAB-LV1"
-    },
-    {
-      _row: 585,
-      "ID": "530",
-      "Funtion": "CAB",
-      "TYPE2": "PAX SEAT",
-      "A/C": "B787",
-      "CONTENT": "RPL  BUCKLE HALF ASY",
-      "TASK": "DMC-B787-A-25-25-01-54D-520/720A-A",
-      "CAT": "CAB-LV2"
-    }
-  ]
-};
-
-/**
- * Dữ liệu mẫu dự phòng cho Phần 4 (DATA CONF) khi mở trực tiếp file HTML offline.
- */
-window.SHEET_CONF_SAMPLE_DATA = {
-  ok: true,
-  mode: "demo",
-  tabName: "DATA CONF",
-  headers: ["ID", "A/C", "TYPE A/C", "MSN", "IFE", "FAK", "EEL", "SEAT COVER"],
-  rows: [
-    {
-      _row: 2,
-      "ID": "1",
-      "A/C": "A874",
-      "TYPE A/C": "B787-10",
-      "MSN": "60290",
-      "IFE": "EX3",
-      "FAK": "TYPE A",
-      "EEL": "EMPOWER",
-      "SEAT COVER": "BLUE LEATHER"
-    },
-    {
-      _row: 3,
-      "ID": "2",
-      "A/C": "A897",
-      "TYPE A/C": "A350-B",
-      "MSN": "197",
-      "IFE": "RAVE",
-      "FAK": "TYPE B",
-      "EEL": "EMPOWER",
-      "SEAT COVER": "FABRIC VNA"
-    }
-  ]
-};
-
-/**
- * Dữ liệu mẫu dự phòng cho Phần 3 (search pn) khi mở trực tiếp file HTML offline.
- */
-window.SHEET_PN_SAMPLE_DATA = {
-  ok: true,
-  mode: "demo",
-  tabName: "search pn",
-  headers: ["ID", "A/C", "DESCRIPTION", "P/N", "ALT P/N", "TÀI LIỆU", "GHI CHÚ"],
-  rows: [
-    {
-      _row: 2,
-      "ID": "1",
-      "A/C": "A350",
-      "DESCRIPTION": "Cabin Attendant Seat Belt",
-      "P/N": "502985-401-2351",
-      "ALT P/N": "502985-403-2351",
-      "TÀI LIỆU": "CMM 25-22-01",
-      "GHI CHÚ": "Mẫu ngoại tuyến"
-    },
-    {
-      _row: 3,
-      "ID": "2",
-      "A/C": "B787",
-      "DESCRIPTION": "Buckle Half Assembly Pax Seat",
-      "P/N": "801417-01-01",
-      "ALT P/N": "—",
-      "TÀI LIỆU": "DMC-B787-A-25-25-01",
-      "GHI CHÚ": "Mẫu ngoại tuyến"
-    }
-  ]
-};
-
-/**
- * Dữ liệu mẫu dự phòng cho Phần 5 (hoa chat) khi mở trực tiếp file HTML offline.
- */
-window.SHEET_CHEM_SAMPLE_DATA = {
-  ok: true,
-  mode: "demo",
-  tabName: "hoa chat",
-  headers: ["ID", "TÊN HÓA CHẤT", "P/N", "SN/BN", "PICKLIP", "EXPIRES DATE", "GHI CHÚ"],
-  rows: [
-    {
-      _row: 2,
-      "ID": "1",
-      "TÊN HÓA CHẤT": "3M Scotch-Weld EC-1300L",
-      "P/N": "EC-1300L",
-      "SN/BN": "B251109",
-      "PICKLIP": "PSL-01",
-      "EXPIRES DATE": "15/06/2027",
-      "GHI CHÚ": "Keo dán cao su, thảm (Mẫu ngoại tuyến)"
-    }
-  ]
-};
-
-</script>
+  <script src="./config.js"></script>
+  <script src="./sample-data.js"></script>
   <script>
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -6810,10 +6661,13 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         }
 
         if (score > 0) {
+          var isExpiredLot = specs.expiryInfo && specs.expiryInfo.status === "expired";
+          var hasExpiryDays = specs.expiryInfo && typeof specs.expiryInfo.daysRemaining === "number";
           matched.push({
             specs: specs,
             score: score,
-            statusRank: statusOrder[specs.expiryInfo.status] !== undefined ? statusOrder[specs.expiryInfo.status] : 1
+            statusRank: isExpiredLot ? 2 : (hasExpiryDays ? 0 : 1),
+            daysRemaining: hasExpiryDays ? specs.expiryInfo.daysRemaining : Number.POSITIVE_INFINITY
           });
         }
       }
@@ -6821,6 +6675,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       matched.sort(function (a, b) {
         if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
         if (b.score !== a.score) return b.score - a.score;
+        if (a.daysRemaining !== b.daysRemaining) return a.daysRemaining - b.daysRemaining;
         return a.specs.name.localeCompare(b.specs.name);
       });
 
@@ -12537,8 +12392,11 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         chemInp.type = "text";
         chemInp.id = inputId;
         chemInp.name = col;
-        chemInp.className = "form-input record-custom-input";
+        chemInp.className = "form-input record-custom-input record-chem-readonly";
         chemInp.setAttribute("data-field-input", "1");
+        chemInp.setAttribute("aria-readonly", "true");
+        chemInp.readOnly = true;
+        chemInp.tabIndex = -1;
         chemInp.placeholder = "Các PN thực tế đã chọn (cách nhau bởi dấu phẩy ,)...";
         chemInp.value = val;
 
@@ -12555,6 +12413,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
         function renderMultiChemChips() {
           multiChipsRow.innerHTML = "";
           var codes = Engine.parseChemicalCodesList ? Engine.parseChemicalCodesList(chemInp.value) : [];
+          chemInp.hidden = codes.length === 0;
           multiChipsRow.hidden = codes.length === 0;
           codes.forEach(function (codeStr) {
             var chipBtn = document.createElement("button");
@@ -12633,7 +12492,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
             var emptyDiv = document.createElement("div");
             emptyDiv.className = "ac-dropdown-status";
             emptyDiv.textContent = searchChemInp.value.trim()
-              ? "Không thấy trong hoa chat — có thể gõ thẳng PN vào ô bên dưới."
+              ? "Không thấy hóa chất phù hợp trong Phần 5 (hoa chat)."
               : "Chưa có dữ liệu hóa chất từ Phần 5.";
             chemDropdown.appendChild(emptyDiv);
             chemDropdown.hidden = false;
@@ -12710,11 +12569,6 @@ window.SHEET_CHEM_SAMPLE_DATA = {
             if (firstOpt) firstOpt.click();
           }
         });
-        chemInp.addEventListener("input", function () {
-          renderMultiChemChips();
-          if (!chemDropdown.hidden) renderChemPickerDropdown();
-        });
-
         renderMultiChemChips();
         comboboxWrap.appendChild(searchChemInp);
         comboboxWrap.appendChild(chemDropdown);
