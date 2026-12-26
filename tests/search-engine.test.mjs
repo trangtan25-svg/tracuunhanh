@@ -708,3 +708,39 @@ test("collectDistinctFieldValues and suggestPart1ContentAndTask support Part 1 d
   assert.equal(sug.contents[0].content, "Thay thế bọc ghế Y");
   assert.ok(sug.tasks.some((t) => t.task === "AMM 25-21-00"));
 });
+
+test("getRecordFieldMode and suggestRecordFieldValues work across Parts 2-5 with compact suggestions", () => {
+  // Part 2 (creat task)
+  assert.equal(Engine.getRecordFieldMode([], "AC", "part2"), "select");
+  assert.equal(Engine.getRecordFieldMode([], "Loại công việc", "part2"), "select");
+  assert.equal(Engine.getRecordFieldMode([], "Nội dụng WO", "part2"), "free");
+
+  // Part 3 (search pn)
+  assert.equal(Engine.getRecordFieldMode([], "A/C", "part3"), "select");
+  assert.equal(Engine.getRecordFieldMode([], "P/N", "part3"), "free");
+  assert.equal(Engine.getRecordFieldMode([], "DESCRIPTION", "part3"), "free");
+
+  // Part 4 (DATA CONF): A/C & MSN are unique per aircraft -> free; TYPE A/C, IFE, FAK, EEL -> select
+  assert.equal(Engine.getRecordFieldMode([], "A/C", "part4"), "free");
+  assert.equal(Engine.getRecordFieldMode([], "MSN", "part4"), "free");
+  assert.equal(Engine.getRecordFieldMode([], "TYPE A/C", "part4"), "select");
+  assert.equal(Engine.getRecordFieldMode([], "IFE", "part4"), "select");
+
+  // Part 5 (hoa chat)
+  assert.equal(Engine.getRecordFieldMode([], "LOẠI / NHÓM", "part5"), "select");
+  assert.equal(Engine.getRecordFieldMode([], "TÊN HÓA CHẤT", "part5"), "free");
+
+  const pnRows = [
+    { "A/C": "A350", DESCRIPTION: "Cabin Attendant Seat Belt", "P/N": "502985-401" },
+    { "A/C": "B787", DESCRIPTION: "Buckle Half Assembly", "P/N": "801417-01" },
+    { "A/C": "A350", DESCRIPTION: "Seat Cushion Cover Y/C", "P/N": "350-SC-01" }
+  ];
+  const sug = Engine.suggestRecordFieldValues(pnRows, "DESCRIPTION", {
+    selectedValues: { "A/C": "A350" },
+    typedText: "seat",
+    limit: 5
+  });
+  assert.ok(sug.length >= 1);
+  assert.equal(sug[0].meta, "A350");
+  assert.ok(sug.some((x) => x.value.includes("Seat")));
+});

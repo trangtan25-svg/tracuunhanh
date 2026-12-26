@@ -1892,6 +1892,154 @@
     };
   }
 
+  /**
+   * Xác định chế độ nhập liệu cho từng cột ở mọi Phần (1..5):
+   * - "id": cột ID tự động
+   * - "select": các cột phân loại/cấu hình lặp lại (chọn từ dữ liệu có sẵn + cho phép tự nhập thêm)
+   * - "free": các cột nội dung, tên, mã P/N, vị trí, tài liệu (tự điền + gợi ý điền)
+   */
+  function getRecordFieldMode(rows, colName, partKey) {
+    var colRaw = String(colName || "").trim();
+    var colUpper = colRaw.toUpperCase();
+    if (colUpper === "ID") return "id";
+
+    var normCol = normalizeVietnamese(colRaw);
+    var compactCol = normCol.replace(/[^a-z0-9]/g, "");
+
+    if (partKey === "part1") {
+      return (colUpper === "CONTENT" || colUpper === "TASK") ? "free" : "select";
+    }
+
+    // Các cột luôn là tự điền + gợi ý điền
+    if (
+      /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|rev)$/.test(compactCol) ||
+      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|part number|alt p\/n|tai lieu|vi tri|ten hoa chat)/.test(normCol)
+    ) {
+      return "free";
+    }
+
+    // Ở DATA CONF (part4), A/C (số đăng ký tàu bay) luôn là giá trị mới riêng từng chiếc -> cho phép tự điền + gợi ý
+    if (partKey === "part4" && (compactCol === "ac")) {
+      return "free";
+    }
+
+    // Các cột phân loại / thông số lặp lại rõ ràng -> chọn từ dữ liệu trước
+    if (
+      /^(ac|actype|typeac|typac|type|type2|funtion|function|cat|loaicongviec|nhom|loai|loainhom|ife|fak|eel|seatcover|ofcr|ofar|confrem|conftham|soghe|khuvuc|hang|donvi|dvt|unit|tinhtrang|status)$/.test(compactCol) ||
+      /(loai|nhom|funtion|function|type|cat|ife|fak|eel|seat cover|khu vuc|tinh trang|don vi)/.test(normCol)
+    ) {
+      return "select";
+    }
+
+    // Fallback theo dữ liệu thật của bảng: nếu giá trị ngắn và có độ lặp lại cao -> select
+    if (Array.isArray(rows) && rows.length >= 4) {
+      var distinct = collectDistinctFieldValues(rows, colRaw);
+      if (distinct.length >= 1 && distinct.length <= 35) {
+        var totalLen = 0;
+        for (var i = 0; i < distinct.length; i++) totalLen += distinct[i].length;
+        if (totalLen / distinct.length <= 30) {
+          return "select";
+        }
+      }
+    }
+
+    return "free";
+  }
+
+  /**
+   * Gợi ý điền nhanh gọn nhẹ cho bất kỳ cột tự điền nào ở Phần 1..5,
+   * lọc theo các giá trị đã chọn ở biểu mẫu và từ khóa đang gõ.
+   */
+  function suggestRecordFieldValues(rows, colName, opts) {
+    var list = Array.isArray(rows) ? rows : [];
+    var col = String(colName || "").trim();
+    if (!col || list.length === 0) return [];
+
+    var o = opts && typeof opts === "object" ? opts : {};
+    var selectedValues = o.selectedValues && typeof o.selectedValues === "object" ? o.selectedValues : {};
+    var typedText = String(o.typedText || "").trim();
+    var limit = Math.max(1, Number(o.limit) || 5);
+
+    var tokens = tokenizeQuery(typedText);
+    var expanded = tokens.length > 0 ? expandChatKeywords(normalizeVietnamese(typedText), tokens) : [];
+    var selKeys = Object.keys(selectedValues);
+
+    var counts = {};
+    var bestItemByVal = {};
+
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i];
+      if (!row || typeof row !== "object") continue;
+      var val = String(row[col] == null ? "" : row[col]).trim();
+      if (!val || val === "—") continue;
+
+      var valNorm = normalizeVietnamese(val);
+      var score = 1;
+
+      for (var s = 0; s < selKeys.length; s++) {
+        var sCol = selKeys[s];
+        var sVal = normalizeVietnamese(selectedValues[sCol] || "");
+        if (!sVal || sVal === "__custom__") continue;
+        var rowS = normalizeVietnamese(row[sCol] || "");
+        if (rowS && rowS === sVal) score += 8;
+        else if (rowS && (rowS.indexOf(sVal) !== -1 || sVal.indexOf(rowS) !== -1)) score += 5;
+        else if (rowS) score -= 2;
+      }
+
+      if (tokens.length > 0) {
+        var tokHits = 0;
+        for (var t = 0; t < tokens.length; t++) {
+          if (tokens[t].length < 2) continue;
+          if (valNorm.indexOf(tokens[t]) !== -1) {
+            score += 8;
+            tokHits += 1;
+          }
+        }
+        for (var e = 0; e < expanded.length; e++) {
+          if (valNorm.indexOf(normalizeVietnamese(expanded[e])) !== -1) {
+            score += 3;
+            tokHits += 1;
+          }
+        }
+        if (tokHits === 0) continue;
+      }
+
+      counts[valNorm] = (counts[valNorm] || 0) + 1;
+
+      // Gom thông tin ngữ cảnh ngắn gọn (1-2 cột liên quan) để dễ phân biệt
+      var metaParts = [];
+      for (var mk = 0; mk < selKeys.length && metaParts.length < 2; mk++) {
+        var mv = String(row[selKeys[mk]] || "").trim();
+        if (mv && mv !== "—" && mv !== val) metaParts.push(mv);
+      }
+      if (!bestItemByVal[valNorm] || score > bestItemByVal[valNorm].score) {
+        bestItemByVal[valNorm] = {
+          value: val,
+          meta: metaParts.join(" • "),
+          score: score
+        };
+      }
+    }
+
+    var results = Object.keys(bestItemByVal).map(function (k) {
+      var item = bestItemByVal[k];
+      return {
+        value: item.value,
+        meta: item.meta,
+        score: item.score + Math.min(4, counts[k] || 0)
+      };
+    });
+
+    results.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.value.localeCompare(b.value);
+    });
+
+    return results.slice(0, limit).map(function (x) {
+      return { value: x.value, meta: x.meta };
+    });
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -1918,6 +2066,8 @@
     parseAiInlineSegments: parseAiInlineSegments,
     collectDistinctFieldValues: collectDistinctFieldValues,
     suggestPart1ContentAndTask: suggestPart1ContentAndTask,
+    getRecordFieldMode: getRecordFieldMode,
+    suggestRecordFieldValues: suggestRecordFieldValues,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
     filterAircraftOptions: filterAircraftOptions
