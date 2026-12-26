@@ -6156,8 +6156,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
 
     // Các cột luôn là tự điền + gợi ý điền
     if (
-      /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|rev)$/.test(compactCol) ||
-      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|part number|alt p\/n|tai lieu|vi tri|ten hoa chat)/.test(normCol)
+      /^(content|task|msn|pn|partno|partnumber|altpn|description|desc|ten|tenhoachat|ma|mapn|tailieu|vitri|noidungwo|noidungtraloi|ghichu|note|remark|congdung|hansudung|hsd|expiresdate|expiredate|expirydate|expdate|expirationdate|rev)$/.test(compactCol) ||
+      /(noi dung|description|mo ta|ghi chu|cong dung|han su dung|expir|part number|alt p\/n|tai lieu|vi tri|ten hoa chat)/.test(normCol)
     ) {
       return "free";
     }
@@ -6290,11 +6290,10 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     return (
       comp === "hsd" ||
       comp === "exp" ||
-      comp === "expiry" ||
-      comp === "expired" ||
-      comp === "expirydate" ||
+      comp === "expdate" ||
       comp === "ngayhh" ||
-      /(han su dung|ngay het han|het han|expiry|shelf life|exp date)/.test(norm)
+      /^expir/.test(comp) ||
+      /(han su dung|ngay het han|het han|expir|shelf life|exp date)/.test(norm)
     );
   }
 
@@ -6302,7 +6301,8 @@ window.SHEET_CHEM_SAMPLE_DATA = {
     var s = String(rawStr == null ? "" : rawStr).trim();
     if (!s || s === "—" || s === "-") return null;
 
-    // Loại bỏ phần giờ nếu có (vd: "26/12/2026 00:00:00")
+    // Bỏ tiền tố/hậu tố ghi chú nếu có (vd: "HSD: 15/01/2027", "2027-01-15 00:00:00")
+    s = s.replace(/^(?:hsd|exp(?:ires?)?(?:\s*date)?|ngay\s*het\s*han)\s*[:#-]?\s*/i, "").trim();
     s = s.replace(/\s+\d{1,2}:\d{2}(?::\d{2})?.*$/, "").trim();
 
     function makeValidDate(y, m, d) {
@@ -6318,7 +6318,7 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       return makeValidDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10), parseInt(isoMatch[3], 10));
     }
 
-    // 2. DD/MM/YYYY hoặc DD-MM-YYYY hoặc DD.MM.YYYY (ưu tiên chuẩn VN ngày/tháng/năm; fallback MM/DD nếu phần giữa > 12)
+    // 2. DD/MM/YYYY hoặc DD-MM-YYYY hoặc DD.MM.YYYY (ưu tiên chuẩn VN; fallback MM/DD nếu phần giữa > 12)
     var dmyMatch = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
     if (dmyMatch) {
       var p1 = parseInt(dmyMatch[1], 10);
@@ -6331,34 +6331,53 @@ window.SHEET_CHEM_SAMPLE_DATA = {
       return makeValidDate(yr, p2, p1);
     }
 
-    // 3. MM/YYYY hoặc MM-YYYY (tính đến ngày cuối cùng của tháng đó)
-    var myMatch = s.match(/^(\d{1,2})[-/.](\d{4})$/);
+    // 3. MM/YYYY hoặc MM-YYYY hoặc MM/YY (tính đến ngày cuối cùng của tháng đó)
+    var myMatch = s.match(/^(\d{1,2})[-/.](\d{2}|\d{4})$/);
     if (myMatch) {
       var mo = parseInt(myMatch[1], 10);
-      var y4 = parseInt(myMatch[2], 10);
+      var y4Raw = parseInt(myMatch[2], 10);
+      var y4 = y4Raw < 100 ? 2000 + y4Raw : y4Raw;
       if (mo >= 1 && mo <= 12 && y4 >= 1990 && y4 <= 2100) {
         return new Date(y4, mo, 0);
       }
     }
 
-    // 4. Định dạng tháng chữ tiếng Anh: 31 Dec 2026 / 31-DEC-2026 / Dec 2026
+    // 4. YYYY-MM hoặc YYYY/MM
+    var ymMatch = s.match(/^(\d{4})[-/.](\d{1,2})$/);
+    if (ymMatch) {
+      var yIso = parseInt(ymMatch[1], 10);
+      var mIso = parseInt(ymMatch[2], 10);
+      if (mIso >= 1 && mIso <= 12 && yIso >= 1990 && yIso <= 2100) {
+        return new Date(yIso, mIso, 0);
+      }
+    }
+
+    // 5. Định dạng tháng chữ tiếng Anh: 31 Dec 2026 / 31/DEC/2026 / 31-Dec-26 / Dec 31, 2026 / Dec-26 / Dec 2026
     var monthMap = {
       jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
       apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
       aug: 8, august: 8, sep: 9, sept: 9, september: 9,
       oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
     };
-    var dMonY = s.match(/^(\d{1,2})[\s-]+([a-zA-Z]+)[\s-]+(\d{2,4})$/);
+    var dMonY = s.match(/^(\d{1,2})[\s/-]+([a-zA-Z]+)[\s/-]+(\d{2,4})$/);
     if (dMonY) {
       var monNum = monthMap[dMonY[2].toLowerCase()];
       var yParsed = parseInt(dMonY[3], 10);
       if (yParsed < 100) yParsed += 2000;
       if (monNum) return makeValidDate(yParsed, monNum, parseInt(dMonY[1], 10));
     }
-    var monY = s.match(/^([a-zA-Z]+)[\s/-]+(\d{4})$/);
+    var monDY = s.match(/^([a-zA-Z]+)[\s/-]+(\d{1,2}),?\s+(\d{2,4})$/);
+    if (monDY) {
+      var monNumMd = monthMap[monDY[1].toLowerCase()];
+      var yParsedMd = parseInt(monDY[3], 10);
+      if (yParsedMd < 100) yParsedMd += 2000;
+      if (monNumMd) return makeValidDate(yParsedMd, monNumMd, parseInt(monDY[2], 10));
+    }
+    var monY = s.match(/^([a-zA-Z]+)[\s/-]+(\d{2}|\d{4})$/);
     if (monY) {
       var monNum2 = monthMap[monY[1].toLowerCase()];
-      var yParsed2 = parseInt(monY[2], 10);
+      var yParsed2Raw = parseInt(monY[2], 10);
+      var yParsed2 = yParsed2Raw < 100 ? 2000 + yParsed2Raw : yParsed2Raw;
       if (monNum2 && yParsed2 >= 1990 && yParsed2 <= 2100) {
         return new Date(yParsed2, monNum2, 0);
       }

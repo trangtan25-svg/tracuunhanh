@@ -766,4 +766,14 @@ test("getChemicalExpiryStatus classifies expired (<today), expiring_soon (<=1 mo
   assert.equal(Engine.getChemicalExpiryStatus(validRow, refNow).status, "valid");
   assert.equal(Engine.getChemicalExpiryStatus(monthOnlyRow, refNow).status, "expiring_soon"); // 31/12/2026 <= 26/01/2027
   assert.equal(Engine.getChemicalExpiryStatus(textOnlyRow, refNow).status, "none");
+
+  // Hỗ trợ đúng tên cột "EXPIRES DATE" và các kiểu viết ngày tiếng Anh / rút gọn năm
+  assert.equal(Engine.isChemicalExpiryHeader("EXPIRES DATE"), true);
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "15/01/2027" }, refNow).status, "expiring_soon");
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "20-Dec-26" }, refNow).status, "expired");
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "Jan-27" }, refNow).status, "valid"); // 31/01/2027 > 26/01/2027
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "Dec-26" }, refNow).status, "expiring_soon"); // 31/12/2026
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "15/Jan/2027" }, refNow).status, "expiring_soon");
+  assert.equal(Engine.getChemicalExpiryStatus({ "EXPIRES DATE": "Jan 10, 2027" }, refNow).status, "expiring_soon");
+  assert.equal(Engine.getRecordFieldMode([], "EXPIRES DATE", "part5"), "free");
 });
