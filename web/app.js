@@ -224,9 +224,11 @@
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
     ctQrReplyBtn: document.getElementById("ctQrReplyBtn"),
+    ctScanReplyBtn: document.getElementById("ctScanReplyBtn"),
     ctResetBtn: document.getElementById("ctResetBtn"),
     ctShareAirDropBtn: document.getElementById("ctShareAirDropBtn"),
     ctShareQrBtn: document.getElementById("ctShareQrBtn"),
+    ctScanTextBtn: document.getElementById("ctScanTextBtn"),
     ctSubmitBtn: document.getElementById("ctSubmitBtn"),
     ctListCount: document.getElementById("ctListCount"),
     ctSearchInput: document.getElementById("ctSearchInput"),
@@ -281,6 +283,13 @@
     closeShareQrBtn: document.getElementById("closeShareQrBtn"),
     shareQrBox: document.getElementById("shareQrBox"),
     shareQrHint: document.getElementById("shareQrHint"),
+    scanTextModal: document.getElementById("scanTextModal"),
+    scanTextModalTitle: document.getElementById("scanTextModalTitle"),
+    scanTextModePills: document.getElementById("scanTextModePills"),
+    scanFontDownBtn: document.getElementById("scanFontDownBtn"),
+    scanFontUpBtn: document.getElementById("scanFontUpBtn"),
+    closeScanTextBtn: document.getElementById("closeScanTextBtn"),
+    scanTextPaper: document.getElementById("scanTextPaper"),
     aiChatFab: document.getElementById("aiChatFab"),
     aiChatPanel: document.getElementById("aiChatPanel"),
     aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
@@ -682,6 +691,7 @@
     bindPart5Events();
     bindRecordCrudEvents();
     bindShareQrEvents();
+    bindScanTextEvents();
     bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
@@ -769,6 +779,10 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.scanTextModal && !dom.scanTextModal.hidden) {
+          closeScanTextModal();
+          return;
+        }
         if (dom.shareQrModal && !dom.shareQrModal.hidden) {
           closeShareModal();
           return;
@@ -806,6 +820,7 @@
         document.activeElement !== dom.confSearchInput &&
         document.activeElement !== dom.chemSearchInput &&
         dom.detailModal.hidden &&
+        (!dom.scanTextModal || dom.scanTextModal.hidden) &&
         (!dom.shareQrModal || dom.shareQrModal.hidden) &&
         (!dom.recordModal || dom.recordModal.hidden) &&
         dom.settingsModal.hidden &&
@@ -1806,6 +1821,26 @@
     });
     shareBar.appendChild(qrOpenBtn);
 
+    var scanTextBtn = document.createElement("button");
+    scanTextBtn.type = "button";
+    scanTextBtn.className = "btn btn-secondary btn-sm";
+    scanTextBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/>' +
+      "</svg><span>Quét chữ</span>";
+    scanTextBtn.addEventListener("click", function () {
+      var modes = [{ id: "all", label: "Toàn bộ", text: detailShareCtx.text }];
+      if (detailShareCtx.cleanerBlock) {
+        modes.unshift({ id: "cleaner", label: "used cleaner", text: detailShareCtx.cleanerBlock });
+      }
+      openScanTextModal({
+        title: detailShareCtx.title || "Quét vào Ghi chú",
+        modes: modes,
+        defaultModeId: detailShareCtx.cleanerBlock ? "all" : "all"
+      });
+    });
+    shareBar.appendChild(scanTextBtn);
+
     var copyAllTextBtn = document.createElement("button");
     copyAllTextBtn.type = "button";
     copyAllTextBtn.className = "copy-mini-btn";
@@ -1964,6 +1999,21 @@
               }
             });
             headBtns.appendChild(qrAllBtn);
+
+            var scanAllCleanerBtn = document.createElement("button");
+            scanAllCleanerBtn.type = "button";
+            scanAllCleanerBtn.className = "btn btn-secondary btn-sm";
+            scanAllCleanerBtn.textContent = "Quét chữ";
+            scanAllCleanerBtn.addEventListener("click", function () {
+              var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
+              if (fullBlock) {
+                openScanTextModal({
+                  title: "used cleaner (" + bestSpecsPerCode.length + " hóa chất)",
+                  modes: [{ id: "cleaner", label: "used cleaner", text: fullBlock }]
+                });
+              }
+            });
+            headBtns.appendChild(scanAllCleanerBtn);
           }
         }
 
@@ -2070,6 +2120,18 @@
                   }, "link");
                 });
                 acts.appendChild(shareCleanerBtn);
+
+                var scanOneCleanerBtn = document.createElement("button");
+                scanOneCleanerBtn.type = "button";
+                scanOneCleanerBtn.className = "copy-mini-btn";
+                scanOneCleanerBtn.textContent = "Quét chữ";
+                scanOneCleanerBtn.addEventListener("click", function () {
+                  openScanTextModal({
+                    title: "used cleaner • " + spec.name,
+                    modes: [{ id: "cleaner", label: "used cleaner", text: formattedSyntax }]
+                  });
+                });
+                acts.appendChild(scanOneCleanerBtn);
               }
 
               card.appendChild(acts);
@@ -2393,6 +2455,96 @@
       });
     }
     window.addEventListener("hashchange", handleIncomingShareHash);
+  }
+
+  /* =========================================================
+     CHỮ LỚN NỀN TRẮNG CHO IPAD QUÉT VĂN BẢN (LIVE TEXT / NOTES)
+     ========================================================= */
+
+  var scanTextState = {
+    modes: [],
+    activeModeId: "",
+    fontSize: 21
+  };
+
+  function renderScanTextModalView() {
+    if (!dom.scanTextPaper) return;
+    var active = null;
+    for (var i = 0; i < scanTextState.modes.length; i += 1) {
+      if (scanTextState.modes[i].id === scanTextState.activeModeId) {
+        active = scanTextState.modes[i];
+        break;
+      }
+    }
+    if (!active && scanTextState.modes.length > 0) {
+      active = scanTextState.modes[0];
+      scanTextState.activeModeId = active.id;
+    }
+
+    dom.scanTextPaper.textContent = active ? active.text : "";
+    dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+
+    if (dom.scanTextModePills) {
+      dom.scanTextModePills.innerHTML = "";
+      dom.scanTextModePills.hidden = scanTextState.modes.length <= 1;
+      if (scanTextState.modes.length > 1) {
+        scanTextState.modes.forEach(function (m) {
+          var pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "scan-mode-pill" + (m.id === scanTextState.activeModeId ? " is-active" : "");
+          pill.textContent = m.label;
+          pill.addEventListener("click", function () {
+            scanTextState.activeModeId = m.id;
+            renderScanTextModalView();
+          });
+          dom.scanTextModePills.appendChild(pill);
+        });
+      }
+    }
+  }
+
+  function openScanTextModal(opts) {
+    if (!dom.scanTextModal || !opts) return;
+    var rawModes = Array.isArray(opts.modes) ? opts.modes.filter(function (m) { return m && String(m.text || "").trim(); }) : [];
+    if (rawModes.length === 0) {
+      showToast("Chưa có nội dung để hiển thị quét chữ");
+      return;
+    }
+    lastFocusedEl = document.activeElement;
+    scanTextState.modes = rawModes;
+    scanTextState.activeModeId = opts.defaultModeId || rawModes[0].id;
+    if (dom.scanTextModalTitle) {
+      dom.scanTextModalTitle.textContent = opts.title || "Chữ lớn — Quét vào Ghi chú";
+    }
+    renderScanTextModalView();
+    dom.scanTextModal.hidden = false;
+    if (dom.closeScanTextBtn) dom.closeScanTextBtn.focus();
+  }
+
+  function closeScanTextModal() {
+    if (!dom.scanTextModal) return;
+    dom.scanTextModal.hidden = true;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function bindScanTextEvents() {
+    if (dom.closeScanTextBtn) {
+      dom.closeScanTextBtn.addEventListener("click", closeScanTextModal);
+    }
+    if (dom.scanFontDownBtn) {
+      dom.scanFontDownBtn.addEventListener("click", function () {
+        scanTextState.fontSize = Math.max(15, scanTextState.fontSize - 2);
+        if (dom.scanTextPaper) dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+      });
+    }
+    if (dom.scanFontUpBtn) {
+      dom.scanFontUpBtn.addEventListener("click", function () {
+        scanTextState.fontSize = Math.min(34, scanTextState.fontSize + 2);
+        if (dom.scanTextPaper) dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+      });
+    }
   }
 
   function handleIncomingShareHash() {
@@ -2719,6 +2871,38 @@
         var ctx = buildPart2ShareContext();
         if (!ctx) return;
         openShareModal(ctx, "link");
+      });
+    }
+
+    if (dom.ctScanReplyBtn) {
+      dom.ctScanReplyBtn.addEventListener("click", function () {
+        var replyText = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+        if (!replyText) {
+          showToast("Chưa có nội dung trả lời để hiển thị quét chữ");
+          return;
+        }
+        var acVal = dom.ctAcInput ? dom.ctAcInput.value.trim() : "";
+        openScanTextModal({
+          title: "Quét trả lời" + (acVal ? " • " + acVal : ""),
+          modes: [{ id: "reply", label: "Nội dung trả lời", text: replyText }]
+        });
+      });
+    }
+
+    if (dom.ctScanTextBtn) {
+      dom.ctScanTextBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        var woText = dom.ctWoInput ? dom.ctWoInput.value.trim() : "";
+        var replyText = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+        var modes = [{ id: "all", label: "Toàn bộ", text: ctx.text }];
+        if (replyText) modes.push({ id: "reply", label: "Chỉ Trả lời", text: replyText });
+        if (woText) modes.push({ id: "wo", label: "Chỉ WO", text: woText });
+        openScanTextModal({
+          title: ctx.title || "Quét Task vào Ghi chú",
+          modes: modes,
+          defaultModeId: "all"
+        });
       });
     }
 

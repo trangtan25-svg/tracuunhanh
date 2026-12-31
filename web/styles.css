@@ -3232,3 +3232,123 @@ mark.search-mark {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Live Text / Scan Text Fullscreen High-Contrast Reader
+   ============================================================ */
+.scan-text-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background-color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+
+.scan-text-overlay[hidden] {
+  display: none;
+}
+
+.scan-text-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scan-text-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.scan-text-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.scan-text-Mode-pills {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scan-mode-pill {
+  appearance: none;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scan-mode-pill.is-active {
+  background-color: #059669;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.scan-text-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scan-ctrl-btn {
+  appearance: none;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.scan-ctrl-btn.is-close {
+  background-color: #ef4444;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.scan-text-paper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background-color: #ffffff;
+  color: #000000;
+  border-radius: 14px;
+  padding: 22px 18px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+.scan-text-foot {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.scan-text-foot strong {
+  color: #e2e8f0;
+}

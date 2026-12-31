@@ -406,7 +406,8 @@
                 <div class="inline-actions">
                   <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
                   <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
-                  <button type="button" class="copy-mini-btn" id="ctQrReplyBtn" title="Tạo mã QR hoặc AirDrop câu trả lời sang iPad">QR trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctQrReplyBtn" title="Tạo mã QR mở link câu trả lời">QR trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctScanReplyBtn" title="Phóng to chữ nền trắng để iPad Quét văn bản vào Ghi chú">Quét chữ</button>
                 </div>
               </div>
 
@@ -449,7 +450,7 @@
                 <span>AirDrop</span>
               </button>
               <button type="button" class="btn btn-secondary" id="ctShareQrBtn"
-                title="Hiện mã QR Offline để iPad quét trực tiếp không cần mạng">
+                title="Hiện mã QR mở link trực tiếp">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="3" width="7" height="7" />
@@ -458,6 +459,20 @@
                   <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1" />
                 </svg>
                 <span>Mã QR</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="ctScanTextBtn"
+                title="Phóng to chữ đen nền trắng để Ghi chú iPad quét văn bản trực tiếp (0% mạng, 0% AirDrop)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <line x1="7" y1="9" x2="17" y2="9" />
+                  <line x1="7" y1="13" x2="17" y2="13" />
+                  <line x1="7" y1="17" x2="13" y2="17" />
+                </svg>
+                <span>Quét chữ</span>
               </button>
               <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -898,6 +913,26 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Live Text / Scan Text High-Contrast Fullscreen Modal -->
+  <div class="scan-text-overlay" id="scanTextModal" role="dialog" aria-modal="true"
+    aria-labelledby="scanTextModalTitle" hidden>
+    <div class="scan-text-topbar">
+      <div class="scan-text-title-group">
+        <h2 class="scan-text-title" id="scanTextModalTitle">Chữ lớn — Quét vào Ghi chú</h2>
+        <div class="scan-text-Mode-pills" id="scanTextModePills" hidden></div>
+      </div>
+      <div class="scan-text-controls">
+        <button type="button" class="scan-ctrl-btn" id="scanFontDownBtn" aria-label="Thu nhỏ chữ">A-</button>
+        <button type="button" class="scan-ctrl-btn" id="scanFontUpBtn" aria-label="Phóng to chữ">A+</button>
+        <button type="button" class="scan-ctrl-btn is-close" id="closeScanTextBtn">Đóng</button>
+      </div>
+    </div>
+    <div class="scan-text-paper" id="scanTextPaper" tabindex="0"></div>
+    <p class="scan-text-foot">
+      Trên iPad: mở <strong>Ghi chú</strong> (hoặc ô AMOS) → chạm vào chỗ trống → bấm <strong>Quét văn bản</strong> trên bàn phím → chĩa vào khung trắng bên trên.
+    </p>
   </div>
 
   <!-- AI Chatbox Floating Button & Panel (Gemini Free Tier) -->

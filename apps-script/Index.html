@@ -3252,6 +3252,126 @@ mark.search-mark {
   }
 }
 
+/* ============================================================
+   Live Text / Scan Text Fullscreen High-Contrast Reader
+   ============================================================ */
+.scan-text-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background-color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+
+.scan-text-overlay[hidden] {
+  display: none;
+}
+
+.scan-text-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scan-text-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.scan-text-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.scan-text-Mode-pills {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scan-mode-pill {
+  appearance: none;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scan-mode-pill.is-active {
+  background-color: #059669;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.scan-text-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scan-ctrl-btn {
+  appearance: none;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.scan-ctrl-btn.is-close {
+  background-color: #ef4444;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.scan-text-paper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background-color: #ffffff;
+  color: #000000;
+  border-radius: 14px;
+  padding: 22px 18px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+.scan-text-foot {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.scan-text-foot strong {
+  color: #e2e8f0;
+}
+
 </style>
 </head>
 
@@ -3642,7 +3762,8 @@ mark.search-mark {
                 <div class="inline-actions">
                   <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
                   <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
-                  <button type="button" class="copy-mini-btn" id="ctQrReplyBtn" title="Tạo mã QR hoặc AirDrop câu trả lời sang iPad">QR trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctQrReplyBtn" title="Tạo mã QR mở link câu trả lời">QR trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctScanReplyBtn" title="Phóng to chữ nền trắng để iPad Quét văn bản vào Ghi chú">Quét chữ</button>
                 </div>
               </div>
 
@@ -3685,7 +3806,7 @@ mark.search-mark {
                 <span>AirDrop</span>
               </button>
               <button type="button" class="btn btn-secondary" id="ctShareQrBtn"
-                title="Hiện mã QR Offline để iPad quét trực tiếp không cần mạng">
+                title="Hiện mã QR mở link trực tiếp">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="3" width="7" height="7" />
@@ -3694,6 +3815,20 @@ mark.search-mark {
                   <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1" />
                 </svg>
                 <span>Mã QR</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="ctScanTextBtn"
+                title="Phóng to chữ đen nền trắng để Ghi chú iPad quét văn bản trực tiếp (0% mạng, 0% AirDrop)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <line x1="7" y1="9" x2="17" y2="9" />
+                  <line x1="7" y1="13" x2="17" y2="13" />
+                  <line x1="7" y1="17" x2="13" y2="17" />
+                </svg>
+                <span>Quét chữ</span>
               </button>
               <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -4134,6 +4269,26 @@ mark.search-mark {
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Live Text / Scan Text High-Contrast Fullscreen Modal -->
+  <div class="scan-text-overlay" id="scanTextModal" role="dialog" aria-modal="true"
+    aria-labelledby="scanTextModalTitle" hidden>
+    <div class="scan-text-topbar">
+      <div class="scan-text-title-group">
+        <h2 class="scan-text-title" id="scanTextModalTitle">Chữ lớn — Quét vào Ghi chú</h2>
+        <div class="scan-text-Mode-pills" id="scanTextModePills" hidden></div>
+      </div>
+      <div class="scan-text-controls">
+        <button type="button" class="scan-ctrl-btn" id="scanFontDownBtn" aria-label="Thu nhỏ chữ">A-</button>
+        <button type="button" class="scan-ctrl-btn" id="scanFontUpBtn" aria-label="Phóng to chữ">A+</button>
+        <button type="button" class="scan-ctrl-btn is-close" id="closeScanTextBtn">Đóng</button>
+      </div>
+    </div>
+    <div class="scan-text-paper" id="scanTextPaper" tabindex="0"></div>
+    <p class="scan-text-foot">
+      Trên iPad: mở <strong>Ghi chú</strong> (hoặc ô AMOS) → chạm vào chỗ trống → bấm <strong>Quét văn bản</strong> trên bàn phím → chĩa vào khung trắng bên trên.
+    </p>
   </div>
 
   <!-- AI Chatbox Floating Button & Panel (Gemini Free Tier) -->
@@ -8089,9 +8244,11 @@ mark.search-mark {
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
     ctQrReplyBtn: document.getElementById("ctQrReplyBtn"),
+    ctScanReplyBtn: document.getElementById("ctScanReplyBtn"),
     ctResetBtn: document.getElementById("ctResetBtn"),
     ctShareAirDropBtn: document.getElementById("ctShareAirDropBtn"),
     ctShareQrBtn: document.getElementById("ctShareQrBtn"),
+    ctScanTextBtn: document.getElementById("ctScanTextBtn"),
     ctSubmitBtn: document.getElementById("ctSubmitBtn"),
     ctListCount: document.getElementById("ctListCount"),
     ctSearchInput: document.getElementById("ctSearchInput"),
@@ -8146,6 +8303,13 @@ mark.search-mark {
     closeShareQrBtn: document.getElementById("closeShareQrBtn"),
     shareQrBox: document.getElementById("shareQrBox"),
     shareQrHint: document.getElementById("shareQrHint"),
+    scanTextModal: document.getElementById("scanTextModal"),
+    scanTextModalTitle: document.getElementById("scanTextModalTitle"),
+    scanTextModePills: document.getElementById("scanTextModePills"),
+    scanFontDownBtn: document.getElementById("scanFontDownBtn"),
+    scanFontUpBtn: document.getElementById("scanFontUpBtn"),
+    closeScanTextBtn: document.getElementById("closeScanTextBtn"),
+    scanTextPaper: document.getElementById("scanTextPaper"),
     aiChatFab: document.getElementById("aiChatFab"),
     aiChatPanel: document.getElementById("aiChatPanel"),
     aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
@@ -8547,6 +8711,7 @@ mark.search-mark {
     bindPart5Events();
     bindRecordCrudEvents();
     bindShareQrEvents();
+    bindScanTextEvents();
     bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
@@ -8634,6 +8799,10 @@ mark.search-mark {
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.scanTextModal && !dom.scanTextModal.hidden) {
+          closeScanTextModal();
+          return;
+        }
         if (dom.shareQrModal && !dom.shareQrModal.hidden) {
           closeShareModal();
           return;
@@ -8671,6 +8840,7 @@ mark.search-mark {
         document.activeElement !== dom.confSearchInput &&
         document.activeElement !== dom.chemSearchInput &&
         dom.detailModal.hidden &&
+        (!dom.scanTextModal || dom.scanTextModal.hidden) &&
         (!dom.shareQrModal || dom.shareQrModal.hidden) &&
         (!dom.recordModal || dom.recordModal.hidden) &&
         dom.settingsModal.hidden &&
@@ -9671,6 +9841,26 @@ mark.search-mark {
     });
     shareBar.appendChild(qrOpenBtn);
 
+    var scanTextBtn = document.createElement("button");
+    scanTextBtn.type = "button";
+    scanTextBtn.className = "btn btn-secondary btn-sm";
+    scanTextBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/>' +
+      "</svg><span>Quét chữ</span>";
+    scanTextBtn.addEventListener("click", function () {
+      var modes = [{ id: "all", label: "Toàn bộ", text: detailShareCtx.text }];
+      if (detailShareCtx.cleanerBlock) {
+        modes.unshift({ id: "cleaner", label: "used cleaner", text: detailShareCtx.cleanerBlock });
+      }
+      openScanTextModal({
+        title: detailShareCtx.title || "Quét vào Ghi chú",
+        modes: modes,
+        defaultModeId: detailShareCtx.cleanerBlock ? "all" : "all"
+      });
+    });
+    shareBar.appendChild(scanTextBtn);
+
     var copyAllTextBtn = document.createElement("button");
     copyAllTextBtn.type = "button";
     copyAllTextBtn.className = "copy-mini-btn";
@@ -9829,6 +10019,21 @@ mark.search-mark {
               }
             });
             headBtns.appendChild(qrAllBtn);
+
+            var scanAllCleanerBtn = document.createElement("button");
+            scanAllCleanerBtn.type = "button";
+            scanAllCleanerBtn.className = "btn btn-secondary btn-sm";
+            scanAllCleanerBtn.textContent = "Quét chữ";
+            scanAllCleanerBtn.addEventListener("click", function () {
+              var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
+              if (fullBlock) {
+                openScanTextModal({
+                  title: "used cleaner (" + bestSpecsPerCode.length + " hóa chất)",
+                  modes: [{ id: "cleaner", label: "used cleaner", text: fullBlock }]
+                });
+              }
+            });
+            headBtns.appendChild(scanAllCleanerBtn);
           }
         }
 
@@ -9935,6 +10140,18 @@ mark.search-mark {
                   }, "link");
                 });
                 acts.appendChild(shareCleanerBtn);
+
+                var scanOneCleanerBtn = document.createElement("button");
+                scanOneCleanerBtn.type = "button";
+                scanOneCleanerBtn.className = "copy-mini-btn";
+                scanOneCleanerBtn.textContent = "Quét chữ";
+                scanOneCleanerBtn.addEventListener("click", function () {
+                  openScanTextModal({
+                    title: "used cleaner • " + spec.name,
+                    modes: [{ id: "cleaner", label: "used cleaner", text: formattedSyntax }]
+                  });
+                });
+                acts.appendChild(scanOneCleanerBtn);
               }
 
               card.appendChild(acts);
@@ -10258,6 +10475,96 @@ mark.search-mark {
       });
     }
     window.addEventListener("hashchange", handleIncomingShareHash);
+  }
+
+  /* =========================================================
+     CHỮ LỚN NỀN TRẮNG CHO IPAD QUÉT VĂN BẢN (LIVE TEXT / NOTES)
+     ========================================================= */
+
+  var scanTextState = {
+    modes: [],
+    activeModeId: "",
+    fontSize: 21
+  };
+
+  function renderScanTextModalView() {
+    if (!dom.scanTextPaper) return;
+    var active = null;
+    for (var i = 0; i < scanTextState.modes.length; i += 1) {
+      if (scanTextState.modes[i].id === scanTextState.activeModeId) {
+        active = scanTextState.modes[i];
+        break;
+      }
+    }
+    if (!active && scanTextState.modes.length > 0) {
+      active = scanTextState.modes[0];
+      scanTextState.activeModeId = active.id;
+    }
+
+    dom.scanTextPaper.textContent = active ? active.text : "";
+    dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+
+    if (dom.scanTextModePills) {
+      dom.scanTextModePills.innerHTML = "";
+      dom.scanTextModePills.hidden = scanTextState.modes.length <= 1;
+      if (scanTextState.modes.length > 1) {
+        scanTextState.modes.forEach(function (m) {
+          var pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "scan-mode-pill" + (m.id === scanTextState.activeModeId ? " is-active" : "");
+          pill.textContent = m.label;
+          pill.addEventListener("click", function () {
+            scanTextState.activeModeId = m.id;
+            renderScanTextModalView();
+          });
+          dom.scanTextModePills.appendChild(pill);
+        });
+      }
+    }
+  }
+
+  function openScanTextModal(opts) {
+    if (!dom.scanTextModal || !opts) return;
+    var rawModes = Array.isArray(opts.modes) ? opts.modes.filter(function (m) { return m && String(m.text || "").trim(); }) : [];
+    if (rawModes.length === 0) {
+      showToast("Chưa có nội dung để hiển thị quét chữ");
+      return;
+    }
+    lastFocusedEl = document.activeElement;
+    scanTextState.modes = rawModes;
+    scanTextState.activeModeId = opts.defaultModeId || rawModes[0].id;
+    if (dom.scanTextModalTitle) {
+      dom.scanTextModalTitle.textContent = opts.title || "Chữ lớn — Quét vào Ghi chú";
+    }
+    renderScanTextModalView();
+    dom.scanTextModal.hidden = false;
+    if (dom.closeScanTextBtn) dom.closeScanTextBtn.focus();
+  }
+
+  function closeScanTextModal() {
+    if (!dom.scanTextModal) return;
+    dom.scanTextModal.hidden = true;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function bindScanTextEvents() {
+    if (dom.closeScanTextBtn) {
+      dom.closeScanTextBtn.addEventListener("click", closeScanTextModal);
+    }
+    if (dom.scanFontDownBtn) {
+      dom.scanFontDownBtn.addEventListener("click", function () {
+        scanTextState.fontSize = Math.max(15, scanTextState.fontSize - 2);
+        if (dom.scanTextPaper) dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+      });
+    }
+    if (dom.scanFontUpBtn) {
+      dom.scanFontUpBtn.addEventListener("click", function () {
+        scanTextState.fontSize = Math.min(34, scanTextState.fontSize + 2);
+        if (dom.scanTextPaper) dom.scanTextPaper.style.fontSize = scanTextState.fontSize + "px";
+      });
+    }
   }
 
   function handleIncomingShareHash() {
@@ -10584,6 +10891,38 @@ mark.search-mark {
         var ctx = buildPart2ShareContext();
         if (!ctx) return;
         openShareModal(ctx, "link");
+      });
+    }
+
+    if (dom.ctScanReplyBtn) {
+      dom.ctScanReplyBtn.addEventListener("click", function () {
+        var replyText = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+        if (!replyText) {
+          showToast("Chưa có nội dung trả lời để hiển thị quét chữ");
+          return;
+        }
+        var acVal = dom.ctAcInput ? dom.ctAcInput.value.trim() : "";
+        openScanTextModal({
+          title: "Quét trả lời" + (acVal ? " • " + acVal : ""),
+          modes: [{ id: "reply", label: "Nội dung trả lời", text: replyText }]
+        });
+      });
+    }
+
+    if (dom.ctScanTextBtn) {
+      dom.ctScanTextBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        var woText = dom.ctWoInput ? dom.ctWoInput.value.trim() : "";
+        var replyText = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+        var modes = [{ id: "all", label: "Toàn bộ", text: ctx.text }];
+        if (replyText) modes.push({ id: "reply", label: "Chỉ Trả lời", text: replyText });
+        if (woText) modes.push({ id: "wo", label: "Chỉ WO", text: woText });
+        openScanTextModal({
+          title: ctx.title || "Quét Task vào Ghi chú",
+          modes: modes,
+          defaultModeId: "all"
+        });
       });
     }
 
