@@ -1795,9 +1795,9 @@
     airDropBtn.innerHTML =
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>' +
-      "</svg><span>AirDrop / Chia sẻ</span>";
+      "</svg><span>AirDrop (.txt)</span>";
     airDropBtn.addEventListener("click", function () {
-      triggerNativeShare(detailShareCtx.shareUrl ? "url" : "text", detailShareCtx);
+      triggerNativeShare("file", detailShareCtx);
     });
     shareBar.appendChild(airDropBtn);
 
@@ -2246,12 +2246,24 @@
     showToast("Đã điền Task chia sẻ vào biểu mẫu Phần 2");
   }
 
+  function buildShareTextFile(ctx) {
+    var rawTitle = Engine.normalizeVietnamese
+      ? Engine.normalizeVietnamese(ctx && ctx.title ? ctx.title : "task-cabin")
+      : String((ctx && ctx.title) || "task-cabin");
+    var safeTitle = rawTitle
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "task-cabin";
+    // UTF-8 BOM (\uFEFF) giúp iPadOS Quick Look hiển thị tiếng Việt có dấu chuẩn xác 100%
+    return new File(["\uFEFF" + String((ctx && ctx.text) || "")], safeTitle + ".txt", { type: "text/plain" });
+  }
+
   function canShareFilesOnDevice(text) {
     if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof File !== "function") {
       return false;
     }
     try {
-      var probe = new File([String(text || "test")], "task.txt", { type: "text/plain;charset=utf-8" });
+      var probe = new File(["\uFEFF" + String(text || "test")], "task.txt", { type: "text/plain" });
       return navigator.canShare({ files: [probe] });
     } catch (_e) {
       return false;
@@ -2264,7 +2276,7 @@
     if (!hasNativeShare) {
       openShareModal(ctx, kind === "url" && ctx.shareUrl ? "link" : "text");
       if (dom.shareQrHint) {
-        dom.shareQrHint.textContent = "Trình duyệt này không hỗ trợ nút AirDrop trực tiếp — dùng Camera iPad quét mã QR bên trên (100% Offline) hoặc bấm Sao chép.";
+        dom.shareQrHint.textContent = "Trình duyệt này không hỗ trợ nút AirDrop trực tiếp — hãy dùng Mã QR hoặc Sao chép bên dưới.";
       }
       return;
     }
@@ -2274,10 +2286,11 @@
       if (kind === "url" && ctx.shareUrl) {
         sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", url: ctx.shareUrl });
       } else if (kind === "file") {
-        var safeTitle = String(ctx.title || "task-cabin").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 36) || "task-cabin";
-        var fileObj = new File([ctx.text || ""], safeTitle + ".txt", { type: "text/plain;charset=utf-8" });
+        var fileObj = buildShareTextFile(ctx);
         if (typeof navigator.canShare === "function" && navigator.canShare({ files: [fileObj] })) {
-          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", files: [fileObj] });
+          sharePromise = navigator.share({ files: [fileObj] });
+        } else if (ctx.shareUrl) {
+          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", url: ctx.shareUrl });
         } else {
           sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
         }
@@ -2285,13 +2298,13 @@
         sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
       }
     } catch (syncErr) {
-      openShareModal(ctx, "text");
+      openShareModal(ctx, ctx.shareUrl ? "link" : "text");
       return;
     }
 
     Promise.resolve(sharePromise).catch(function (err) {
       if (err && err.name === "AbortError") return;
-      openShareModal(ctx, "text");
+      openShareModal(ctx, ctx.shareUrl ? "link" : "text");
     });
   }
 
@@ -2768,7 +2781,7 @@
       dom.ctShareAirDropBtn.addEventListener("click", function () {
         var ctx = buildPart2ShareContext();
         if (!ctx) return;
-        triggerNativeShare(ctx.shareUrl ? "url" : "text", ctx);
+        triggerNativeShare("file", ctx);
       });
     }
 
