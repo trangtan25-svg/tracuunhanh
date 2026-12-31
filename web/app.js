@@ -1807,9 +1807,9 @@
     qrOpenBtn.innerHTML =
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/>' +
-      "</svg><span>Mã QR Offline</span>";
+      "</svg><span>Mã QR</span>";
     qrOpenBtn.addEventListener("click", function () {
-      openShareModal(detailShareCtx, "text");
+      openShareModal(detailShareCtx, "link");
     });
     shareBar.appendChild(qrOpenBtn);
 
@@ -1955,15 +1955,19 @@
             qrAllBtn.addEventListener("click", function () {
               var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
               if (fullBlock) {
+                var cleanerRow = { "used cleaner": fullBlock };
+                var cleanerUrl = Engine.buildShareableUrl
+                  ? Engine.buildShareableUrl(window.location.href, { partKey: "cleaner", row: cleanerRow, headers: ["used cleaner"] })
+                  : "";
                 openShareModal({
                   title: "used cleaner (" + bestSpecsPerCode.length + " hóa chất)",
                   text: fullBlock,
-                  shareUrl: detailShareCtx.shareUrl,
-                  row: row,
-                  headers: rawHeaders,
-                  partKey: resolvedPartKey,
+                  shareUrl: cleanerUrl,
+                  row: cleanerRow,
+                  headers: ["used cleaner"],
+                  partKey: "cleaner",
                   cleanerBlock: fullBlock
-                }, "text");
+                }, "link");
               }
             });
             headBtns.appendChild(qrAllBtn);
@@ -2058,15 +2062,19 @@
                 shareCleanerBtn.className = "copy-mini-btn";
                 shareCleanerBtn.textContent = "QR / AirDrop";
                 shareCleanerBtn.addEventListener("click", function () {
+                  var oneCleanerRow = { "used cleaner": formattedSyntax };
+                  var oneCleanerUrl = Engine.buildShareableUrl
+                    ? Engine.buildShareableUrl(window.location.href, { partKey: "cleaner", row: oneCleanerRow, headers: ["used cleaner"] })
+                    : "";
                   openShareModal({
                     title: "used cleaner • " + spec.name,
                     text: formattedSyntax,
-                    shareUrl: "",
-                    row: row,
-                    headers: rawHeaders,
-                    partKey: resolvedPartKey,
+                    shareUrl: oneCleanerUrl,
+                    row: oneCleanerRow,
+                    headers: ["used cleaner"],
+                    partKey: "cleaner",
                     cleanerBlock: formattedSyntax
-                  }, "text");
+                  }, "link");
                 });
                 acts.appendChild(shareCleanerBtn);
               }
@@ -2287,6 +2295,33 @@
     });
   }
 
+  function buildCompactShareUrlForQr(ctx) {
+    if (!ctx || !Engine.buildShareableUrl) return "";
+    if (!ctx.row || typeof ctx.row !== "object") return ctx.shareUrl || "";
+    var priorityCols = [
+      "A/C", "AC", "TASK", "CONTENT", "Nội dụng WO", "Nội dung WO",
+      "Tài liệu", "REV", "Nội dung trả lời", "hóa chất", "P/N",
+      "TÊN HÓA CHẤT", "SN/BN", "PICKLIP", "EXPIRES DATE", "used cleaner"
+    ];
+    var compactRow = {};
+    priorityCols.forEach(function (col) {
+      if (ctx.row[col]) compactRow[col] = String(ctx.row[col]).slice(0, 140);
+    });
+    if (Object.keys(compactRow).length === 0) {
+      Object.keys(ctx.row).slice(0, 4).forEach(function (k) {
+        if (k !== "_row" && k !== "_embeddedCleanerBlock" && ctx.row[k]) {
+          compactRow[k] = String(ctx.row[k]).slice(0, 100);
+        }
+      });
+    }
+    return Engine.buildShareableUrl(window.location.href, {
+      partKey: ctx.partKey || "part1",
+      row: compactRow,
+      headers: Object.keys(compactRow),
+      cleanerBlock: String(ctx.cleanerBlock || "").slice(0, 180)
+    });
+  }
+
   function renderShareModalQr() {
     if (!dom.shareQrBox || !shareState.ctx) return;
     var ctx = shareState.ctx;
@@ -2311,6 +2346,12 @@
     var res = QrCode.renderSvg(payload, { level: "M", margin: 4 });
     if (res && res.error && isLink) {
       res = QrCode.renderSvg(payload, { level: "L", margin: 4 });
+      if (res && res.error) {
+        var compactUrl = buildCompactShareUrlForQr(ctx);
+        if (compactUrl) {
+          res = QrCode.renderSvg(compactUrl, { level: "L", margin: 4 });
+        }
+      }
     }
 
     if (!res || res.error || !res.svg) {
@@ -2327,8 +2368,8 @@
     dom.shareQrBox.innerHTML = res.svg;
     if (dom.shareQrHint) {
       dom.shareQrHint.textContent = isLink
-        ? "Mở Camera trên iPad quét mã → chạm thông báo Safari để mở đúng chi tiết Task này (kể cả khi mất mạng nếu iPad đã từng mở web)."
-        : "Mở Camera trên iPad quét mã để lấy ngay nội dung văn bản (100% Offline, không cần Wi-Fi, Bluetooth hay AirDrop).";
+        ? "Mở Camera trên iPad/iPhone quét mã → chạm thông báo Safari để mở thẳng Task này (kể cả khi mất mạng nếu iPad đã từng mở web)."
+        : "Lưu ý: Camera mặc định iPhone/iPad chỉ mở được Link (tab Camera iPad), quét văn bản thuần Camera sẽ báo 'Không có dữ liệu'. Dùng tab này khi quét bằng Zalo hoặc app đọc QR riêng.";
     }
   }
 
@@ -2336,7 +2377,8 @@
     if (!ctx || !dom.shareQrModal) return;
     lastFocusedEl = document.activeElement;
     shareState.ctx = ctx;
-    shareState.mode = preferredMode === "link" && ctx.shareUrl ? "link" : "text";
+    var defaultMode = preferredMode || (ctx.shareUrl ? "link" : "text");
+    shareState.mode = defaultMode === "link" && ctx.shareUrl ? "link" : "text";
 
     if (dom.shareQrModalTitle) {
       dom.shareQrModalTitle.textContent = "Chia sẻ: " + (ctx.title || "Task Cabin");
@@ -2704,12 +2746,21 @@
           showToast("Chưa có nội dung trả lời để tạo QR / AirDrop");
           return;
         }
+        var acVal = dom.ctAcInput ? dom.ctAcInput.value.trim() : "";
+        var replyRow = {};
+        if (acVal) replyRow["A/C"] = acVal;
+        replyRow["Nội dung trả lời"] = val;
+        var replyUrl = Engine.buildShareableUrl
+          ? Engine.buildShareableUrl(window.location.href, { partKey: "part2_reply", row: replyRow, headers: Object.keys(replyRow) })
+          : "";
         openShareModal({
-          title: "Nội dung trả lời" + (dom.ctAcInput && dom.ctAcInput.value.trim() ? " • " + dom.ctAcInput.value.trim() : ""),
+          title: "Nội dung trả lời" + (acVal ? " • " + acVal : ""),
           text: val,
-          shareUrl: "",
+          shareUrl: replyUrl,
+          row: replyRow,
+          headers: Object.keys(replyRow),
           partKey: "part2_reply"
-        }, "text");
+        }, "link");
       });
     }
 
@@ -2725,7 +2776,7 @@
       dom.ctShareQrBtn.addEventListener("click", function () {
         var ctx = buildPart2ShareContext();
         if (!ctx) return;
-        openShareModal(ctx, "text");
+        openShareModal(ctx, "link");
       });
     }
 

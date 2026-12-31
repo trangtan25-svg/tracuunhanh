@@ -2699,7 +2699,7 @@
   }
 
   function buildShareableUrl(baseHref, payload) {
-    var cleanBase = String(baseHref || "").split("#")[0];
+    var cleanBase = String(baseHref || "").split("#")[0].split("?")[0];
     var token = encodeSharePayload(payload);
     return cleanBase + "#share=" + token;
   }

@@ -946,7 +946,7 @@ test("formatRecordShareText & encodeSharePayload / decodeSharePayload round-trip
   assert.match(formatted.cleanerBlock, /D\/C: Celeste Sani P\/N: CEL-100 SN\/BATCHNO: SN-77 PSL: PSL-09/);
   assert.match(formatted.text, /used cleaner:/);
 
-  const url = Engine.buildShareableUrl("https://tracuunhanh.vercel.app/#oldhash", {
+  const url = Engine.buildShareableUrl("https://tracuunhanh.vercel.app/?from=cache#oldhash", {
     partKey: "part1",
     row,
     headers,
