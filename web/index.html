@@ -877,13 +877,13 @@
     </div>
   </div>
 
-  <!-- AirDrop & Offline QR Share Modal -->
+  <!-- Direct Link QR Modal -->
   <div class="modal-backdrop" id="shareQrModal" role="dialog" aria-modal="true" aria-labelledby="shareQrModalTitle"
     hidden>
     <div class="modal-panel share-qr-panel">
       <div class="modal-header">
-        <h2 class="modal-title" id="shareQrModalTitle">Chia sẻ sang iPad (AirDrop &amp; QR)</h2>
-        <button type="button" class="btn btn-ghost btn-icon" id="closeShareQrBtn" aria-label="Đóng cửa sổ chia sẻ">
+        <h2 class="modal-title" id="shareQrModalTitle">Mã QR mở trực tiếp</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeShareQrBtn" aria-label="Đóng cửa sổ mã QR">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
@@ -892,49 +892,10 @@
         </button>
       </div>
       <div class="modal-body share-qr-body">
-        <div class="share-qr-tabs" role="tablist" aria-label="Chọn kiểu mã QR">
-          <button type="button" class="share-qr-tab is-active" id="shareQrTabLink" role="tab" aria-selected="true">
-            Camera iPad (Mở Link)
-          </button>
-          <button type="button" class="share-qr-tab" id="shareQrTabText" role="tab" aria-selected="false">
-            Văn bản thuần (App QR)
-          </button>
-        </div>
-
         <div class="share-qr-stage">
           <div class="share-qr-box" id="shareQrBox" aria-live="polite"></div>
           <p class="share-qr-hint" id="shareQrHint"></p>
         </div>
-
-        <div class="share-actions-grid">
-          <button type="button" class="btn btn-primary" id="shareNativeFileBtn" hidden>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
-            <span>AirDrop File (.txt Offline)</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareNativeLinkBtn">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            <span>AirDrop mở Safari iPad</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareNativeTextBtn">
-            <span>AirDrop vào Ghi chú</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareCopyAllBtn">
-            <span>Sao chép toàn bộ</span>
-          </button>
-        </div>
-
-        <details class="share-preview-details">
-          <summary class="share-preview-summary">Xem trước nội dung sẽ gửi</summary>
-          <pre class="share-preview-pre" id="sharePreviewText"></pre>
-        </details>
       </div>
     </div>
   </div>

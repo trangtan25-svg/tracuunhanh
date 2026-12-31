@@ -4113,13 +4113,13 @@ mark.search-mark {
     </div>
   </div>
 
-  <!-- AirDrop & Offline QR Share Modal -->
+  <!-- Direct Link QR Modal -->
   <div class="modal-backdrop" id="shareQrModal" role="dialog" aria-modal="true" aria-labelledby="shareQrModalTitle"
     hidden>
     <div class="modal-panel share-qr-panel">
       <div class="modal-header">
-        <h2 class="modal-title" id="shareQrModalTitle">Chia sẻ sang iPad (AirDrop &amp; QR)</h2>
-        <button type="button" class="btn btn-ghost btn-icon" id="closeShareQrBtn" aria-label="Đóng cửa sổ chia sẻ">
+        <h2 class="modal-title" id="shareQrModalTitle">Mã QR mở trực tiếp</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeShareQrBtn" aria-label="Đóng cửa sổ mã QR">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18" />
@@ -4128,49 +4128,10 @@ mark.search-mark {
         </button>
       </div>
       <div class="modal-body share-qr-body">
-        <div class="share-qr-tabs" role="tablist" aria-label="Chọn kiểu mã QR">
-          <button type="button" class="share-qr-tab is-active" id="shareQrTabLink" role="tab" aria-selected="true">
-            Camera iPad (Mở Link)
-          </button>
-          <button type="button" class="share-qr-tab" id="shareQrTabText" role="tab" aria-selected="false">
-            Văn bản thuần (App QR)
-          </button>
-        </div>
-
         <div class="share-qr-stage">
           <div class="share-qr-box" id="shareQrBox" aria-live="polite"></div>
           <p class="share-qr-hint" id="shareQrHint"></p>
         </div>
-
-        <div class="share-actions-grid">
-          <button type="button" class="btn btn-primary" id="shareNativeFileBtn" hidden>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
-            <span>AirDrop File (.txt Offline)</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareNativeLinkBtn">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            <span>AirDrop mở Safari iPad</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareNativeTextBtn">
-            <span>AirDrop vào Ghi chú</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="shareCopyAllBtn">
-            <span>Sao chép toàn bộ</span>
-          </button>
-        </div>
-
-        <details class="share-preview-details">
-          <summary class="share-preview-summary">Xem trước nội dung sẽ gửi</summary>
-          <pre class="share-preview-pre" id="sharePreviewText"></pre>
-        </details>
       </div>
     </div>
   </div>
@@ -8183,15 +8144,8 @@ mark.search-mark {
     shareQrModal: document.getElementById("shareQrModal"),
     shareQrModalTitle: document.getElementById("shareQrModalTitle"),
     closeShareQrBtn: document.getElementById("closeShareQrBtn"),
-    shareQrTabText: document.getElementById("shareQrTabText"),
-    shareQrTabLink: document.getElementById("shareQrTabLink"),
     shareQrBox: document.getElementById("shareQrBox"),
     shareQrHint: document.getElementById("shareQrHint"),
-    shareNativeTextBtn: document.getElementById("shareNativeTextBtn"),
-    shareNativeLinkBtn: document.getElementById("shareNativeLinkBtn"),
-    shareNativeFileBtn: document.getElementById("shareNativeFileBtn"),
-    shareCopyAllBtn: document.getElementById("shareCopyAllBtn"),
-    sharePreviewText: document.getElementById("sharePreviewText"),
     aiChatFab: document.getElementById("aiChatFab"),
     aiChatPanel: document.getElementById("aiChatPanel"),
     aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
@@ -10162,25 +10116,14 @@ mark.search-mark {
     return new File(["\uFEFF" + String((ctx && ctx.text) || "")], safeTitle + ".txt", { type: "text/plain" });
   }
 
-  function canShareFilesOnDevice(text) {
-    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof File !== "function") {
-      return false;
-    }
-    try {
-      var probe = new File(["\uFEFF" + String(text || "test")], "task.txt", { type: "text/plain" });
-      return navigator.canShare({ files: [probe] });
-    } catch (_e) {
-      return false;
-    }
-  }
-
   function triggerNativeShare(kind, ctx) {
     if (!ctx) return;
     var hasNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
     if (!hasNativeShare) {
-      openShareModal(ctx, kind === "url" && ctx.shareUrl ? "link" : "text");
-      if (dom.shareQrHint) {
-        dom.shareQrHint.textContent = "Trình duyệt này không hỗ trợ nút AirDrop trực tiếp — hãy dùng Mã QR hoặc Sao chép bên dưới.";
+      if (ctx.shareUrl) {
+        openShareModal(ctx);
+      } else {
+        copyToClipboard(ctx.text || "", "nội dung");
       }
       return;
     }
@@ -10202,13 +10145,13 @@ mark.search-mark {
         sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
       }
     } catch (syncErr) {
-      openShareModal(ctx, ctx.shareUrl ? "link" : "text");
+      if (ctx.shareUrl) openShareModal(ctx);
       return;
     }
 
     Promise.resolve(sharePromise).catch(function (err) {
       if (err && err.name === "AbortError") return;
-      openShareModal(ctx, ctx.shareUrl ? "link" : "text");
+      if (ctx.shareUrl) openShareModal(ctx);
     });
   }
 
@@ -10242,27 +10185,21 @@ mark.search-mark {
   function renderShareModalQr() {
     if (!dom.shareQrBox || !shareState.ctx) return;
     var ctx = shareState.ctx;
-    var isLink = shareState.mode === "link" && Boolean(ctx.shareUrl);
-    var payload = isLink ? ctx.shareUrl : (ctx.text || "");
+    var linkUrl = ctx.shareUrl || buildCompactShareUrlForQr(ctx);
 
-    if (dom.shareQrTabText) {
-      dom.shareQrTabText.classList.toggle("is-active", !isLink);
-      dom.shareQrTabText.setAttribute("aria-selected", String(!isLink));
-    }
-    if (dom.shareQrTabLink) {
-      dom.shareQrTabLink.hidden = !ctx.shareUrl;
-      dom.shareQrTabLink.classList.toggle("is-active", isLink);
-      dom.shareQrTabLink.setAttribute("aria-selected", String(isLink));
-    }
-
-    if (!QrCode || typeof QrCode.renderSvg !== "function") {
-      dom.shareQrBox.innerHTML = '<p class="share-qr-fallback">Chưa tải được bộ tạo QR — vui lòng dùng AirDrop hoặc Sao chép bên dưới.</p>';
+    if (!linkUrl) {
+      dom.shareQrBox.innerHTML = '<p class="share-qr-fallback">Không tạo được đường link mở trực tiếp cho mục này.</p>';
       return;
     }
 
-    var res = QrCode.renderSvg(payload, { level: "M", margin: 4 });
-    if (res && res.error && isLink) {
-      res = QrCode.renderSvg(payload, { level: "L", margin: 4 });
+    if (!QrCode || typeof QrCode.renderSvg !== "function") {
+      dom.shareQrBox.innerHTML = '<p class="share-qr-fallback">Chưa tải được bộ tạo mã QR.</p>';
+      return;
+    }
+
+    var res = QrCode.renderSvg(linkUrl, { level: "M", margin: 4 });
+    if (res && res.error) {
+      res = QrCode.renderSvg(linkUrl, { level: "L", margin: 4 });
       if (res && res.error) {
         var compactUrl = buildCompactShareUrlForQr(ctx);
         if (compactUrl) {
@@ -10274,40 +10211,27 @@ mark.search-mark {
     if (!res || res.error || !res.svg) {
       dom.shareQrBox.innerHTML =
         '<p class="share-qr-fallback">' +
-        (res && res.error ? res.error : "Nội dung vượt quá dung lượng mã QR.") +
-        "<br/>Hãy dùng nút <strong>AirDrop Văn bản</strong> bên dưới (không giới hạn độ dài).</p>";
+        (res && res.error ? res.error : "Nội dung quá dài cho mã QR.") +
+        "</p>";
       if (dom.shareQrHint) {
-        dom.shareQrHint.textContent = "Mẹo: Bạn có thể bấm QR / AirDrop ở từng thẻ nhỏ (như used cleaner hoặc câu trả lời) để mã QR ngắn gọn nhất.";
+        dom.shareQrHint.textContent = "Bạn hãy dùng nút AirDrop (.txt) để gửi trực tiếp file sang iPad.";
       }
       return;
     }
 
     dom.shareQrBox.innerHTML = res.svg;
     if (dom.shareQrHint) {
-      dom.shareQrHint.textContent = isLink
-        ? "Mở Camera trên iPad/iPhone quét mã → chạm thông báo Safari để mở thẳng Task này (kể cả khi mất mạng nếu iPad đã từng mở web)."
-        : "Lưu ý: Camera mặc định iPhone/iPad chỉ mở được Link (tab Camera iPad), quét văn bản thuần Camera sẽ báo 'Không có dữ liệu'. Dùng tab này khi quét bằng Zalo hoặc app đọc QR riêng.";
+      dom.shareQrHint.textContent = "Đưa Camera iPad vào quét mã → chạm thanh vàng để mở trực tiếp Task này trên Safari.";
     }
   }
 
-  function openShareModal(ctx, preferredMode) {
+  function openShareModal(ctx) {
     if (!ctx || !dom.shareQrModal) return;
     lastFocusedEl = document.activeElement;
     shareState.ctx = ctx;
-    var defaultMode = preferredMode || (ctx.shareUrl ? "link" : "text");
-    shareState.mode = defaultMode === "link" && ctx.shareUrl ? "link" : "text";
 
     if (dom.shareQrModalTitle) {
-      dom.shareQrModalTitle.textContent = "Chia sẻ: " + (ctx.title || "Task Cabin");
-    }
-    if (dom.sharePreviewText) {
-      dom.sharePreviewText.textContent = ctx.text || "";
-    }
-    if (dom.shareNativeLinkBtn) {
-      dom.shareNativeLinkBtn.hidden = !ctx.shareUrl;
-    }
-    if (dom.shareNativeFileBtn) {
-      dom.shareNativeFileBtn.hidden = !canShareFilesOnDevice(ctx.text);
+      dom.shareQrModalTitle.textContent = "Mã QR: " + (ctx.title || "Mở link trực tiếp");
     }
 
     renderShareModalQr();
@@ -10331,40 +10255,6 @@ mark.search-mark {
     if (dom.shareQrModal) {
       dom.shareQrModal.addEventListener("click", function (e) {
         if (e.target === dom.shareQrModal) closeShareModal();
-      });
-    }
-    if (dom.shareQrTabText) {
-      dom.shareQrTabText.addEventListener("click", function () {
-        shareState.mode = "text";
-        renderShareModalQr();
-      });
-    }
-    if (dom.shareQrTabLink) {
-      dom.shareQrTabLink.addEventListener("click", function () {
-        if (!shareState.ctx || !shareState.ctx.shareUrl) return;
-        shareState.mode = "link";
-        renderShareModalQr();
-      });
-    }
-    if (dom.shareNativeTextBtn) {
-      dom.shareNativeTextBtn.addEventListener("click", function () {
-        triggerNativeShare("text", shareState.ctx);
-      });
-    }
-    if (dom.shareNativeLinkBtn) {
-      dom.shareNativeLinkBtn.addEventListener("click", function () {
-        triggerNativeShare("url", shareState.ctx);
-      });
-    }
-    if (dom.shareNativeFileBtn) {
-      dom.shareNativeFileBtn.addEventListener("click", function () {
-        triggerNativeShare("file", shareState.ctx);
-      });
-    }
-    if (dom.shareCopyAllBtn) {
-      dom.shareCopyAllBtn.addEventListener("click", function () {
-        if (!shareState.ctx || !shareState.ctx.text) return;
-        copyToClipboard(shareState.ctx.text, "nội dung chia sẻ");
       });
     }
     window.addEventListener("hashchange", handleIncomingShareHash);
