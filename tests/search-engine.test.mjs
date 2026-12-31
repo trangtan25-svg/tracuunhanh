@@ -976,7 +976,17 @@ test("QrCode generator renders valid Model 2 SVG offline including Version >= 7 
   const longPayload =
     "https://tracuunhanh.vercel.app/#share=" +
     "A".repeat(220);
-  const bigQr = QrCode.renderSvg(longPayload, { level: "M", margin: 3 });
+  const v7Mat = QrCode.generateMatrix("X".repeat(110), { level: "M" });
+  assert.equal(v7Mat.version, 7);
+  // Version 7 alignment pattern centered at (6, 22) must be intact (not skipped by timing strip)
+  assert.equal(v7Mat.modules[6][22], 1);
+  assert.equal(v7Mat.modules[4][20], 1);
+  assert.equal(v7Mat.modules[5][21], 0);
+  assert.equal(v7Mat.modules[22][6], 1);
+  assert.equal(v7Mat.modules[20][4], 1);
+  assert.equal(v7Mat.modules[21][5], 0);
+
+  const bigQr = QrCode.renderSvg(longPayload, { level: "M", margin: 4 });
   assert.ok(bigQr.version >= 7);
   assert.ok(bigQr.svg.includes('fill="#0f172a"'));
 

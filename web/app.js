@@ -2308,9 +2308,9 @@
       return;
     }
 
-    var res = QrCode.renderSvg(payload, { level: "M", margin: 3 });
+    var res = QrCode.renderSvg(payload, { level: "M", margin: 4 });
     if (res && res.error && isLink) {
-      res = QrCode.renderSvg(payload, { level: "L", margin: 3 });
+      res = QrCode.renderSvg(payload, { level: "L", margin: 4 });
     }
 
     if (!res || res.error || !res.svg) {

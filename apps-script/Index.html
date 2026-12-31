@@ -3169,8 +3169,8 @@ mark.search-mark {
 }
 
 .share-qr-box {
-  width: min(244px, 100%);
-  padding: 10px;
+  width: min(280px, 100%);
+  padding: 8px;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -7608,15 +7608,19 @@ mark.search-mark {
       setFuncModule(m, i, 6, dark);
     }
 
-    // Alignment patterns
+    // Alignment patterns (skip only the 3 corners overlapping Finder patterns; draw along timing strips!)
     var centers = ALIGNMENT_POS[version - 1] || [];
+    var lastCenterIdx = centers.length - 1;
     for (var ai = 0; ai < centers.length; ai += 1) {
       for (var aj = 0; aj < centers.length; aj += 1) {
-        var cr = centers[ai];
-        var cc = centers[aj];
-        if (!m.isFunc[cr][cc]) {
-          drawAlignmentPattern(m, cr, cc);
+        if (
+          (ai === 0 && aj === 0) ||
+          (ai === 0 && aj === lastCenterIdx) ||
+          (ai === lastCenterIdx && aj === 0)
+        ) {
+          continue;
         }
+        drawAlignmentPattern(m, centers[ai], centers[aj]);
       }
     }
 
@@ -10209,9 +10213,9 @@ mark.search-mark {
       return;
     }
 
-    var res = QrCode.renderSvg(payload, { level: "M", margin: 3 });
+    var res = QrCode.renderSvg(payload, { level: "M", margin: 4 });
     if (res && res.error && isLink) {
-      res = QrCode.renderSvg(payload, { level: "L", margin: 3 });
+      res = QrCode.renderSvg(payload, { level: "L", margin: 4 });
     }
 
     if (!res || res.error || !res.svg) {

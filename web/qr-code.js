@@ -330,15 +330,19 @@
       setFuncModule(m, i, 6, dark);
     }
 
-    // Alignment patterns
+    // Alignment patterns (skip only the 3 corners overlapping Finder patterns; draw along timing strips!)
     var centers = ALIGNMENT_POS[version - 1] || [];
+    var lastCenterIdx = centers.length - 1;
     for (var ai = 0; ai < centers.length; ai += 1) {
       for (var aj = 0; aj < centers.length; aj += 1) {
-        var cr = centers[ai];
-        var cc = centers[aj];
-        if (!m.isFunc[cr][cc]) {
-          drawAlignmentPattern(m, cr, cc);
+        if (
+          (ai === 0 && aj === 0) ||
+          (ai === 0 && aj === lastCenterIdx) ||
+          (ai === lastCenterIdx && aj === 0)
+        ) {
+          continue;
         }
+        drawAlignmentPattern(m, centers[ai], centers[aj]);
       }
     }
 
