@@ -3078,3 +3078,157 @@ mark.search-mark {
   cursor: default;
   user-select: none;
 }
+
+/* ============================================================
+   AirDrop & Offline QR Share Bar / Modal
+   ============================================================ */
+.detail-share-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+}
+
+.detail-share-bar .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-qr-panel {
+  max-width: 460px;
+}
+
+.share-qr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.share-qr-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.share-qr-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.share-qr-tab.is-active {
+  background-color: #ffffff;
+  color: #047857;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.share-qr-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.share-qr-box {
+  width: min(244px, 100%);
+  padding: 10px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-qr-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-qr-fallback {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b45309;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.share-qr-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #475569;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.share-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.share-actions-grid .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 0.8125rem;
+  padding: 8px 10px;
+}
+
+.share-preview-details {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.share-preview-summary {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.share-preview-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow-y: auto;
+  color: #0f172a;
+}
+
+@media (max-width: 520px) {
+  .share-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}

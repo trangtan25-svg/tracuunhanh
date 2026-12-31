@@ -2537,6 +2537,173 @@
     return scored.slice(0, maxItems).map(function (x) { return x.item; });
   }
 
+  /**
+   * Formats a row (and optional FEFO used cleaner block) into clean plain text for AirDrop / QR / Clipboard.
+   */
+  function formatRecordShareText(row, headers, partKey, chemRows) {
+    var r = row && typeof row === "object" ? row : {};
+    var cols = Array.isArray(headers) && headers.length > 0
+      ? headers.slice()
+      : Object.keys(r);
+    var seen = {};
+    var lines = [];
+
+    cols.forEach(function (col) {
+      var k = String(col || "").trim();
+      if (!k || k === "_row" || k === "_embeddedCleanerBlock" || seen[k]) return;
+      seen[k] = true;
+      var val = String(r[k] != null ? r[k] : "").trim();
+      if (!val || val === "—") return;
+      lines.push(k + ": " + val);
+    });
+
+    var cleanerBlock = "";
+    if (partKey === "part1" && Array.isArray(chemRows) && chemRows.length > 0) {
+      var taskChem = findChemicalsForTaskRow(r, chemRows);
+      if (taskChem && taskChem.hasChemical && Array.isArray(taskChem.groups)) {
+        var bestList = [];
+        taskChem.groups.forEach(function (grp) {
+          var usable = grp.items.find(function (sp) {
+            return !sp.expiryInfo || sp.expiryInfo.status !== "expired";
+          });
+          if (usable) bestList.push(usable);
+        });
+        if (bestList.length > 0) {
+          cleanerBlock = formatUsedCleanerBlock(bestList);
+        }
+      }
+    }
+
+    var title = String(
+      r["CONTENT"] ||
+      r["Nội dụng WO"] ||
+      r["Nội dung WO"] ||
+      r["TÊN HÓA CHẤT"] ||
+      r["P/N"] ||
+      r["TASK"] ||
+      r["A/C"] ||
+      "Tra Cứu Cabin"
+    ).trim();
+    if (title.length > 80) title = title.slice(0, 77) + "...";
+
+    var fullText = lines.join("\n");
+    if (cleanerBlock) {
+      fullText = (fullText ? fullText + "\n\n" : "") + cleanerBlock;
+    }
+
+    return {
+      title: title || "Tra Cứu Cabin",
+      text: fullText,
+      cleanerBlock: cleanerBlock
+    };
+  }
+
+  function utf8StringToBase64Url(str) {
+    var input = String(str || "");
+    var binary = "";
+    if (typeof TextEncoder !== "undefined") {
+      var bytes = new TextEncoder().encode(input);
+      for (var i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+    } else {
+      binary = unescape(encodeURIComponent(input));
+    }
+    var b64 = typeof btoa === "function"
+      ? btoa(binary)
+      : Buffer.from(binary, "binary").toString("base64");
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function base64UrlToUtf8String(token) {
+    var b64 = String(token || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4 !== 0) b64 += "=";
+    var binary = typeof atob === "function"
+      ? atob(b64)
+      : Buffer.from(b64, "base64").toString("binary");
+    if (typeof TextDecoder !== "undefined") {
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+    return decodeURIComponent(escape(binary));
+  }
+
+  /**
+   * Encodes a shared task/record payload into a compact URL-safe token (#share=...).
+   */
+  function encodeSharePayload(payload) {
+    var p = payload && typeof payload === "object" ? payload : {};
+    var srcRow = p.row && typeof p.row === "object" ? p.row : {};
+    var compactRow = {};
+    var keys = Array.isArray(p.headers) && p.headers.length > 0
+      ? p.headers
+      : Object.keys(srcRow);
+
+    keys.forEach(function (k) {
+      var key = String(k || "").trim();
+      if (!key || key === "_row" || key === "_embeddedCleanerBlock") return;
+      var val = String(srcRow[key] != null ? srcRow[key] : "").trim();
+      if (val && val !== "—") {
+        compactRow[key] = val;
+      }
+    });
+
+    var compact = {
+      v: 1,
+      p: String(p.partKey || "part1"),
+      r: compactRow
+    };
+    if (p.cleanerBlock) {
+      compact.c = String(p.cleanerBlock).trim();
+    }
+    return utf8StringToBase64Url(JSON.stringify(compact));
+  }
+
+  /**
+   * Decodes a #share=... hash or token back into { partKey, row, headers, cleanerBlock }.
+   */
+  function decodeSharePayload(rawHashOrToken) {
+    var raw = String(rawHashOrToken || "").trim();
+    if (!raw) return null;
+    var match = raw.match(/(?:^|[#?&])share=([^&#]+)/);
+    var token = match ? match[1] : raw.replace(/^#/, "");
+    if (!token) return null;
+
+    try {
+      var jsonStr = base64UrlToUtf8String(token);
+      var parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== "object" || !parsed.r || typeof parsed.r !== "object" || Array.isArray(parsed.r)) {
+        return null;
+      }
+      var cleanRow = {};
+      var headers = [];
+      Object.keys(parsed.r).forEach(function (k) {
+        var key = String(k || "").trim();
+        if (!key) return;
+        headers.push(key);
+        cleanRow[key] = String(parsed.r[k] != null ? parsed.r[k] : "");
+      });
+      if (headers.length === 0 && !parsed.c) return null;
+      return {
+        partKey: String(parsed.p || "part1"),
+        row: cleanRow,
+        headers: headers,
+        cleanerBlock: String(parsed.c || "")
+      };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function buildShareableUrl(baseHref, payload) {
+    var cleanBase = String(baseHref || "").split("#")[0];
+    var token = encodeSharePayload(payload);
+    return cleanBase + "#share=" + token;
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -2580,6 +2747,10 @@
     filterChemicalRowsOr: filterChemicalRowsOr,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
-    filterAircraftOptions: filterAircraftOptions
+    filterAircraftOptions: filterAircraftOptions,
+    formatRecordShareText: formatRecordShareText,
+    encodeSharePayload: encodeSharePayload,
+    decodeSharePayload: decodeSharePayload,
+    buildShareableUrl: buildShareableUrl
   };
 });

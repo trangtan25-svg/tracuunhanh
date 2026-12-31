@@ -3098,6 +3098,160 @@ mark.search-mark {
   user-select: none;
 }
 
+/* ============================================================
+   AirDrop & Offline QR Share Bar / Modal
+   ============================================================ */
+.detail-share-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+}
+
+.detail-share-bar .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-qr-panel {
+  max-width: 460px;
+}
+
+.share-qr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.share-qr-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.share-qr-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.share-qr-tab.is-active {
+  background-color: #ffffff;
+  color: #047857;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.share-qr-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.share-qr-box {
+  width: min(244px, 100%);
+  padding: 10px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-qr-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-qr-fallback {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b45309;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.share-qr-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #475569;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.share-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.share-actions-grid .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 0.8125rem;
+  padding: 8px 10px;
+}
+
+.share-preview-details {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.share-preview-summary {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.share-preview-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow-y: auto;
+  color: #0f172a;
+}
+
+@media (max-width: 520px) {
+  .share-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 </head>
 
@@ -3488,6 +3642,7 @@ mark.search-mark {
                 <div class="inline-actions">
                   <button type="button" class="copy-mini-btn" id="ctAutoReplyBtn">Gợi ý câu trả lời</button>
                   <button type="button" class="copy-mini-btn" id="ctCopyReplyBtn">Chép trả lời</button>
+                  <button type="button" class="copy-mini-btn" id="ctQrReplyBtn" title="Tạo mã QR hoặc AirDrop câu trả lời sang iPad">QR trả lời</button>
                 </div>
               </div>
 
@@ -3519,6 +3674,27 @@ mark.search-mark {
 
             <div class="form-submit-row">
               <button type="button" class="btn btn-secondary" id="ctResetBtn">Xóa form</button>
+              <button type="button" class="btn btn-secondary" id="ctShareAirDropBtn"
+                title="Gửi WO, Tài liệu và Trả lời qua AirDrop / Chia sẻ iPhone">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                  <polyline points="16 6 12 2 8 6" />
+                  <line x1="12" y1="2" x2="12" y2="15" />
+                </svg>
+                <span>AirDrop</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="ctShareQrBtn"
+                title="Hiện mã QR Offline để iPad quét trực tiếp không cần mạng">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1" />
+                </svg>
+                <span>Mã QR</span>
+              </button>
               <button type="submit" class="btn btn-primary" id="ctSubmitBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3934,6 +4110,69 @@ mark.search-mark {
           <button type="submit" class="btn btn-primary" id="saveGasBtn">Kiểm tra &amp; Lưu</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- AirDrop & Offline QR Share Modal -->
+  <div class="modal-backdrop" id="shareQrModal" role="dialog" aria-modal="true" aria-labelledby="shareQrModalTitle"
+    hidden>
+    <div class="modal-panel share-qr-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="shareQrModalTitle">Chia sẻ sang iPad (AirDrop &amp; QR)</h2>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeShareQrBtn" aria-label="Đóng cửa sổ chia sẻ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body share-qr-body">
+        <div class="share-qr-tabs" role="tablist" aria-label="Chọn kiểu mã QR">
+          <button type="button" class="share-qr-tab is-active" id="shareQrTabText" role="tab" aria-selected="true">
+            QR Văn bản (Offline 100%)
+          </button>
+          <button type="button" class="share-qr-tab" id="shareQrTabLink" role="tab" aria-selected="false">
+            QR Link mở Web iPad
+          </button>
+        </div>
+
+        <div class="share-qr-stage">
+          <div class="share-qr-box" id="shareQrBox" aria-live="polite"></div>
+          <p class="share-qr-hint" id="shareQrHint"></p>
+        </div>
+
+        <div class="share-actions-grid">
+          <button type="button" class="btn btn-primary" id="shareNativeTextBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" y1="2" x2="12" y2="15" />
+            </svg>
+            <span>AirDrop Văn bản</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="shareNativeLinkBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span>AirDrop Link mở Web</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="shareNativeFileBtn" hidden>
+            <span>AirDrop File (.txt)</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="shareCopyAllBtn">
+            <span>Sao chép toàn bộ</span>
+          </button>
+        </div>
+
+        <details class="share-preview-details">
+          <summary class="share-preview-summary">Xem trước nội dung sẽ gửi</summary>
+          <pre class="share-preview-pre" id="sharePreviewText"></pre>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -6817,6 +7056,173 @@ mark.search-mark {
     return scored.slice(0, maxItems).map(function (x) { return x.item; });
   }
 
+  /**
+   * Formats a row (and optional FEFO used cleaner block) into clean plain text for AirDrop / QR / Clipboard.
+   */
+  function formatRecordShareText(row, headers, partKey, chemRows) {
+    var r = row && typeof row === "object" ? row : {};
+    var cols = Array.isArray(headers) && headers.length > 0
+      ? headers.slice()
+      : Object.keys(r);
+    var seen = {};
+    var lines = [];
+
+    cols.forEach(function (col) {
+      var k = String(col || "").trim();
+      if (!k || k === "_row" || k === "_embeddedCleanerBlock" || seen[k]) return;
+      seen[k] = true;
+      var val = String(r[k] != null ? r[k] : "").trim();
+      if (!val || val === "—") return;
+      lines.push(k + ": " + val);
+    });
+
+    var cleanerBlock = "";
+    if (partKey === "part1" && Array.isArray(chemRows) && chemRows.length > 0) {
+      var taskChem = findChemicalsForTaskRow(r, chemRows);
+      if (taskChem && taskChem.hasChemical && Array.isArray(taskChem.groups)) {
+        var bestList = [];
+        taskChem.groups.forEach(function (grp) {
+          var usable = grp.items.find(function (sp) {
+            return !sp.expiryInfo || sp.expiryInfo.status !== "expired";
+          });
+          if (usable) bestList.push(usable);
+        });
+        if (bestList.length > 0) {
+          cleanerBlock = formatUsedCleanerBlock(bestList);
+        }
+      }
+    }
+
+    var title = String(
+      r["CONTENT"] ||
+      r["Nội dụng WO"] ||
+      r["Nội dung WO"] ||
+      r["TÊN HÓA CHẤT"] ||
+      r["P/N"] ||
+      r["TASK"] ||
+      r["A/C"] ||
+      "Tra Cứu Cabin"
+    ).trim();
+    if (title.length > 80) title = title.slice(0, 77) + "...";
+
+    var fullText = lines.join("\n");
+    if (cleanerBlock) {
+      fullText = (fullText ? fullText + "\n\n" : "") + cleanerBlock;
+    }
+
+    return {
+      title: title || "Tra Cứu Cabin",
+      text: fullText,
+      cleanerBlock: cleanerBlock
+    };
+  }
+
+  function utf8StringToBase64Url(str) {
+    var input = String(str || "");
+    var binary = "";
+    if (typeof TextEncoder !== "undefined") {
+      var bytes = new TextEncoder().encode(input);
+      for (var i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+    } else {
+      binary = unescape(encodeURIComponent(input));
+    }
+    var b64 = typeof btoa === "function"
+      ? btoa(binary)
+      : Buffer.from(binary, "binary").toString("base64");
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function base64UrlToUtf8String(token) {
+    var b64 = String(token || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4 !== 0) b64 += "=";
+    var binary = typeof atob === "function"
+      ? atob(b64)
+      : Buffer.from(b64, "base64").toString("binary");
+    if (typeof TextDecoder !== "undefined") {
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+    return decodeURIComponent(escape(binary));
+  }
+
+  /**
+   * Encodes a shared task/record payload into a compact URL-safe token (#share=...).
+   */
+  function encodeSharePayload(payload) {
+    var p = payload && typeof payload === "object" ? payload : {};
+    var srcRow = p.row && typeof p.row === "object" ? p.row : {};
+    var compactRow = {};
+    var keys = Array.isArray(p.headers) && p.headers.length > 0
+      ? p.headers
+      : Object.keys(srcRow);
+
+    keys.forEach(function (k) {
+      var key = String(k || "").trim();
+      if (!key || key === "_row" || key === "_embeddedCleanerBlock") return;
+      var val = String(srcRow[key] != null ? srcRow[key] : "").trim();
+      if (val && val !== "—") {
+        compactRow[key] = val;
+      }
+    });
+
+    var compact = {
+      v: 1,
+      p: String(p.partKey || "part1"),
+      r: compactRow
+    };
+    if (p.cleanerBlock) {
+      compact.c = String(p.cleanerBlock).trim();
+    }
+    return utf8StringToBase64Url(JSON.stringify(compact));
+  }
+
+  /**
+   * Decodes a #share=... hash or token back into { partKey, row, headers, cleanerBlock }.
+   */
+  function decodeSharePayload(rawHashOrToken) {
+    var raw = String(rawHashOrToken || "").trim();
+    if (!raw) return null;
+    var match = raw.match(/(?:^|[#?&])share=([^&#]+)/);
+    var token = match ? match[1] : raw.replace(/^#/, "");
+    if (!token) return null;
+
+    try {
+      var jsonStr = base64UrlToUtf8String(token);
+      var parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== "object" || !parsed.r || typeof parsed.r !== "object" || Array.isArray(parsed.r)) {
+        return null;
+      }
+      var cleanRow = {};
+      var headers = [];
+      Object.keys(parsed.r).forEach(function (k) {
+        var key = String(k || "").trim();
+        if (!key) return;
+        headers.push(key);
+        cleanRow[key] = String(parsed.r[k] != null ? parsed.r[k] : "");
+      });
+      if (headers.length === 0 && !parsed.c) return null;
+      return {
+        partKey: String(parsed.p || "part1"),
+        row: cleanRow,
+        headers: headers,
+        cleanerBlock: String(parsed.c || "")
+      };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function buildShareableUrl(baseHref, payload) {
+    var cleanBase = String(baseHref || "").split("#")[0];
+    var token = encodeSharePayload(payload);
+    return cleanBase + "#share=" + token;
+  }
+
   return {
     normalizeVietnamese: normalizeVietnamese,
     tokenizeQuery: tokenizeQuery,
@@ -6860,7 +7266,634 @@ mark.search-mark {
     filterChemicalRowsOr: filterChemicalRowsOr,
     findAircraftInConf: findAircraftInConf,
     detectAircraftTypeForInput: detectAircraftTypeForInput,
-    filterAircraftOptions: filterAircraftOptions
+    filterAircraftOptions: filterAircraftOptions,
+    formatRecordShareText: formatRecordShareText,
+    encodeSharePayload: encodeSharePayload,
+    decodeSharePayload: decodeSharePayload,
+    buildShareableUrl: buildShareableUrl
+  };
+});
+
+</script>
+  <script>
+/**
+ * Zero-dependency QR Code Model 2 generator (Byte mode UTF-8, Versions 1..20, ECC M/L).
+ * Designed to run 100% offline in browsers (PWA + Apps Script) and Node tests.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  root.QrCodeGen = api;
+})(typeof globalThis !== "undefined" ? globalThis : window, function () {
+  "use strict";
+
+  // Galois Field GF(256) with primitive polynomial 0x11D
+  var GF_EXP = new Array(512);
+  var GF_LOG = new Array(256);
+  (function initGf() {
+    var x = 1;
+    for (var i = 0; i < 255; i += 1) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (var j = 255; j < 512; j += 1) {
+      GF_EXP[j] = GF_EXP[j - 255];
+    }
+    GF_LOG[0] = 0;
+  })();
+
+  function gfMul(a, b) {
+    if (a === 0 || b === 0) return 0;
+    return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function rsGeneratorPoly(ecLen) {
+    var poly = [1];
+    for (var i = 0; i < ecLen; i += 1) {
+      var factor = [1, GF_EXP[i]];
+      var next = new Array(poly.length + 1);
+      for (var k = 0; k < next.length; k += 1) next[k] = 0;
+      for (var p = 0; p < poly.length; p += 1) {
+        next[p] ^= gfMul(poly[p], factor[0]);
+        next[p + 1] ^= gfMul(poly[p], factor[1]);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsComputeEc(dataBytes, ecLen) {
+    var gen = rsGeneratorPoly(ecLen);
+    var res = new Array(dataBytes.length + ecLen);
+    for (var i = 0; i < dataBytes.length; i += 1) res[i] = dataBytes[i];
+    for (var j = dataBytes.length; j < res.length; j += 1) res[j] = 0;
+    for (var d = 0; d < dataBytes.length; d += 1) {
+      var coef = res[d];
+      if (coef !== 0) {
+        for (var g = 0; g < gen.length; g += 1) {
+          res[d + g] ^= gfMul(gen[g], coef);
+        }
+      }
+    }
+    return res.slice(dataBytes.length);
+  }
+
+  // Alignment pattern centers for Versions 1..20 (ISO/IEC 18004 Table E.1)
+  var ALIGNMENT_POS = [
+    [],
+    [6, 18],
+    [6, 22],
+    [6, 26],
+    [6, 30],
+    [6, 34],
+    [6, 22, 38],
+    [6, 24, 42],
+    [6, 26, 46],
+    [6, 28, 50],
+    [6, 30, 54],
+    [6, 32, 58],
+    [6, 34, 62],
+    [6, 26, 46, 66],
+    [6, 26, 48, 70],
+    [6, 26, 50, 74],
+    [6, 30, 54, 78],
+    [6, 30, 56, 82],
+    [6, 30, 58, 86],
+    [6, 34, 62, 90]
+  ];
+
+  // ISO/IEC 18004 Table 9 RS blocks for versions 1..20
+  // Each entry: [ecPerBlock, g1Count, g1Data, g2Count, g2Data]
+  var EC_TABLE = {
+    L: [
+      [7, 1, 19, 0, 0],
+      [10, 1, 34, 0, 0],
+      [15, 1, 55, 0, 0],
+      [20, 1, 80, 0, 0],
+      [26, 1, 108, 0, 0],
+      [18, 2, 68, 0, 0],
+      [20, 2, 78, 0, 0],
+      [24, 2, 97, 0, 0],
+      [30, 2, 116, 0, 0],
+      [18, 2, 68, 2, 69],
+      [20, 4, 81, 0, 0],
+      [24, 2, 92, 2, 93],
+      [26, 4, 107, 0, 0],
+      [30, 3, 115, 1, 116],
+      [22, 5, 87, 1, 88],
+      [24, 5, 98, 1, 99],
+      [28, 1, 107, 5, 108],
+      [30, 5, 120, 1, 121],
+      [28, 3, 113, 4, 114],
+      [28, 3, 107, 5, 108]
+    ],
+    M: [
+      [10, 1, 16, 0, 0],
+      [16, 1, 28, 0, 0],
+      [26, 1, 44, 0, 0],
+      [18, 2, 32, 0, 0],
+      [24, 2, 43, 0, 0],
+      [16, 4, 27, 0, 0],
+      [18, 4, 31, 0, 0],
+      [22, 2, 38, 2, 39],
+      [22, 3, 36, 2, 37],
+      [26, 4, 43, 1, 44],
+      [30, 1, 50, 4, 51],
+      [22, 6, 36, 2, 37],
+      [22, 8, 37, 1, 38],
+      [24, 4, 40, 5, 41],
+      [24, 5, 41, 5, 42],
+      [28, 7, 45, 3, 46],
+      [28, 10, 46, 1, 47],
+      [26, 9, 43, 4, 44],
+      [26, 3, 44, 11, 45],
+      [26, 3, 41, 13, 42]
+    ]
+  };
+
+  var ECC_FORMAT_BITS = { M: 0, L: 1 };
+
+  function encodeUtf8Bytes(str) {
+    var input = String(str == null ? "" : str);
+    if (typeof TextEncoder !== "undefined") {
+      return Array.prototype.slice.call(new TextEncoder().encode(input));
+    }
+    var encoded = unescape(encodeURIComponent(input));
+    var out = new Array(encoded.length);
+    for (var i = 0; i < encoded.length; i += 1) {
+      out[i] = encoded.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function getTotalDataBytes(entry) {
+    return entry[1] * entry[2] + entry[3] * entry[4];
+  }
+
+  function selectVersionAndLevel(byteLen, preferredLevel) {
+    var level = preferredLevel === "L" ? "L" : "M";
+    var list = EC_TABLE[level];
+    for (var v = 1; v <= 20; v += 1) {
+      var entry = list[v - 1];
+      var countBits = v <= 9 ? 8 : 16;
+      var headerBits = 4 + countBits;
+      var neededBytes = Math.ceil((headerBits + byteLen * 8) / 8);
+      if (neededBytes <= getTotalDataBytes(entry)) {
+        return { version: v, level: level, entry: entry };
+      }
+    }
+    // Fallback to level L if M overflows
+    if (level !== "L") {
+      var fallbackList = EC_TABLE.L;
+      for (var v2 = 1; v2 <= 20; v2 += 1) {
+        var entry2 = fallbackList[v2 - 1];
+        var countBits2 = v2 <= 9 ? 8 : 16;
+        var neededBytes2 = Math.ceil((4 + countBits2 + byteLen * 8) / 8);
+        if (neededBytes2 <= getTotalDataBytes(entry2)) {
+          return { version: v2, level: "L", entry: entry2 };
+        }
+      }
+    }
+    return null;
+  }
+
+  function buildDataCodewords(bytes, version, totalDataBytes) {
+    var bitBuf = [];
+    function pushBits(val, len) {
+      for (var i = len - 1; i >= 0; i -= 1) {
+        bitBuf.push((val >> i) & 1);
+      }
+    }
+
+    // Mode indicator: Byte (0100)
+    pushBits(4, 4);
+    pushBits(bytes.length, version <= 9 ? 8 : 16);
+    for (var i = 0; i < bytes.length; i += 1) {
+      pushBits(bytes[i] & 0xff, 8);
+    }
+
+    var capacityBits = totalDataBytes * 8;
+    var terminator = Math.min(4, capacityBits - bitBuf.length);
+    for (var t = 0; t < terminator; t += 1) bitBuf.push(0);
+    while (bitBuf.length % 8 !== 0) bitBuf.push(0);
+
+    var codewords = [];
+    for (var b = 0; b < bitBuf.length; b += 8) {
+      var byteVal = 0;
+      for (var k = 0; k < 8; k += 1) {
+        byteVal = (byteVal << 1) | bitBuf[b + k];
+      }
+      codewords.push(byteVal);
+    }
+
+    var pad = [0xec, 0x11];
+    var pi = 0;
+    while (codewords.length < totalDataBytes) {
+      codewords.push(pad[pi % 2]);
+      pi += 1;
+    }
+    return codewords;
+  }
+
+  function interleaveBlocks(dataCodewords, entry) {
+    var ecLen = entry[0];
+    var blocks = [];
+    var ecBlocks = [];
+    var offset = 0;
+    var i;
+
+    for (i = 0; i < entry[1]; i += 1) {
+      var blk1 = dataCodewords.slice(offset, offset + entry[2]);
+      offset += entry[2];
+      blocks.push(blk1);
+      ecBlocks.push(rsComputeEc(blk1, ecLen));
+    }
+    for (i = 0; i < entry[3]; i += 1) {
+      var blk2 = dataCodewords.slice(offset, offset + entry[4]);
+      offset += entry[4];
+      blocks.push(blk2);
+      ecBlocks.push(rsComputeEc(blk2, ecLen));
+    }
+
+    var maxDataLen = entry[3] > 0 ? Math.max(entry[2], entry[4]) : entry[2];
+    var out = [];
+    var col, r;
+    for (col = 0; col < maxDataLen; col += 1) {
+      for (r = 0; r < blocks.length; r += 1) {
+        if (col < blocks[r].length) out.push(blocks[r][col]);
+      }
+    }
+    for (col = 0; col < ecLen; col += 1) {
+      for (r = 0; r < ecBlocks.length; r += 1) {
+        out.push(ecBlocks[r][col]);
+      }
+    }
+    return out;
+  }
+
+  function computeFormatBits(level, maskPattern) {
+    var data = (ECC_FORMAT_BITS[level] << 3) | (maskPattern & 7);
+    var v = data << 10;
+    for (var i = 14; i >= 10; i -= 1) {
+      if ((v >> i) & 1) v ^= 0x537 << (i - 10);
+    }
+    return ((data << 10) | v) ^ 0x5412;
+  }
+
+  function computeVersionBits(version) {
+    var v = version << 12;
+    for (var i = 17; i >= 12; i -= 1) {
+      if ((v >> i) & 1) v ^= 0x1f25 << (i - 12);
+    }
+    return (version << 12) | v;
+  }
+
+  function createEmptyMatrix(size) {
+    var modules = new Array(size);
+    var isFunc = new Array(size);
+    for (var r = 0; r < size; r += 1) {
+      modules[r] = new Array(size);
+      isFunc[r] = new Array(size);
+      for (var c = 0; c < size; c += 1) {
+        modules[r][c] = 0;
+        isFunc[r][c] = false;
+      }
+    }
+    return { size: size, modules: modules, isFunc: isFunc };
+  }
+
+  function setFuncModule(m, r, c, dark) {
+    m.modules[r][c] = dark ? 1 : 0;
+    m.isFunc[r][c] = true;
+  }
+
+  function drawFinderAndSeparators(m, topR, leftC) {
+    var size = m.size;
+    for (var dr = -1; dr <= 7; dr += 1) {
+      for (var dc = -1; dc <= 7; dc += 1) {
+        var r = topR + dr;
+        var c = leftC + dc;
+        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+        var inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+        var dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+        var dark = inOuter && (dist === 3 || dist === 1 || dist === 0);
+        setFuncModule(m, r, c, dark);
+      }
+    }
+  }
+
+  function drawAlignmentPattern(m, centerR, centerC) {
+    for (var dr = -2; dr <= 2; dr += 1) {
+      for (var dc = -2; dc <= 2; dc += 1) {
+        var dist = Math.max(Math.abs(dr), Math.abs(dc));
+        setFuncModule(m, centerR + dr, centerC + dc, dist !== 1);
+      }
+    }
+  }
+
+  function placeFunctionPatterns(m, version) {
+    var size = m.size;
+    drawFinderAndSeparators(m, 0, 0);
+    drawFinderAndSeparators(m, 0, size - 7);
+    drawFinderAndSeparators(m, size - 7, 0);
+
+    // Timing patterns
+    for (var i = 8; i < size - 8; i += 1) {
+      var dark = i % 2 === 0;
+      setFuncModule(m, 6, i, dark);
+      setFuncModule(m, i, 6, dark);
+    }
+
+    // Alignment patterns
+    var centers = ALIGNMENT_POS[version - 1] || [];
+    for (var ai = 0; ai < centers.length; ai += 1) {
+      for (var aj = 0; aj < centers.length; aj += 1) {
+        var cr = centers[ai];
+        var cc = centers[aj];
+        if (!m.isFunc[cr][cc]) {
+          drawAlignmentPattern(m, cr, cc);
+        }
+      }
+    }
+
+    // Reserve format areas + dark module
+    setFuncModule(m, size - 8, 8, true);
+    for (var fi = 0; fi <= 8; fi += 1) {
+      if (!m.isFunc[8][fi]) setFuncModule(m, 8, fi, false);
+      if (!m.isFunc[fi][8]) setFuncModule(m, fi, 8, false);
+    }
+    for (var fj = 0; fj < 8; fj += 1) {
+      setFuncModule(m, 8, size - 1 - fj, false);
+      if (fj < 7) setFuncModule(m, size - 1 - fj, 8, false);
+    }
+
+    // Reserve / write version info for V >= 7
+    if (version >= 7) {
+      var vBits = computeVersionBits(version);
+      for (var vi = 0; vi < 18; vi += 1) {
+        var bit = ((vBits >> vi) & 1) === 1;
+        var a = Math.floor(vi / 3);
+        var b = vi % 3;
+        setFuncModule(m, a, size - 11 + b, bit);
+        setFuncModule(m, size - 11 + b, a, bit);
+      }
+    }
+  }
+
+  function placeCodewords(m, allBytes) {
+    var size = m.size;
+    var bitIdx = 0;
+    var totalBits = allBytes.length * 8;
+    var upward = true;
+
+    for (var rightCol = size - 1; rightCol >= 1; rightCol -= 2) {
+      if (rightCol === 6) rightCol = 5;
+      for (var step = 0; step < size; step += 1) {
+        var r = upward ? size - 1 - step : step;
+        for (var dx = 0; dx < 2; dx += 1) {
+          var c = rightCol - dx;
+          if (!m.isFunc[r][c]) {
+            var bit = 0;
+            if (bitIdx < totalBits) {
+              bit = (allBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+              bitIdx += 1;
+            }
+            m.modules[r][c] = bit;
+          }
+        }
+      }
+      upward = !upward;
+    }
+  }
+
+  function maskBit(maskIdx, r, c) {
+    switch (maskIdx) {
+      case 0: return ((r + c) % 2) === 0;
+      case 1: return (r % 2) === 0;
+      case 2: return (c % 3) === 0;
+      case 3: return ((r + c) % 3) === 0;
+      case 4: return ((Math.floor(r / 2) + Math.floor(c / 3)) % 2) === 0;
+      case 5: return (((r * c) % 2) + ((r * c) % 3)) === 0;
+      case 6: return ((((r * c) % 2) + ((r * c) % 3)) % 2) === 0;
+      case 7: return ((((r + c) % 2) + ((r * c) % 3)) % 2) === 0;
+      default: return false;
+    }
+  }
+
+  function writeFormatBits(modules, size, level, maskIdx) {
+    var fmt = computeFormatBits(level, maskIdx);
+    var i, bit;
+    for (i = 0; i <= 5; i += 1) {
+      bit = (fmt >> (14 - i)) & 1;
+      modules[8][i] = bit;
+    }
+    modules[8][7] = (fmt >> 8) & 1;
+    modules[8][8] = (fmt >> 7) & 1;
+    modules[7][8] = (fmt >> 6) & 1;
+    for (i = 0; i <= 5; i += 1) {
+      modules[5 - i][8] = (fmt >> (5 - i)) & 1;
+    }
+    for (i = 0; i < 7; i += 1) {
+      modules[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
+    }
+    for (i = 0; i < 8; i += 1) {
+      modules[8][size - 8 + i] = (fmt >> (7 - i)) & 1;
+    }
+    modules[size - 8][8] = 1;
+  }
+
+  function scoreMaskPenalty(modules, size) {
+    var penalty = 0;
+    var r, c, run, prev;
+
+    // Rule 1: 5+ same-color in row or col
+    for (r = 0; r < size; r += 1) {
+      run = 0;
+      prev = -1;
+      for (c = 0; c < size; c += 1) {
+        if (modules[r][c] === prev) {
+          run += 1;
+          if (run === 5) penalty += 3;
+          else if (run > 5) penalty += 1;
+        } else {
+          prev = modules[r][c];
+          run = 1;
+        }
+      }
+    }
+    for (c = 0; c < size; c += 1) {
+      run = 0;
+      prev = -1;
+      for (r = 0; r < size; r += 1) {
+        if (modules[r][c] === prev) {
+          run += 1;
+          if (run === 5) penalty += 3;
+          else if (run > 5) penalty += 1;
+        } else {
+          prev = modules[r][c];
+          run = 1;
+        }
+      }
+    }
+
+    // Rule 2: 2x2 same-color blocks
+    for (r = 0; r < size - 1; r += 1) {
+      for (c = 0; c < size - 1; c += 1) {
+        var v = modules[r][c];
+        if (v === modules[r][c + 1] && v === modules[r + 1][c] && v === modules[r + 1][c + 1]) {
+          penalty += 3;
+        }
+      }
+    }
+
+    // Rule 3: Finder-like 1:1:3:1:1 patterns
+    function checkFinderPatternLine(getter) {
+      for (var idx = 0; idx <= size - 11; idx += 1) {
+        var p0 = getter(idx), p1 = getter(idx + 1), p2 = getter(idx + 2), p3 = getter(idx + 3);
+        var p4 = getter(idx + 4), p5 = getter(idx + 5), p6 = getter(idx + 6), p7 = getter(idx + 7);
+        var p8 = getter(idx + 8), p9 = getter(idx + 9), p10 = getter(idx + 10);
+        if (
+          (p0 === 1 && p1 === 0 && p2 === 1 && p3 === 1 && p4 === 1 && p5 === 0 && p6 === 1 && p7 === 0 && p8 === 0 && p9 === 0 && p10 === 0) ||
+          (p0 === 0 && p1 === 0 && p2 === 0 && p3 === 0 && p4 === 1 && p5 === 0 && p6 === 1 && p7 === 1 && p8 === 1 && p9 === 0 && p10 === 1)
+        ) {
+          penalty += 40;
+        }
+      }
+    }
+    for (r = 0; r < size; r += 1) {
+      checkFinderPatternLine(function (colIdx) { return modules[r][colIdx]; });
+    }
+    for (c = 0; c < size; c += 1) {
+      checkFinderPatternLine(function (rowIdx) { return modules[rowIdx][c]; });
+    }
+
+    // Rule 4: Dark ratio deviation from 50%
+    var darkCount = 0;
+    for (r = 0; r < size; r += 1) {
+      for (c = 0; c < size; c += 1) {
+        if (modules[r][c] === 1) darkCount += 1;
+      }
+    }
+    var percent = (darkCount * 100) / (size * size);
+    var prev5 = Math.floor(Math.abs(percent - 50) / 5);
+    penalty += prev5 * 10;
+    return penalty;
+  }
+
+  function applyBestMask(baseMatrix, level) {
+    var size = baseMatrix.size;
+    var bestMask = 0;
+    var bestPenalty = Number.POSITIVE_INFINITY;
+    var bestGrid = null;
+
+    for (var mIdx = 0; mIdx < 8; mIdx += 1) {
+      var candidate = new Array(size);
+      for (var r = 0; r < size; r += 1) {
+        candidate[r] = new Array(size);
+        for (var c = 0; c < size; c += 1) {
+          var bit = baseMatrix.modules[r][c];
+          if (!baseMatrix.isFunc[r][c] && maskBit(mIdx, r, c)) {
+            bit ^= 1;
+          }
+          candidate[r][c] = bit;
+        }
+      }
+      writeFormatBits(candidate, size, level, mIdx);
+      var pen = scoreMaskPenalty(candidate, size);
+      if (pen < bestPenalty) {
+        bestPenalty = pen;
+        bestMask = mIdx;
+        bestGrid = candidate;
+      }
+    }
+
+    return { modules: bestGrid, maskPattern: bestMask };
+  }
+
+  /**
+   * Encodes UTF-8 string into a QR matrix object { version, level, size, modules, byteLength }.
+   * Returns { error } if payload exceeds Version 20 Byte capacity (858 bytes).
+   */
+  function generateMatrix(text, options) {
+    var opts = options || {};
+    var bytes = encodeUtf8Bytes(text);
+    var choice = selectVersionAndLevel(bytes.length, opts.level || "M");
+    if (!choice) {
+      return {
+        error: "Nội dung quá dài cho mã QR (" + bytes.length + " bytes, tối đa 858 bytes).",
+        byteLength: bytes.length
+      };
+    }
+
+    var version = choice.version;
+    var level = choice.level;
+    var entry = choice.entry;
+    var size = version * 4 + 17;
+
+    var dataCodewords = buildDataCodewords(bytes, version, getTotalDataBytes(entry));
+    var interleaved = interleaveBlocks(dataCodewords, entry);
+
+    var matrix = createEmptyMatrix(size);
+    placeFunctionPatterns(matrix, version);
+    placeCodewords(matrix, interleaved);
+
+    var masked = applyBestMask(matrix, level);
+    return {
+      version: version,
+      level: level,
+      size: size,
+      modules: masked.modules,
+      maskPattern: masked.maskPattern,
+      byteLength: bytes.length
+    };
+  }
+
+  /**
+   * Renders a crisp SVG string for embedding directly into a QR modal.
+   */
+  function renderSvg(text, options) {
+    var res = generateMatrix(text, options);
+    if (!res || res.error) return res;
+    var margin = typeof (options && options.margin) === "number" ? options.margin : 4;
+    var total = res.size + margin * 2;
+    var parts = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + " " + total + '" shape-rendering="crispEdges" role="img" aria-label="Mã QR">',
+      '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>',
+      '<path fill="#0f172a" d="'
+    ];
+    for (var r = 0; r < res.size; r += 1) {
+      var c = 0;
+      while (c < res.size) {
+        if (res.modules[r][c] === 1) {
+          var runStart = c;
+          while (c < res.size && res.modules[r][c] === 1) c += 1;
+          parts.push("M" + (runStart + margin) + "," + (r + margin) + "h" + (c - runStart) + "v1h-" + (c - runStart) + "z");
+        } else {
+          c += 1;
+        }
+      }
+    }
+    parts.push('"/></svg>');
+    return {
+      svg: parts.join(""),
+      version: res.version,
+      level: res.level,
+      size: res.size,
+      byteLength: res.byteLength
+    };
+  }
+
+  return {
+    EC_TABLE: EC_TABLE,
+    ALIGNMENT_POS: ALIGNMENT_POS,
+    computeFormatBits: computeFormatBits,
+    computeVersionBits: computeVersionBits,
+    generateMatrix: generateMatrix,
+    renderSvg: renderSvg
   };
 });
 
@@ -6870,6 +7903,7 @@ mark.search-mark {
   "use strict";
 
   var Engine = window.SheetSearchEngine;
+  var QrCode = window.QrCodeGen || null;
   var OfflineStore = window.SheetOfflineStore || null;
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
@@ -7090,7 +8124,10 @@ mark.search-mark {
     ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
+    ctQrReplyBtn: document.getElementById("ctQrReplyBtn"),
     ctResetBtn: document.getElementById("ctResetBtn"),
+    ctShareAirDropBtn: document.getElementById("ctShareAirDropBtn"),
+    ctShareQrBtn: document.getElementById("ctShareQrBtn"),
     ctSubmitBtn: document.getElementById("ctSubmitBtn"),
     ctListCount: document.getElementById("ctListCount"),
     ctSearchInput: document.getElementById("ctSearchInput"),
@@ -7140,6 +8177,18 @@ mark.search-mark {
     useVercelBtn: document.getElementById("useVercelBtn"),
     saveGasBtn: document.getElementById("saveGasBtn"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    shareQrModal: document.getElementById("shareQrModal"),
+    shareQrModalTitle: document.getElementById("shareQrModalTitle"),
+    closeShareQrBtn: document.getElementById("closeShareQrBtn"),
+    shareQrTabText: document.getElementById("shareQrTabText"),
+    shareQrTabLink: document.getElementById("shareQrTabLink"),
+    shareQrBox: document.getElementById("shareQrBox"),
+    shareQrHint: document.getElementById("shareQrHint"),
+    shareNativeTextBtn: document.getElementById("shareNativeTextBtn"),
+    shareNativeLinkBtn: document.getElementById("shareNativeLinkBtn"),
+    shareNativeFileBtn: document.getElementById("shareNativeFileBtn"),
+    shareCopyAllBtn: document.getElementById("shareCopyAllBtn"),
+    sharePreviewText: document.getElementById("sharePreviewText"),
     aiChatFab: document.getElementById("aiChatFab"),
     aiChatPanel: document.getElementById("aiChatPanel"),
     aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
@@ -7488,6 +8537,7 @@ mark.search-mark {
     initOfflineSupport();
     restorePart2DraftIfEmpty();
     loadData(false);
+    setTimeout(handleIncomingShareHash, 40);
   }
 
   function bindEvents() {
@@ -7539,6 +8589,7 @@ mark.search-mark {
     bindPart4Events();
     bindPart5Events();
     bindRecordCrudEvents();
+    bindShareQrEvents();
     bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
@@ -7626,6 +8677,10 @@ mark.search-mark {
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.shareQrModal && !dom.shareQrModal.hidden) {
+          closeShareModal();
+          return;
+        }
         if (dom.recordModal && !dom.recordModal.hidden) {
           closeRecordModal();
           return;
@@ -7659,6 +8714,7 @@ mark.search-mark {
         document.activeElement !== dom.confSearchInput &&
         document.activeElement !== dom.chemSearchInput &&
         dom.detailModal.hidden &&
+        (!dom.shareQrModal || dom.shareQrModal.hidden) &&
         (!dom.recordModal || dom.recordModal.hidden) &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
@@ -8629,6 +9685,57 @@ mark.search-mark {
     dom.detailModalTitle.textContent = titleMain + (titleAc && titleAc !== titleMain ? " — " + titleAc : "");
 
     dom.detailModalBody.innerHTML = "";
+
+    var detailShareCtx = buildRowShareContext(row, rawHeaders, resolvedPartKey);
+    var shareBar = document.createElement("div");
+    shareBar.className = "detail-share-bar";
+
+    var airDropBtn = document.createElement("button");
+    airDropBtn.type = "button";
+    airDropBtn.className = "btn btn-primary btn-sm";
+    airDropBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>' +
+      "</svg><span>AirDrop / Chia sẻ</span>";
+    airDropBtn.addEventListener("click", function () {
+      triggerNativeShare("text", detailShareCtx);
+    });
+    shareBar.appendChild(airDropBtn);
+
+    var qrOpenBtn = document.createElement("button");
+    qrOpenBtn.type = "button";
+    qrOpenBtn.className = "btn btn-secondary btn-sm";
+    qrOpenBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/>' +
+      "</svg><span>Mã QR Offline</span>";
+    qrOpenBtn.addEventListener("click", function () {
+      openShareModal(detailShareCtx, "text");
+    });
+    shareBar.appendChild(qrOpenBtn);
+
+    var copyAllTextBtn = document.createElement("button");
+    copyAllTextBtn.type = "button";
+    copyAllTextBtn.className = "copy-mini-btn";
+    copyAllTextBtn.textContent = "Chép tất cả";
+    copyAllTextBtn.addEventListener("click", function () {
+      copyToClipboard(detailShareCtx.text, "toàn bộ nội dung");
+    });
+    shareBar.appendChild(copyAllTextBtn);
+
+    if (resolvedPartKey === "part2_draft" && (!row || !row._row)) {
+      var fillFormBtn = document.createElement("button");
+      fillFormBtn.type = "button";
+      fillFormBtn.className = "btn btn-secondary btn-sm";
+      fillFormBtn.textContent = "Điền vào form Tạo Task";
+      fillFormBtn.addEventListener("click", function () {
+        applySharedPart2Draft(row);
+      });
+      shareBar.appendChild(fillFormBtn);
+    }
+
+    dom.detailModalBody.appendChild(shareBar);
+
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
@@ -8741,6 +9848,26 @@ mark.search-mark {
               if (fullBlock) copyToClipboard(fullBlock, "used cleaner (" + bestSpecsPerCode.length + " hóa chất)");
             });
             headBtns.appendChild(copyAllBtn);
+
+            var qrAllBtn = document.createElement("button");
+            qrAllBtn.type = "button";
+            qrAllBtn.className = "btn btn-secondary btn-sm";
+            qrAllBtn.textContent = "QR / AirDrop cleaner";
+            qrAllBtn.addEventListener("click", function () {
+              var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
+              if (fullBlock) {
+                openShareModal({
+                  title: "used cleaner (" + bestSpecsPerCode.length + " hóa chất)",
+                  text: fullBlock,
+                  shareUrl: detailShareCtx.shareUrl,
+                  row: row,
+                  headers: rawHeaders,
+                  partKey: resolvedPartKey,
+                  cleanerBlock: fullBlock
+                }, "text");
+              }
+            });
+            headBtns.appendChild(qrAllBtn);
           }
         }
 
@@ -8826,6 +9953,25 @@ mark.search-mark {
               });
               acts.appendChild(copyCleanerBtn);
 
+              if (expSt !== "expired") {
+                var shareCleanerBtn = document.createElement("button");
+                shareCleanerBtn.type = "button";
+                shareCleanerBtn.className = "copy-mini-btn";
+                shareCleanerBtn.textContent = "QR / AirDrop";
+                shareCleanerBtn.addEventListener("click", function () {
+                  openShareModal({
+                    title: "used cleaner • " + spec.name,
+                    text: formattedSyntax,
+                    shareUrl: "",
+                    row: row,
+                    headers: rawHeaders,
+                    partKey: resolvedPartKey,
+                    cleanerBlock: formattedSyntax
+                  }, "text");
+                });
+                acts.appendChild(shareCleanerBtn);
+              }
+
               card.appendChild(acts);
               sec.appendChild(card);
             });
@@ -8835,8 +9981,30 @@ mark.search-mark {
       }
     }
 
+    if (resolvedPartKey === "part1" && row && !row._row && row._embeddedCleanerBlock) {
+      var sharedCleanerSec = document.createElement("div");
+      sharedCleanerSec.className = "detail-chem-section";
+      var scHead = document.createElement("div");
+      scHead.className = "detail-chem-heading";
+      scHead.textContent = "Cú pháp used cleaner được chia sẻ kèm theo:";
+      sharedCleanerSec.appendChild(scHead);
+      var scPre = document.createElement("pre");
+      scPre.className = "detail-chem-syntax";
+      scPre.textContent = row._embeddedCleanerBlock;
+      sharedCleanerSec.appendChild(scPre);
+      var scBtn = document.createElement("button");
+      scBtn.type = "button";
+      scBtn.className = "btn btn-primary btn-sm";
+      scBtn.textContent = "Chép cú pháp used cleaner";
+      scBtn.addEventListener("click", function () {
+        copyToClipboard(row._embeddedCleanerBlock, "used cleaner");
+      });
+      sharedCleanerSec.appendChild(scBtn);
+      dom.detailModalBody.appendChild(sharedCleanerSec);
+    }
+
     if (dom.detailModalActions) {
-      dom.detailModalActions.hidden = !state.activeDetailContext;
+      dom.detailModalActions.hidden = !state.activeDetailContext || !row || !row._row;
     }
     dom.detailModal.hidden = false;
     dom.closeDetailBtn.focus();
@@ -8888,6 +10056,272 @@ mark.search-mark {
 
   function scrollToTopSmooth() {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* =========================================================
+     CHIA SẺ SANG IPAD: AIRDROP (WEB SHARE API) & MÃ QR OFFLINE
+     ========================================================= */
+
+  var shareState = {
+    ctx: null,
+    mode: "text"
+  };
+
+  function buildRowShareContext(row, headers, partKey) {
+    var formatted = Engine.formatRecordShareText
+      ? Engine.formatRecordShareText(row, headers, partKey, state.chemRows)
+      : { title: "Tra Cứu Cabin", text: "", cleanerBlock: "" };
+    var cleanUrl = "";
+    if (Engine.buildShareableUrl) {
+      cleanUrl = Engine.buildShareableUrl(window.location.href, {
+        partKey: partKey,
+        row: row,
+        headers: headers,
+        cleanerBlock: formatted.cleanerBlock || (row && row._embeddedCleanerBlock) || ""
+      });
+    }
+    return {
+      title: formatted.title,
+      text: formatted.text,
+      shareUrl: cleanUrl,
+      row: row,
+      headers: headers,
+      partKey: partKey,
+      cleanerBlock: formatted.cleanerBlock
+    };
+  }
+
+  function buildPart2ShareContext() {
+    var ac = dom.ctAcInput ? dom.ctAcInput.value.trim() : "";
+    var workType = dom.ctWorkTypeInput ? dom.ctWorkTypeInput.value.trim() : "";
+    var loc = dom.ctLocationInput ? dom.ctLocationInput.value.trim() : "";
+    var wo = dom.ctWoInput ? dom.ctWoInput.value.trim() : "";
+    var doc = dom.ctDocInput ? dom.ctDocInput.value.trim() : "";
+    var rev = dom.ctRevInput ? dom.ctRevInput.value.trim() : "";
+    var reply = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+
+    var draftRow = {};
+    if (ac) draftRow["A/C"] = ac;
+    if (workType) draftRow["Loại công việc"] = workType;
+    if (loc) draftRow["Vị trí"] = loc;
+    if (wo) draftRow["Nội dụng WO"] = wo;
+    if (doc) draftRow["Tài liệu"] = doc;
+    if (rev) draftRow["REV"] = rev;
+    if (reply) draftRow["Nội dung trả lời"] = reply;
+
+    if (Object.keys(draftRow).length === 0) {
+      showToast("Hãy nhập ít nhất 1 thông tin WO hoặc Trả lời trước khi chia sẻ");
+      return null;
+    }
+    return buildRowShareContext(draftRow, Object.keys(draftRow), "part2_draft");
+  }
+
+  function applySharedPart2Draft(row) {
+    if (!row || typeof row !== "object") return;
+    closeDetailModal();
+    switchPart("part2");
+    if (dom.ctAcInput && row["A/C"]) dom.ctAcInput.value = row["A/C"];
+    if (dom.ctWorkTypeInput && row["Loại công việc"]) dom.ctWorkTypeInput.value = row["Loại công việc"];
+    if (dom.ctLocationInput && row["Vị trí"]) dom.ctLocationInput.value = row["Vị trí"];
+    if (dom.ctDocInput && row["Tài liệu"]) dom.ctDocInput.value = row["Tài liệu"];
+    if (dom.ctRevInput && row["REV"]) dom.ctRevInput.value = row["REV"];
+    if (dom.ctWoInput && row["Nội dụng WO"]) {
+      dom.ctWoInput.value = row["Nội dụng WO"];
+      state.woManualEdited = true;
+    }
+    if (dom.ctReplyInput && row["Nội dung trả lời"]) {
+      dom.ctReplyInput.value = row["Nội dung trả lời"];
+      state.replyManualEdited = true;
+    }
+    updateWorkTypeChipState();
+    refreshPart2Helpers();
+    scheduleSavePart2Draft();
+    showToast("Đã điền Task chia sẻ vào biểu mẫu Phần 2");
+  }
+
+  function canShareFilesOnDevice(text) {
+    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof File !== "function") {
+      return false;
+    }
+    try {
+      var probe = new File([String(text || "test")], "task.txt", { type: "text/plain;charset=utf-8" });
+      return navigator.canShare({ files: [probe] });
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function triggerNativeShare(kind, ctx) {
+    if (!ctx) return;
+    var hasNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+    if (!hasNativeShare) {
+      openShareModal(ctx, kind === "url" && ctx.shareUrl ? "link" : "text");
+      if (dom.shareQrHint) {
+        dom.shareQrHint.textContent = "Trình duyệt này không hỗ trợ nút AirDrop trực tiếp — dùng Camera iPad quét mã QR bên trên (100% Offline) hoặc bấm Sao chép.";
+      }
+      return;
+    }
+
+    var sharePromise;
+    try {
+      if (kind === "url" && ctx.shareUrl) {
+        sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", url: ctx.shareUrl });
+      } else if (kind === "file") {
+        var safeTitle = String(ctx.title || "task-cabin").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 36) || "task-cabin";
+        var fileObj = new File([ctx.text || ""], safeTitle + ".txt", { type: "text/plain;charset=utf-8" });
+        if (typeof navigator.canShare === "function" && navigator.canShare({ files: [fileObj] })) {
+          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", files: [fileObj] });
+        } else {
+          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
+        }
+      } else {
+        sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
+      }
+    } catch (syncErr) {
+      openShareModal(ctx, "text");
+      return;
+    }
+
+    Promise.resolve(sharePromise).catch(function (err) {
+      if (err && err.name === "AbortError") return;
+      openShareModal(ctx, "text");
+    });
+  }
+
+  function renderShareModalQr() {
+    if (!dom.shareQrBox || !shareState.ctx) return;
+    var ctx = shareState.ctx;
+    var isLink = shareState.mode === "link" && Boolean(ctx.shareUrl);
+    var payload = isLink ? ctx.shareUrl : (ctx.text || "");
+
+    if (dom.shareQrTabText) {
+      dom.shareQrTabText.classList.toggle("is-active", !isLink);
+      dom.shareQrTabText.setAttribute("aria-selected", String(!isLink));
+    }
+    if (dom.shareQrTabLink) {
+      dom.shareQrTabLink.hidden = !ctx.shareUrl;
+      dom.shareQrTabLink.classList.toggle("is-active", isLink);
+      dom.shareQrTabLink.setAttribute("aria-selected", String(isLink));
+    }
+
+    if (!QrCode || typeof QrCode.renderSvg !== "function") {
+      dom.shareQrBox.innerHTML = '<p class="share-qr-fallback">Chưa tải được bộ tạo QR — vui lòng dùng AirDrop hoặc Sao chép bên dưới.</p>';
+      return;
+    }
+
+    var res = QrCode.renderSvg(payload, { level: "M", margin: 3 });
+    if (res && res.error && isLink) {
+      res = QrCode.renderSvg(payload, { level: "L", margin: 3 });
+    }
+
+    if (!res || res.error || !res.svg) {
+      dom.shareQrBox.innerHTML =
+        '<p class="share-qr-fallback">' +
+        (res && res.error ? res.error : "Nội dung vượt quá dung lượng mã QR.") +
+        "<br/>Hãy dùng nút <strong>AirDrop Văn bản</strong> bên dưới (không giới hạn độ dài).</p>";
+      if (dom.shareQrHint) {
+        dom.shareQrHint.textContent = "Mẹo: Bạn có thể bấm QR / AirDrop ở từng thẻ nhỏ (như used cleaner hoặc câu trả lời) để mã QR ngắn gọn nhất.";
+      }
+      return;
+    }
+
+    dom.shareQrBox.innerHTML = res.svg;
+    if (dom.shareQrHint) {
+      dom.shareQrHint.textContent = isLink
+        ? "Mở Camera trên iPad quét mã → chạm thông báo Safari để mở đúng chi tiết Task này (kể cả khi mất mạng nếu iPad đã từng mở web)."
+        : "Mở Camera trên iPad quét mã để lấy ngay nội dung văn bản (100% Offline, không cần Wi-Fi, Bluetooth hay AirDrop).";
+    }
+  }
+
+  function openShareModal(ctx, preferredMode) {
+    if (!ctx || !dom.shareQrModal) return;
+    lastFocusedEl = document.activeElement;
+    shareState.ctx = ctx;
+    shareState.mode = preferredMode === "link" && ctx.shareUrl ? "link" : "text";
+
+    if (dom.shareQrModalTitle) {
+      dom.shareQrModalTitle.textContent = "Chia sẻ: " + (ctx.title || "Task Cabin");
+    }
+    if (dom.sharePreviewText) {
+      dom.sharePreviewText.textContent = ctx.text || "";
+    }
+    if (dom.shareNativeLinkBtn) {
+      dom.shareNativeLinkBtn.hidden = !ctx.shareUrl;
+    }
+    if (dom.shareNativeFileBtn) {
+      dom.shareNativeFileBtn.hidden = !canShareFilesOnDevice(ctx.text);
+    }
+
+    renderShareModalQr();
+    dom.shareQrModal.hidden = false;
+    if (dom.closeShareQrBtn) dom.closeShareQrBtn.focus();
+  }
+
+  function closeShareModal() {
+    if (!dom.shareQrModal) return;
+    dom.shareQrModal.hidden = true;
+    shareState.ctx = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function bindShareQrEvents() {
+    if (dom.closeShareQrBtn) {
+      dom.closeShareQrBtn.addEventListener("click", closeShareModal);
+    }
+    if (dom.shareQrModal) {
+      dom.shareQrModal.addEventListener("click", function (e) {
+        if (e.target === dom.shareQrModal) closeShareModal();
+      });
+    }
+    if (dom.shareQrTabText) {
+      dom.shareQrTabText.addEventListener("click", function () {
+        shareState.mode = "text";
+        renderShareModalQr();
+      });
+    }
+    if (dom.shareQrTabLink) {
+      dom.shareQrTabLink.addEventListener("click", function () {
+        if (!shareState.ctx || !shareState.ctx.shareUrl) return;
+        shareState.mode = "link";
+        renderShareModalQr();
+      });
+    }
+    if (dom.shareNativeTextBtn) {
+      dom.shareNativeTextBtn.addEventListener("click", function () {
+        triggerNativeShare("text", shareState.ctx);
+      });
+    }
+    if (dom.shareNativeLinkBtn) {
+      dom.shareNativeLinkBtn.addEventListener("click", function () {
+        triggerNativeShare("url", shareState.ctx);
+      });
+    }
+    if (dom.shareNativeFileBtn) {
+      dom.shareNativeFileBtn.addEventListener("click", function () {
+        triggerNativeShare("file", shareState.ctx);
+      });
+    }
+    if (dom.shareCopyAllBtn) {
+      dom.shareCopyAllBtn.addEventListener("click", function () {
+        if (!shareState.ctx || !shareState.ctx.text) return;
+        copyToClipboard(shareState.ctx.text, "nội dung chia sẻ");
+      });
+    }
+    window.addEventListener("hashchange", handleIncomingShareHash);
+  }
+
+  function handleIncomingShareHash() {
+    var rawHash = String(window.location.hash || "");
+    if (!rawHash || rawHash.indexOf("share=") === -1 || !Engine.decodeSharePayload) return;
+    var decoded = Engine.decodeSharePayload(rawHash);
+    if (!decoded || !decoded.row) return;
+    if (decoded.cleanerBlock) {
+      decoded.row._embeddedCleanerBlock = decoded.cleanerBlock;
+    }
+    openDetailModal(decoded.row, decoded.headers, decoded.partKey || "part1");
+    showToast("Đã mở Task được chia sẻ từ thiết bị khác");
   }
 
   /* =========================================================
@@ -9163,6 +10597,38 @@ mark.search-mark {
       }
       copyToClipboard(val, "nội dung trả lời");
     });
+
+    if (dom.ctQrReplyBtn) {
+      dom.ctQrReplyBtn.addEventListener("click", function () {
+        var val = dom.ctReplyInput.value.trim();
+        if (!val) {
+          showToast("Chưa có nội dung trả lời để tạo QR / AirDrop");
+          return;
+        }
+        openShareModal({
+          title: "Nội dung trả lời" + (dom.ctAcInput && dom.ctAcInput.value.trim() ? " • " + dom.ctAcInput.value.trim() : ""),
+          text: val,
+          shareUrl: "",
+          partKey: "part2_reply"
+        }, "text");
+      });
+    }
+
+    if (dom.ctShareAirDropBtn) {
+      dom.ctShareAirDropBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        triggerNativeShare("text", ctx);
+      });
+    }
+
+    if (dom.ctShareQrBtn) {
+      dom.ctShareQrBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        openShareModal(ctx, "text");
+      });
+    }
 
     dom.ctResetBtn.addEventListener("click", function () {
       dom.createTaskForm.reset();

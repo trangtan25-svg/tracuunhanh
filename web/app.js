@@ -2,6 +2,7 @@
   "use strict";
 
   var Engine = window.SheetSearchEngine;
+  var QrCode = window.QrCodeGen || null;
   var OfflineStore = window.SheetOfflineStore || null;
   var Config = window.SHEET_SEARCH_CONFIG || {};
   var SampleData = window.SHEET_SEARCH_SAMPLE_DATA;
@@ -222,7 +223,10 @@
     ctDupWarning: document.getElementById("ctDupWarning"),
     ctAutoReplyBtn: document.getElementById("ctAutoReplyBtn"),
     ctCopyReplyBtn: document.getElementById("ctCopyReplyBtn"),
+    ctQrReplyBtn: document.getElementById("ctQrReplyBtn"),
     ctResetBtn: document.getElementById("ctResetBtn"),
+    ctShareAirDropBtn: document.getElementById("ctShareAirDropBtn"),
+    ctShareQrBtn: document.getElementById("ctShareQrBtn"),
     ctSubmitBtn: document.getElementById("ctSubmitBtn"),
     ctListCount: document.getElementById("ctListCount"),
     ctSearchInput: document.getElementById("ctSearchInput"),
@@ -272,6 +276,18 @@
     useVercelBtn: document.getElementById("useVercelBtn"),
     saveGasBtn: document.getElementById("saveGasBtn"),
     closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    shareQrModal: document.getElementById("shareQrModal"),
+    shareQrModalTitle: document.getElementById("shareQrModalTitle"),
+    closeShareQrBtn: document.getElementById("closeShareQrBtn"),
+    shareQrTabText: document.getElementById("shareQrTabText"),
+    shareQrTabLink: document.getElementById("shareQrTabLink"),
+    shareQrBox: document.getElementById("shareQrBox"),
+    shareQrHint: document.getElementById("shareQrHint"),
+    shareNativeTextBtn: document.getElementById("shareNativeTextBtn"),
+    shareNativeLinkBtn: document.getElementById("shareNativeLinkBtn"),
+    shareNativeFileBtn: document.getElementById("shareNativeFileBtn"),
+    shareCopyAllBtn: document.getElementById("shareCopyAllBtn"),
+    sharePreviewText: document.getElementById("sharePreviewText"),
     aiChatFab: document.getElementById("aiChatFab"),
     aiChatPanel: document.getElementById("aiChatPanel"),
     aiChatCloseBtn: document.getElementById("aiChatCloseBtn"),
@@ -620,6 +636,7 @@
     initOfflineSupport();
     restorePart2DraftIfEmpty();
     loadData(false);
+    setTimeout(handleIncomingShareHash, 40);
   }
 
   function bindEvents() {
@@ -671,6 +688,7 @@
     bindPart4Events();
     bindPart5Events();
     bindRecordCrudEvents();
+    bindShareQrEvents();
     bindAiChatEvents();
 
     dom.searchInput.addEventListener("input", function () {
@@ -758,6 +776,10 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (dom.shareQrModal && !dom.shareQrModal.hidden) {
+          closeShareModal();
+          return;
+        }
         if (dom.recordModal && !dom.recordModal.hidden) {
           closeRecordModal();
           return;
@@ -791,6 +813,7 @@
         document.activeElement !== dom.confSearchInput &&
         document.activeElement !== dom.chemSearchInput &&
         dom.detailModal.hidden &&
+        (!dom.shareQrModal || dom.shareQrModal.hidden) &&
         (!dom.recordModal || dom.recordModal.hidden) &&
         dom.settingsModal.hidden &&
         !/input|textarea|select/i.test((document.activeElement || {}).tagName || "")
@@ -1761,6 +1784,57 @@
     dom.detailModalTitle.textContent = titleMain + (titleAc && titleAc !== titleMain ? " — " + titleAc : "");
 
     dom.detailModalBody.innerHTML = "";
+
+    var detailShareCtx = buildRowShareContext(row, rawHeaders, resolvedPartKey);
+    var shareBar = document.createElement("div");
+    shareBar.className = "detail-share-bar";
+
+    var airDropBtn = document.createElement("button");
+    airDropBtn.type = "button";
+    airDropBtn.className = "btn btn-primary btn-sm";
+    airDropBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>' +
+      "</svg><span>AirDrop / Chia sẻ</span>";
+    airDropBtn.addEventListener("click", function () {
+      triggerNativeShare("text", detailShareCtx);
+    });
+    shareBar.appendChild(airDropBtn);
+
+    var qrOpenBtn = document.createElement("button");
+    qrOpenBtn.type = "button";
+    qrOpenBtn.className = "btn btn-secondary btn-sm";
+    qrOpenBtn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/>' +
+      "</svg><span>Mã QR Offline</span>";
+    qrOpenBtn.addEventListener("click", function () {
+      openShareModal(detailShareCtx, "text");
+    });
+    shareBar.appendChild(qrOpenBtn);
+
+    var copyAllTextBtn = document.createElement("button");
+    copyAllTextBtn.type = "button";
+    copyAllTextBtn.className = "copy-mini-btn";
+    copyAllTextBtn.textContent = "Chép tất cả";
+    copyAllTextBtn.addEventListener("click", function () {
+      copyToClipboard(detailShareCtx.text, "toàn bộ nội dung");
+    });
+    shareBar.appendChild(copyAllTextBtn);
+
+    if (resolvedPartKey === "part2_draft" && (!row || !row._row)) {
+      var fillFormBtn = document.createElement("button");
+      fillFormBtn.type = "button";
+      fillFormBtn.className = "btn btn-secondary btn-sm";
+      fillFormBtn.textContent = "Điền vào form Tạo Task";
+      fillFormBtn.addEventListener("click", function () {
+        applySharedPart2Draft(row);
+      });
+      shareBar.appendChild(fillFormBtn);
+    }
+
+    dom.detailModalBody.appendChild(shareBar);
+
     var dl = document.createElement("dl");
     dl.className = "detail-list";
 
@@ -1873,6 +1947,26 @@
               if (fullBlock) copyToClipboard(fullBlock, "used cleaner (" + bestSpecsPerCode.length + " hóa chất)");
             });
             headBtns.appendChild(copyAllBtn);
+
+            var qrAllBtn = document.createElement("button");
+            qrAllBtn.type = "button";
+            qrAllBtn.className = "btn btn-secondary btn-sm";
+            qrAllBtn.textContent = "QR / AirDrop cleaner";
+            qrAllBtn.addEventListener("click", function () {
+              var fullBlock = Engine.formatUsedCleanerBlock(bestSpecsPerCode);
+              if (fullBlock) {
+                openShareModal({
+                  title: "used cleaner (" + bestSpecsPerCode.length + " hóa chất)",
+                  text: fullBlock,
+                  shareUrl: detailShareCtx.shareUrl,
+                  row: row,
+                  headers: rawHeaders,
+                  partKey: resolvedPartKey,
+                  cleanerBlock: fullBlock
+                }, "text");
+              }
+            });
+            headBtns.appendChild(qrAllBtn);
           }
         }
 
@@ -1958,6 +2052,25 @@
               });
               acts.appendChild(copyCleanerBtn);
 
+              if (expSt !== "expired") {
+                var shareCleanerBtn = document.createElement("button");
+                shareCleanerBtn.type = "button";
+                shareCleanerBtn.className = "copy-mini-btn";
+                shareCleanerBtn.textContent = "QR / AirDrop";
+                shareCleanerBtn.addEventListener("click", function () {
+                  openShareModal({
+                    title: "used cleaner • " + spec.name,
+                    text: formattedSyntax,
+                    shareUrl: "",
+                    row: row,
+                    headers: rawHeaders,
+                    partKey: resolvedPartKey,
+                    cleanerBlock: formattedSyntax
+                  }, "text");
+                });
+                acts.appendChild(shareCleanerBtn);
+              }
+
               card.appendChild(acts);
               sec.appendChild(card);
             });
@@ -1967,8 +2080,30 @@
       }
     }
 
+    if (resolvedPartKey === "part1" && row && !row._row && row._embeddedCleanerBlock) {
+      var sharedCleanerSec = document.createElement("div");
+      sharedCleanerSec.className = "detail-chem-section";
+      var scHead = document.createElement("div");
+      scHead.className = "detail-chem-heading";
+      scHead.textContent = "Cú pháp used cleaner được chia sẻ kèm theo:";
+      sharedCleanerSec.appendChild(scHead);
+      var scPre = document.createElement("pre");
+      scPre.className = "detail-chem-syntax";
+      scPre.textContent = row._embeddedCleanerBlock;
+      sharedCleanerSec.appendChild(scPre);
+      var scBtn = document.createElement("button");
+      scBtn.type = "button";
+      scBtn.className = "btn btn-primary btn-sm";
+      scBtn.textContent = "Chép cú pháp used cleaner";
+      scBtn.addEventListener("click", function () {
+        copyToClipboard(row._embeddedCleanerBlock, "used cleaner");
+      });
+      sharedCleanerSec.appendChild(scBtn);
+      dom.detailModalBody.appendChild(sharedCleanerSec);
+    }
+
     if (dom.detailModalActions) {
-      dom.detailModalActions.hidden = !state.activeDetailContext;
+      dom.detailModalActions.hidden = !state.activeDetailContext || !row || !row._row;
     }
     dom.detailModal.hidden = false;
     dom.closeDetailBtn.focus();
@@ -2020,6 +2155,272 @@
 
   function scrollToTopSmooth() {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* =========================================================
+     CHIA SẺ SANG IPAD: AIRDROP (WEB SHARE API) & MÃ QR OFFLINE
+     ========================================================= */
+
+  var shareState = {
+    ctx: null,
+    mode: "text"
+  };
+
+  function buildRowShareContext(row, headers, partKey) {
+    var formatted = Engine.formatRecordShareText
+      ? Engine.formatRecordShareText(row, headers, partKey, state.chemRows)
+      : { title: "Tra Cứu Cabin", text: "", cleanerBlock: "" };
+    var cleanUrl = "";
+    if (Engine.buildShareableUrl) {
+      cleanUrl = Engine.buildShareableUrl(window.location.href, {
+        partKey: partKey,
+        row: row,
+        headers: headers,
+        cleanerBlock: formatted.cleanerBlock || (row && row._embeddedCleanerBlock) || ""
+      });
+    }
+    return {
+      title: formatted.title,
+      text: formatted.text,
+      shareUrl: cleanUrl,
+      row: row,
+      headers: headers,
+      partKey: partKey,
+      cleanerBlock: formatted.cleanerBlock
+    };
+  }
+
+  function buildPart2ShareContext() {
+    var ac = dom.ctAcInput ? dom.ctAcInput.value.trim() : "";
+    var workType = dom.ctWorkTypeInput ? dom.ctWorkTypeInput.value.trim() : "";
+    var loc = dom.ctLocationInput ? dom.ctLocationInput.value.trim() : "";
+    var wo = dom.ctWoInput ? dom.ctWoInput.value.trim() : "";
+    var doc = dom.ctDocInput ? dom.ctDocInput.value.trim() : "";
+    var rev = dom.ctRevInput ? dom.ctRevInput.value.trim() : "";
+    var reply = dom.ctReplyInput ? dom.ctReplyInput.value.trim() : "";
+
+    var draftRow = {};
+    if (ac) draftRow["A/C"] = ac;
+    if (workType) draftRow["Loại công việc"] = workType;
+    if (loc) draftRow["Vị trí"] = loc;
+    if (wo) draftRow["Nội dụng WO"] = wo;
+    if (doc) draftRow["Tài liệu"] = doc;
+    if (rev) draftRow["REV"] = rev;
+    if (reply) draftRow["Nội dung trả lời"] = reply;
+
+    if (Object.keys(draftRow).length === 0) {
+      showToast("Hãy nhập ít nhất 1 thông tin WO hoặc Trả lời trước khi chia sẻ");
+      return null;
+    }
+    return buildRowShareContext(draftRow, Object.keys(draftRow), "part2_draft");
+  }
+
+  function applySharedPart2Draft(row) {
+    if (!row || typeof row !== "object") return;
+    closeDetailModal();
+    switchPart("part2");
+    if (dom.ctAcInput && row["A/C"]) dom.ctAcInput.value = row["A/C"];
+    if (dom.ctWorkTypeInput && row["Loại công việc"]) dom.ctWorkTypeInput.value = row["Loại công việc"];
+    if (dom.ctLocationInput && row["Vị trí"]) dom.ctLocationInput.value = row["Vị trí"];
+    if (dom.ctDocInput && row["Tài liệu"]) dom.ctDocInput.value = row["Tài liệu"];
+    if (dom.ctRevInput && row["REV"]) dom.ctRevInput.value = row["REV"];
+    if (dom.ctWoInput && row["Nội dụng WO"]) {
+      dom.ctWoInput.value = row["Nội dụng WO"];
+      state.woManualEdited = true;
+    }
+    if (dom.ctReplyInput && row["Nội dung trả lời"]) {
+      dom.ctReplyInput.value = row["Nội dung trả lời"];
+      state.replyManualEdited = true;
+    }
+    updateWorkTypeChipState();
+    refreshPart2Helpers();
+    scheduleSavePart2Draft();
+    showToast("Đã điền Task chia sẻ vào biểu mẫu Phần 2");
+  }
+
+  function canShareFilesOnDevice(text) {
+    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof File !== "function") {
+      return false;
+    }
+    try {
+      var probe = new File([String(text || "test")], "task.txt", { type: "text/plain;charset=utf-8" });
+      return navigator.canShare({ files: [probe] });
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function triggerNativeShare(kind, ctx) {
+    if (!ctx) return;
+    var hasNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+    if (!hasNativeShare) {
+      openShareModal(ctx, kind === "url" && ctx.shareUrl ? "link" : "text");
+      if (dom.shareQrHint) {
+        dom.shareQrHint.textContent = "Trình duyệt này không hỗ trợ nút AirDrop trực tiếp — dùng Camera iPad quét mã QR bên trên (100% Offline) hoặc bấm Sao chép.";
+      }
+      return;
+    }
+
+    var sharePromise;
+    try {
+      if (kind === "url" && ctx.shareUrl) {
+        sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", url: ctx.shareUrl });
+      } else if (kind === "file") {
+        var safeTitle = String(ctx.title || "task-cabin").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 36) || "task-cabin";
+        var fileObj = new File([ctx.text || ""], safeTitle + ".txt", { type: "text/plain;charset=utf-8" });
+        if (typeof navigator.canShare === "function" && navigator.canShare({ files: [fileObj] })) {
+          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", files: [fileObj] });
+        } else {
+          sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
+        }
+      } else {
+        sharePromise = navigator.share({ title: ctx.title || "Tra Cứu Cabin", text: ctx.text || "" });
+      }
+    } catch (syncErr) {
+      openShareModal(ctx, "text");
+      return;
+    }
+
+    Promise.resolve(sharePromise).catch(function (err) {
+      if (err && err.name === "AbortError") return;
+      openShareModal(ctx, "text");
+    });
+  }
+
+  function renderShareModalQr() {
+    if (!dom.shareQrBox || !shareState.ctx) return;
+    var ctx = shareState.ctx;
+    var isLink = shareState.mode === "link" && Boolean(ctx.shareUrl);
+    var payload = isLink ? ctx.shareUrl : (ctx.text || "");
+
+    if (dom.shareQrTabText) {
+      dom.shareQrTabText.classList.toggle("is-active", !isLink);
+      dom.shareQrTabText.setAttribute("aria-selected", String(!isLink));
+    }
+    if (dom.shareQrTabLink) {
+      dom.shareQrTabLink.hidden = !ctx.shareUrl;
+      dom.shareQrTabLink.classList.toggle("is-active", isLink);
+      dom.shareQrTabLink.setAttribute("aria-selected", String(isLink));
+    }
+
+    if (!QrCode || typeof QrCode.renderSvg !== "function") {
+      dom.shareQrBox.innerHTML = '<p class="share-qr-fallback">Chưa tải được bộ tạo QR — vui lòng dùng AirDrop hoặc Sao chép bên dưới.</p>';
+      return;
+    }
+
+    var res = QrCode.renderSvg(payload, { level: "M", margin: 3 });
+    if (res && res.error && isLink) {
+      res = QrCode.renderSvg(payload, { level: "L", margin: 3 });
+    }
+
+    if (!res || res.error || !res.svg) {
+      dom.shareQrBox.innerHTML =
+        '<p class="share-qr-fallback">' +
+        (res && res.error ? res.error : "Nội dung vượt quá dung lượng mã QR.") +
+        "<br/>Hãy dùng nút <strong>AirDrop Văn bản</strong> bên dưới (không giới hạn độ dài).</p>";
+      if (dom.shareQrHint) {
+        dom.shareQrHint.textContent = "Mẹo: Bạn có thể bấm QR / AirDrop ở từng thẻ nhỏ (như used cleaner hoặc câu trả lời) để mã QR ngắn gọn nhất.";
+      }
+      return;
+    }
+
+    dom.shareQrBox.innerHTML = res.svg;
+    if (dom.shareQrHint) {
+      dom.shareQrHint.textContent = isLink
+        ? "Mở Camera trên iPad quét mã → chạm thông báo Safari để mở đúng chi tiết Task này (kể cả khi mất mạng nếu iPad đã từng mở web)."
+        : "Mở Camera trên iPad quét mã để lấy ngay nội dung văn bản (100% Offline, không cần Wi-Fi, Bluetooth hay AirDrop).";
+    }
+  }
+
+  function openShareModal(ctx, preferredMode) {
+    if (!ctx || !dom.shareQrModal) return;
+    lastFocusedEl = document.activeElement;
+    shareState.ctx = ctx;
+    shareState.mode = preferredMode === "link" && ctx.shareUrl ? "link" : "text";
+
+    if (dom.shareQrModalTitle) {
+      dom.shareQrModalTitle.textContent = "Chia sẻ: " + (ctx.title || "Task Cabin");
+    }
+    if (dom.sharePreviewText) {
+      dom.sharePreviewText.textContent = ctx.text || "";
+    }
+    if (dom.shareNativeLinkBtn) {
+      dom.shareNativeLinkBtn.hidden = !ctx.shareUrl;
+    }
+    if (dom.shareNativeFileBtn) {
+      dom.shareNativeFileBtn.hidden = !canShareFilesOnDevice(ctx.text);
+    }
+
+    renderShareModalQr();
+    dom.shareQrModal.hidden = false;
+    if (dom.closeShareQrBtn) dom.closeShareQrBtn.focus();
+  }
+
+  function closeShareModal() {
+    if (!dom.shareQrModal) return;
+    dom.shareQrModal.hidden = true;
+    shareState.ctx = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+  }
+
+  function bindShareQrEvents() {
+    if (dom.closeShareQrBtn) {
+      dom.closeShareQrBtn.addEventListener("click", closeShareModal);
+    }
+    if (dom.shareQrModal) {
+      dom.shareQrModal.addEventListener("click", function (e) {
+        if (e.target === dom.shareQrModal) closeShareModal();
+      });
+    }
+    if (dom.shareQrTabText) {
+      dom.shareQrTabText.addEventListener("click", function () {
+        shareState.mode = "text";
+        renderShareModalQr();
+      });
+    }
+    if (dom.shareQrTabLink) {
+      dom.shareQrTabLink.addEventListener("click", function () {
+        if (!shareState.ctx || !shareState.ctx.shareUrl) return;
+        shareState.mode = "link";
+        renderShareModalQr();
+      });
+    }
+    if (dom.shareNativeTextBtn) {
+      dom.shareNativeTextBtn.addEventListener("click", function () {
+        triggerNativeShare("text", shareState.ctx);
+      });
+    }
+    if (dom.shareNativeLinkBtn) {
+      dom.shareNativeLinkBtn.addEventListener("click", function () {
+        triggerNativeShare("url", shareState.ctx);
+      });
+    }
+    if (dom.shareNativeFileBtn) {
+      dom.shareNativeFileBtn.addEventListener("click", function () {
+        triggerNativeShare("file", shareState.ctx);
+      });
+    }
+    if (dom.shareCopyAllBtn) {
+      dom.shareCopyAllBtn.addEventListener("click", function () {
+        if (!shareState.ctx || !shareState.ctx.text) return;
+        copyToClipboard(shareState.ctx.text, "nội dung chia sẻ");
+      });
+    }
+    window.addEventListener("hashchange", handleIncomingShareHash);
+  }
+
+  function handleIncomingShareHash() {
+    var rawHash = String(window.location.hash || "");
+    if (!rawHash || rawHash.indexOf("share=") === -1 || !Engine.decodeSharePayload) return;
+    var decoded = Engine.decodeSharePayload(rawHash);
+    if (!decoded || !decoded.row) return;
+    if (decoded.cleanerBlock) {
+      decoded.row._embeddedCleanerBlock = decoded.cleanerBlock;
+    }
+    openDetailModal(decoded.row, decoded.headers, decoded.partKey || "part1");
+    showToast("Đã mở Task được chia sẻ từ thiết bị khác");
   }
 
   /* =========================================================
@@ -2295,6 +2696,38 @@
       }
       copyToClipboard(val, "nội dung trả lời");
     });
+
+    if (dom.ctQrReplyBtn) {
+      dom.ctQrReplyBtn.addEventListener("click", function () {
+        var val = dom.ctReplyInput.value.trim();
+        if (!val) {
+          showToast("Chưa có nội dung trả lời để tạo QR / AirDrop");
+          return;
+        }
+        openShareModal({
+          title: "Nội dung trả lời" + (dom.ctAcInput && dom.ctAcInput.value.trim() ? " • " + dom.ctAcInput.value.trim() : ""),
+          text: val,
+          shareUrl: "",
+          partKey: "part2_reply"
+        }, "text");
+      });
+    }
+
+    if (dom.ctShareAirDropBtn) {
+      dom.ctShareAirDropBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        triggerNativeShare("text", ctx);
+      });
+    }
+
+    if (dom.ctShareQrBtn) {
+      dom.ctShareQrBtn.addEventListener("click", function () {
+        var ctx = buildPart2ShareContext();
+        if (!ctx) return;
+        openShareModal(ctx, "text");
+      });
+    }
 
     dom.ctResetBtn.addEventListener("click", function () {
       dom.createTaskForm.reset();

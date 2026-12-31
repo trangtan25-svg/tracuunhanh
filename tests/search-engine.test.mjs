@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const Engine = require("../web/search-engine.js");
+const QrCode = require("../web/qr-code.js");
 
 const SAMPLE_HEADERS = ["Mã mục", "Tên", "Phân loại", "Ghi chú"];
 const SAMPLE_ROWS = [
@@ -919,4 +920,66 @@ test("findChemicalsForTaskRow prioritizes usable batch expiring soonest (FEFO)",
     ordered.items.map((x) => x.batch),
     ["LOT-SOON", "LOT-MID", "LOT-FAR", "LOT-EXPIRED"]
   );
+});
+
+test("formatRecordShareText & encodeSharePayload / decodeSharePayload round-trip Vietnamese tasks and cleaner", () => {
+  const chemRows = [
+    {
+      "TÊN HÓA CHẤT": "Celeste Sani",
+      "P/N": "CEL-100",
+      "SN/BN": "SN-77",
+      PICKLIP: "PSL-09",
+      "EXPIRES DATE": "20/12/2027"
+    }
+  ];
+  const row = {
+    _row: 15,
+    "A/C": "A350",
+    TASK: "AMM 25-20-00",
+    CONTENT: "Vệ sinh khay bàn ăn & ghế Y",
+    "hóa chất": "CEL-100"
+  };
+  const headers = ["A/C", "TASK", "CONTENT", "hóa chất"];
+  const formatted = Engine.formatRecordShareText(row, headers, "part1", chemRows);
+  assert.match(formatted.text, /A\/C: A350/);
+  assert.match(formatted.text, /Vệ sinh khay bàn ăn/);
+  assert.match(formatted.cleanerBlock, /D\/C: Celeste Sani P\/N: CEL-100 SN\/BATCHNO: SN-77 PSL: PSL-09/);
+  assert.match(formatted.text, /used cleaner:/);
+
+  const url = Engine.buildShareableUrl("https://tracuunhanh.vercel.app/#oldhash", {
+    partKey: "part1",
+    row,
+    headers,
+    cleanerBlock: formatted.cleanerBlock
+  });
+  assert.ok(url.startsWith("https://tracuunhanh.vercel.app/#share="));
+
+  const decoded = Engine.decodeSharePayload(url);
+  assert.equal(decoded.partKey, "part1");
+  assert.equal(decoded.row._row, undefined);
+  assert.equal(decoded.row["CONTENT"], "Vệ sinh khay bàn ăn & ghế Y");
+  assert.equal(decoded.cleanerBlock, formatted.cleanerBlock);
+  assert.equal(Engine.decodeSharePayload("invalid-token-###"), null);
+});
+
+test("QrCode generator renders valid Model 2 SVG offline including Version >= 7 and UTF-8 Vietnamese", () => {
+  assert.equal(QrCode.computeFormatBits("M", 0), 0x5412);
+  assert.equal(QrCode.computeFormatBits("L", 0), 0x77c4);
+  assert.equal(QrCode.computeVersionBits(7), 0x7c94);
+
+  const shortQr = QrCode.renderSvg("Check satis IAW AMM 25-20-00 REV 48");
+  assert.ok(shortQr.svg.startsWith("<svg "));
+  assert.ok(shortQr.version >= 1 && shortQr.version <= 6);
+  assert.equal(shortQr.size, shortQr.version * 4 + 17);
+
+  // Longer Vietnamese + #share= payload forces Version >= 7 (tests alignment & 18-bit version info)
+  const longPayload =
+    "https://tracuunhanh.vercel.app/#share=" +
+    "A".repeat(220);
+  const bigQr = QrCode.renderSvg(longPayload, { level: "M", margin: 3 });
+  assert.ok(bigQr.version >= 7);
+  assert.ok(bigQr.svg.includes('fill="#0f172a"'));
+
+  const tooBig = QrCode.renderSvg("X".repeat(900));
+  assert.ok(tooBig.error);
 });
